@@ -51,9 +51,7 @@ export default function RootLayout({
         <StoreProvider>
           <Navbar />
           <main className="flex-1 flex flex-col">{children}</main>
-          <footer className="border-t border-[var(--border-light)] py-6 text-center text-sm text-[var(--text-secondary)]">
-            <p>© 2026 Paul. All rights reserved.</p>
-          </footer>
+         
         </StoreProvider>
       </body>
     </html>

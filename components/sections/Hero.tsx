@@ -4,7 +4,24 @@ import { useRef } from "react";
 import { ArrowUp } from "lucide-react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import Button from "../ui/Button"; 
+import {
+  SiReact,
+  SiNextdotjs,
+  SiTypescript,
+  SiJavascript,
+  SiTailwindcss,
+  SiGreensock,
+  SiFramer,
+  SiThreedotjs,
+  SiNodedotjs,
+  SiExpress,
+  SiMongodb,
+  SiMysql,
+  SiSupabase,
+  SiGit,
+} from "react-icons/si";
+import Button from "../ui/Button";
+import Slide, { SlideItem } from "../ui/Slide";
 
 interface SocialLink {
   name: string;
@@ -30,6 +47,23 @@ const socialLinks: SocialLink[] = [
   },
 ];
 
+const techItems: SlideItem[] = [
+  { name: "React", icon: <SiReact /> },
+  { name: "Next.js", icon: <SiNextdotjs /> },
+  { name: "TypeScript", icon: <SiTypescript /> },
+  { name: "JavaScript", icon: <SiJavascript /> },
+  { name: "Tailwind CSS", icon: <SiTailwindcss /> },
+  { name: "GSAP", icon: <SiGreensock /> },
+  { name: "Framer Motion", icon: <SiFramer /> },
+  { name: "Three.js", icon: <SiThreedotjs /> },
+  { name: "Node.js", icon: <SiNodedotjs /> },
+  { name: "Express.js", icon: <SiExpress /> },
+  { name: "MongoDB", icon: <SiMongodb /> },
+  { name: "MySQL", icon: <SiMysql /> },
+  { name: "Supabase", icon: <SiSupabase /> },
+  { name: "Git", icon: <SiGit /> },
+];
+
 export default function Hero() {
   const containerRef = useRef<HTMLElement>(null);
 
@@ -52,6 +86,7 @@ export default function Hero() {
       });
       gsap.set(".social-btn", { y: 24, opacity: 0 });
       gsap.set(".about-btn", { y: 24, opacity: 0 });
+      gsap.set(".hero-marquee", { y: 20, opacity: 0 });
 
       const tl = gsap.timeline({
         defaults: { ease: "power3.inOut" },
@@ -122,6 +157,17 @@ export default function Hero() {
             clearProps: "transform,opacity",
           },
           "-=0.7",
+        )
+        .to(
+          ".hero-marquee",
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.85,
+            ease: "expo.out",
+            clearProps: "transform,opacity",
+          },
+          "-=0.55",
         );
     },
     { scope: containerRef },
@@ -221,6 +267,11 @@ export default function Hero() {
               About Me
             </Button>
           </div>
+        </div>
+
+        {/* Tech Stack Marquee */}
+        <div className="hero-marquee mt-12 sm:mt-16 md:mt-20 py-6 border-t border-b border-[var(--border-light)]">
+          <Slide items={techItems} speed={30} />
         </div>
       </div>
     </section>
