@@ -1,0 +1,228 @@
+"use client";
+
+import { useRef } from "react";
+import { ArrowUp } from "lucide-react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import Button from "../ui/Button"; 
+
+interface SocialLink {
+  name: string;
+  url: string;
+}
+
+const socialLinks: SocialLink[] = [
+  {
+    name: "LinkedIn",
+    url: "https://www.linkedin.com/in/joydeep-paul-06b37926a",
+  },
+  {
+    name: "Github",
+    url: "https://github.com/joydeep-07",
+  },
+  {
+    name: "Instagram",
+    url: "https://www.instagram.com/mr.paul_16",
+  },
+  {
+    name: "Gmail",
+    url: "mailto:joydeeprnp8821@gmail.com",
+  },
+];
+
+export default function Hero() {
+  const containerRef = useRef<HTMLElement>(null);
+
+  const headingClass =
+    "text-[9vw] md:text-[5.5vw] leading-[0.9] font-genos heading-font font-light block transform-gpu will-change-transform";
+
+  useGSAP(
+    () => {
+      gsap.set(".hero-availability", { y: 20, opacity: 0 });
+      gsap.set(".hero-accent-line-top", {
+        scaleX: 0,
+        transformOrigin: "left center",
+      });
+      gsap.set(".hero-title-line", { yPercent: 120 });
+      gsap.set(".hero-line", { scaleX: 0, transformOrigin: "left center" });
+      gsap.set(".slide-text-left", {
+        clipPath: "polygon(0 0, 0 0, 0 100%, 0 100%)",
+        x: -40,
+        opacity: 0,
+      });
+      gsap.set(".social-btn", { y: 24, opacity: 0 });
+      gsap.set(".about-btn", { y: 24, opacity: 0 });
+
+      const tl = gsap.timeline({
+        defaults: { ease: "power3.inOut" },
+      });
+
+      tl.to(".hero-availability", {
+        y: 0,
+        opacity: 1,
+        duration: 0.6,
+      })
+        .to(
+          ".hero-accent-line-top",
+          {
+            scaleX: 1,
+            duration: 0.8,
+            ease: "power2.out",
+          },
+          "-=0.4",
+        )
+        .to(
+          ".hero-title-line",
+          {
+            yPercent: 0,
+            duration: 0.85,
+            stagger: 0.08,
+          },
+          "-=0.4",
+        )
+        .to(
+          ".hero-line",
+          {
+            scaleX: 1,
+            duration: 0.8,
+            ease: "power2.out",
+          },
+          "-=0.4",
+        )
+        .to(
+          ".slide-text-left",
+          {
+            clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)",
+            x: 0,
+            opacity: 1,
+            duration: 1.1,
+            ease: "expo.out",
+          },
+          "-=0.5",
+        )
+        .to(
+          ".social-btn",
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.85,
+            stagger: 0.07,
+            ease: "expo.out",
+            clearProps: "transform,opacity",
+          },
+          "-=0.65",
+        )
+        .to(
+          ".about-btn",
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.85,
+            ease: "expo.out",
+            clearProps: "transform,opacity",
+          },
+          "-=0.7",
+        );
+    },
+    { scope: containerRef },
+  );
+
+  return (
+    <section ref={containerRef} id="home" className="w-full overflow-hidden">
+      <div className="pt-24 mx-auto md:px-12 px-5">
+        {/* HERO CONTENT */}
+        <div className="pt-0 sm:pt-5 md:pt-5">
+          {/* Availability */}
+          <div className="hero-availability flex items-center gap-3 mb-8 sm:mb-10 md:mb-12 transform-gpu will-change-[transform,opacity]">
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+              Hey, It&apos;s me Paul
+            </span>
+          </div>
+
+          {/* Heading */}
+          <div className="flex flex-col gap-1 sm:gap-0">
+            {/* Line 1 */}
+            <div className="overflow-hidden">
+              <div className="hero-title-line flex flex-wrap items-baseline gap-x-3 md:gap-x-5">
+                <span className={`${headingClass} text-[var(--text-main)]`}>
+                  Crafting
+                </span>
+                <span
+                  className={`${headingClass} text-[var(--accent-primary)]`}
+                >
+                  purpose driven
+                </span>
+              </div>
+            </div>
+
+            {/* Line 2 */}
+            <div className="overflow-hidden">
+              <div className="hero-title-line flex flex-wrap items-baseline gap-x-3 md:gap-x-5">
+                <span
+                  className={`${headingClass} text-[var(--accent-primary)]`}
+                >
+                  experiences
+                </span>
+                <span className={`${headingClass} text-[var(--text-main)]`}>
+                  that inspire
+                </span>
+              </div>
+            </div>
+
+            {/* Line 3 */}
+            <div className="overflow-hidden">
+              <span
+                className={`hero-title-line ${headingClass} text-[var(--text-main)]`}
+              >
+                &amp; engage.
+              </span>
+            </div>
+          </div>
+
+          {/* Description */}
+          <div className="mt-10 sm:mt-12 md:mt-16 flex items-start gap-5">
+            <div className="hero-line hidden sm:block md:w-3xl h-px bg-[var(--border-light)] mt-3 shrink-0 transform-gpu will-change-transform" />
+
+            <div className="overflow-hidden">
+              <p className="slide-text-left max-w-2xl text-justify text-xs sm:text-sm md:text-sm md:max-w-xl text-[var(--text-secondary)] leading-relaxed transform-gpu will-change-[transform,clip-path,opacity]">
+                I work with brands globally to build pixel-perfect, engaging,
+                and accessible digital experiences that drive results and
+                achieve business goals.
+              </p>
+            </div>
+          </div>
+
+          {/* Bottom Content */}
+          <div className="mt-10 sm:mt-12 md:mt-16 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-8">
+            {/* Social Links */}
+            <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 md:gap-x-7 gap-y-3 group pointer-events-none">
+              {socialLinks.map((item) => (
+                <a
+                  key={item.name}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="social-btn pointer-events-auto group/item flex items-center gap-1.5 text-[10px] sm:text-xs md:text-sm font-medium uppercase text-[var(--text-main)] opacity-100 transition-[opacity,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-40 hover:!opacity-100 hover:text-[var(--accent-primary)] transform-gpu"
+                >
+                  <ArrowUp className="w-3 h-3 md:w-3.5 md:h-3.5 rotate-45 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/item:translate-x-0.5 group-hover/item:-translate-y-0.5" />
+                  <span>{item.name}</span>
+                </a>
+              ))}
+            </div>
+
+            {/* About Button */}
+            <Button
+              href="/about"
+              variant="outline"
+              size="md"
+              className="about-btn hidden md:inline-flex"
+            >
+              About Me
+            </Button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

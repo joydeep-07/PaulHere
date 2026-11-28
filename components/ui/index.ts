@@ -1,4 +1,5 @@
-export * from "./Button";
+export { Button } from "./Button";
+export type { ButtonProps } from "./Button";
 export * from "./Badge";
 export * from "./Card";
 export * from "./Input";
