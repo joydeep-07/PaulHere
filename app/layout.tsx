@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Navbar from "@/components/Navbar";
+import StoreProvider from "@/store/StoreProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,14 +30,24 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
-        <Navbar />
-        <main className="flex-1 flex flex-col">{children}</main>
-        <footer className="border-t border-neutral-200 dark:border-neutral-800 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
-          <p>© 2026 Paul. All rights reserved.</p>
-        </footer>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");document.documentElement.setAttribute("data-theme","dark");}}catch(e){}})()`,
+          }}
+        />
+      </head>
+      <body className="min-h-full flex flex-col bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-200">
+        <StoreProvider>
+          <Navbar />
+          <main className="flex-1 flex flex-col">{children}</main>
+          <footer className="border-t border-[var(--border-light)] py-6 text-center text-sm text-[var(--text-secondary)]">
+            <p>© 2026 Paul. All rights reserved.</p>
+          </footer>
+        </StoreProvider>
       </body>
     </html>
   );

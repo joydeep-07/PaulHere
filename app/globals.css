@@ -1,2 +1,64 @@
 @import "tailwindcss";
 
+:root {
+  /* Backgrounds */
+  --bg-main: #ffffff;
+  --bg-secondary: #f7f7f7;
+  --bg-gradient: linear-gradient(135deg, #ecfdf5, #d1fae5, #a7f3d0);
+
+  /* Text */
+  --text-main: #191919;
+  --text-secondary: #212121;
+
+  /* Accent Colors */
+  --accent-primary: rgb(26, 124, 26);
+  --accent-secondary: #66bb6a;
+
+  /* Google Brand Colors */
+  --google-red: #EA4335;
+  --google-blue: #4285F4;
+  --google-green: #34A853;
+  --google-yellow: #FBBC05;
+
+  /* Border */
+  --border-light: #e0e0e0;
+}
+
+/* DARK MODE */
+.dark,
+:root.dark,
+html.dark,
+[data-theme="dark"] {
+  /* Backgrounds */
+  --bg-main: #0b0b0b;
+  --bg-secondary: #141414;
+  --bg-gradient: linear-gradient(135deg, #0d1f16 0%, #112a1d 55%, #143323 100%);
+
+  /* Text */
+  --text-main: #e5e5e5;
+  --text-secondary: #a3a3a3;
+
+  /* Accent Colors */
+  --accent-primary: #66bb6a;
+  --accent-secondary: #66bb6a;
+
+  /* Google Brand Colors */
+  --google-red: #EA4335;
+  --google-blue: #4285F4;
+  --google-green: #34A853;
+  --google-yellow: #FBBC05;
+
+  /* Borders */
+  --border-light: #262626;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

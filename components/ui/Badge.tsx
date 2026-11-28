@@ -1,7 +1,7 @@
 import React from "react";
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: "default" | "secondary" | "outline" | "blue" | "success";
+  variant?: "default" | "secondary" | "outline" | "accent" | "blue" | "green" | "red" | "yellow";
 }
 
 export function Badge({
@@ -10,14 +10,17 @@ export function Badge({
   className = "",
   ...props
 }: BadgeProps) {
-  const baseStyles = "inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium";
+  const baseStyles = "inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium transition-colors";
 
   const variantStyles = {
-    default: "bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200",
-    secondary: "bg-neutral-200 text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100",
-    outline: "border border-neutral-200 text-neutral-800 dark:border-neutral-700 dark:text-neutral-200",
-    blue: "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
-    success: "bg-green-50 text-green-700 dark:bg-green-950/60 dark:text-green-300",
+    default: "bg-[var(--bg-secondary)] text-[var(--text-main)] border border-[var(--border-light)]",
+    secondary: "bg-[var(--border-light)] text-[var(--text-main)]",
+    outline: "border border-[var(--border-light)] text-[var(--text-secondary)]",
+    accent: "bg-[var(--accent-primary)] text-white",
+    blue: "bg-[var(--google-blue)]/15 text-[var(--google-blue)]",
+    green: "bg-[var(--google-green)]/15 text-[var(--google-green)]",
+    red: "bg-[var(--google-red)]/15 text-[var(--google-red)]",
+    yellow: "bg-[var(--google-yellow)]/20 text-[var(--google-yellow)]",
   };
 
   return (

@@ -16,12 +16,12 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   return (
     <div className={`space-y-4 mb-12 ${className}`.trim()}>
-      {badge && <Badge variant="blue">{badge}</Badge>}
-      <h1 className="text-4xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
+      {badge && <Badge variant="green">{badge}</Badge>}
+      <h1 className="text-4xl font-bold tracking-tight text-[var(--text-main)]">
         {title}
       </h1>
       {description && (
-        <p className="text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl">
+        <p className="text-lg text-[var(--text-secondary)] max-w-2xl">
           {description}
         </p>
       )}

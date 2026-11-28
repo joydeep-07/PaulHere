@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import ThemeToggle from "./ThemeToggle";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { FiHome, FiUser, FiGrid, FiMail } from "react-icons/fi";
@@ -86,10 +87,8 @@ export default function Navbar() {
             md:px-10
             rounded-full
             border
-            border-[#e4e4e7]
-            dark:border-[#27272a]
-            bg-[#ffffff]/80
-            dark:bg-[#09090b]/80
+            border-[var(--border-light)]
+            bg-[var(--bg-main)]/80
             backdrop-blur-xl
             shadow-lg
           "
@@ -103,8 +102,7 @@ export default function Navbar() {
                 font-semibold
                 tracking-[0.14em]
                 leading-none
-                text-[#09090b]
-                dark:text-[#fafafa]
+                text-[var(--text-main)]
               "
             >
               PAUL HERE
@@ -122,8 +120,7 @@ export default function Navbar() {
               gap-10
               text-sm
               font-medium
-              text-[#09090b]
-              dark:text-[#fafafa]
+              text-[var(--text-main)]
             "
           >
             {links.map((link) => {
@@ -141,7 +138,7 @@ export default function Navbar() {
                       transition-transform
                       duration-500
                       ease-out
-                      ${isActive ? "text-[#3b82f6] dark:text-[#60a5fa]" : ""}
+                      ${isActive ? "text-[var(--accent-primary)]" : ""}
                     `}
                   >
                     <span
@@ -164,8 +161,7 @@ export default function Navbar() {
                         group-hover:translate-y-0
                         transition-transform
                         duration-500
-                        text-[#3b82f6]
-                        dark:text-[#60a5fa]
+                        text-[var(--accent-primary)]
                       "
                       aria-hidden="true"
                     >
@@ -176,6 +172,11 @@ export default function Navbar() {
               );
             })}
           </ul>
+
+          {/* THEME TOGGLE */}
+          <div className="flex items-center shrink-0">
+            <ThemeToggle />
+          </div>
         </div>
       </nav>
 
@@ -200,10 +201,8 @@ export default function Navbar() {
             items-center
             justify-around
             border-t
-            border-[#e4e4e7]
-            dark:border-[#27272a]
-            bg-[#ffffff]/90
-            dark:bg-[#09090b]/90
+            border-[var(--border-light)]
+            bg-[var(--bg-main)]/90
             backdrop-blur-xl
           "
         >
@@ -222,13 +221,10 @@ export default function Navbar() {
                   flex-1
                   items-center
                   justify-center
+                  text-[var(--text-main)]
                   transition-colors
                   duration-300
-                  ${
-                    isActive
-                      ? "text-[#3b82f6] dark:text-[#60a5fa]"
-                      : "text-[#09090b] dark:text-[#fafafa] opacity-55"
-                  }
+                  ${isActive ? "text-[var(--accent-primary)]" : "opacity-55"}
                 `}
               >
                 <span
@@ -236,11 +232,7 @@ export default function Navbar() {
                     text-[20px]
                     transition-transform
                     duration-300
-                    ${
-                      isActive
-                        ? "text-[#3b82f6] dark:text-[#60a5fa]"
-                        : "scale-100"
-                    }
+                    ${isActive ? "text-[var(--accent-primary)]" : "scale-100"}
                   `}
                 >
                   {link.icon}

@@ -21,22 +21,22 @@ export function Input({
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          className="block text-sm font-medium text-[var(--text-main)]"
         >
           {label}
         </label>
       )}
       <input
         id={inputId}
-        className={`w-full px-4 py-2.5 rounded-lg border bg-transparent text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-2 transition-colors ${
+        className={`w-full px-4 py-2.5 rounded-lg border bg-[var(--bg-main)] text-[var(--text-main)] placeholder:text-[var(--text-secondary)]/50 focus:outline-none focus:ring-2 transition-colors ${
           error
-            ? "border-red-500 focus:ring-red-500"
-            : "border-neutral-300 dark:border-neutral-700 focus:ring-blue-500"
+            ? "border-[var(--google-red)] focus:ring-[var(--google-red)]"
+            : "border-[var(--border-light)] focus:ring-[var(--accent-primary)]"
         } ${className}`.trim()}
         {...props}
       />
-      {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
-      {!error && helperText && <p className="text-xs text-neutral-500">{helperText}</p>}
+      {error && <p className="text-xs text-[var(--google-red)] font-medium">{error}</p>}
+      {!error && helperText && <p className="text-xs text-[var(--text-secondary)]">{helperText}</p>}
     </div>
   );
 }
