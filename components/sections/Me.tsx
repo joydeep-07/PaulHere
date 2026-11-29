@@ -155,7 +155,7 @@ export default function Me() {
                     height="56"
                     viewBox="0 0 60 44"
                     fill="none"
-                    className="-scale-x-100 text-[var(--accent-primary)] opacity-85"
+                    className="-scale-x-100 text-[var(--google-yellow)] opacity-85"
                   >
                     <path
                       d="M4 6C20 4 34 11 31 20C28 27 19 23 23 16C27 9 42 15 39 38M39 38L33 31M39 38L46 32"
