@@ -24,6 +24,7 @@ import Button from "../ui/Button";
 import Slide, { SlideItem } from "../ui/Slide";
 import { DottedGlowBackground } from "../ui/dotted-glow-background";
 import Me from "./Me";
+import { easeInOut } from "framer-motion";
 
 interface SocialLink {
   name: string;
@@ -166,7 +167,7 @@ export default function Hero() {
             y: 0,
             opacity: 1,
             duration: 0.85,
-            ease: "expo.out",
+            ease: easeInOut,
             clearProps: "transform,opacity",
           },
           "-=0.55",
