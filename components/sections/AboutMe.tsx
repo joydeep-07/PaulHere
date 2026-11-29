@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 
 type InfoItem = [title: string, period: string];
 
@@ -12,9 +11,6 @@ const INFO_ITEMS: InfoItem[] = [
   ["MERN Development", "2024 / Kolkata"],
   ["Matric & Higher Secondary", "2020 / 2022"],
 ];
-
-const PROFILE_IMAGE_URL =
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80";
 
 const AboutMe: React.FC = () => {
   return (
@@ -28,15 +24,15 @@ const AboutMe: React.FC = () => {
               {/* ABOUT HEADING */}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-3 mb-4">
-                  <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)]">
+                  <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/85">
                     About Me
                   </span>
 
-                  <span className="h-px w-12 bg-[var(--accent-primary)]" />
+                  <span className="h-px w-12 bg-[var(--accent-primary)] dark:opacity-80" />
                 </div>
 
                 <div>
-                  <p className="md:max-w-md max-w-[270px] text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                  <p className="md:max-w-md max-w-[270px] text-xs sm:text-sm text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 leading-relaxed">
                     A quick overview of who I am, what I do, and how I create
                     meaningful digital experiences.
                   </p>
@@ -46,15 +42,18 @@ const AboutMe: React.FC = () => {
           </div>
 
           {/* QUICK INFO HEADER */}
-          <div className="lg:col-span-5 hidden md:flex flex-col lg:border-l lg:border-[var(--border-light)] lg:pl-10">
+          <div className="lg:col-span-5 hidden md:flex flex-col lg:border-l lg:border-[var(--border-light)] dark:lg:border-[var(--border-light)]/70 lg:pl-10">
             <div>
-              <h2 className="heading-font text-2xl sm:text-3xl text-[var(--text-main)]">
-                Quick <span className="text-[var(--accent-primary)]">info</span>
+              <h2 className="heading-font text-2xl sm:text-3xl text-[var(--text-main)] dark:text-[var(--text-main)]/85">
+                Quick{" "}
+                <span className="text-[var(--accent-primary)] dark:opacity-85">
+                  info
+                </span>
               </h2>
             </div>
 
             <div>
-              <p className="mt-2 text-xs text-[var(--text-secondary)] leading-relaxed">
+              <p className="mt-2 text-xs text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 leading-relaxed">
                 Education, experience, technical skills, and professional
                 development background.
               </p>
@@ -67,50 +66,58 @@ const AboutMe: React.FC = () => {
           {/* ABOUT CONTENT */}
           <div className="lg:col-span-7 space-y-6">
             <div>
-              <p className="text-sm text-justify text-[var(--text-main)] leading-[1.9]">
+              <p className="text-sm text-justify text-[var(--text-main)] dark:text-[var(--text-main)]/80 leading-[1.9]">
                 I&apos;m{" "}
-                <span className="font-medium text-[var(--accent-primary)]">
+                <span className="font-medium text-[var(--accent-primary)] dark:opacity-85">
                   Joydeep Paul
                 </span>
                 , Software Developer focused on building intelligent, scalable
                 applications and solving real world problems through modern
-                engineering. Experienced in full-stack development with React,
-                Next.js, Node.js, and AI integration, with a strong interest in
-                Forward Deployed Engineering, bridging the gap between
-                technology, AI, and practical business solutions.
+                engineering. Experienced in full-stack development with{" "}
+                <span>
+                  React, Next.js, Node.js, and AI integration
+                </span>
+                , with a strong interest in{" "}
+                <span className="font-medium text-[var(--google-yellow)] dark:opacity-85">
+                  Forward Deployed Engineering
+                </span>
+                , bridging the gap between technology, AI, and practical
+                business solutions.
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-justify text-[var(--text-secondary)] leading-[1.9]">
-                When I'm away from the screen, I enjoy the little things that
-                make life interesting. You'll probably find me exploring new
-                places, discovering hidden cafés, enjoying a good cup of coffee,
-                listening to music, or capturing moments through photography.
-                I'm naturally curious and love having conversations that
-                introduce me to new perspectives and ideas. I enjoy travelling,
-                experimenting with new things, and occasionally stepping away
-                from technology to appreciate the world around me. I believe
-                some of the best ideas come when you're not actively looking for
-                them, perhaps over a quiet coffee or during an unplanned
-                adventure.
+              <p className="text-sm text-justify text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/75 leading-[1.9]">
+                When I&apos;m away from the screen, I enjoy the little things
+                that make life interesting. You&apos;ll probably find me
+                exploring new places, discovering hidden cafés, enjoying a good
+                cup of coffee, listening to music, or capturing moments through
+                photography. I&apos;m naturally curious and love having
+                conversations that introduce me to new perspectives and ideas. I
+                enjoy travelling, experimenting with new things, and
+                occasionally stepping away from technology to appreciate the
+                world around me. I believe some of the best ideas come when
+                you&apos;re not actively looking for them, perhaps over a quiet
+                coffee or during an unplanned adventure.
               </p>
             </div>
           </div>
 
           {/* QUICK INFO CONTENT */}
-          <div className="lg:col-span-5 lg:border-l lg:border-[var(--border-light)] lg:pl-10">
+          <div className="lg:col-span-5 lg:border-l lg:border-[var(--border-light)] dark:lg:border-[var(--border-light)]/70 lg:pl-10">
             {/* QUICK INFO HEADER - MOBILE */}
             <div className="md:hidden flex flex-col mb-8">
               <div>
-                <h2 className="heading-font text-2xl sm:text-3xl text-[var(--text-main)]">
+                <h2 className="heading-font text-2xl sm:text-3xl text-[var(--text-main)] dark:text-[var(--text-main)]/85">
                   Quick{" "}
-                  <span className="text-[var(--accent-primary)]">info</span>
+                  <span className="text-[var(--accent-primary)] dark:opacity-85">
+                    info
+                  </span>
                 </h2>
               </div>
 
               <div>
-                <p className="mt-2 text-xs text-[var(--text-secondary)] leading-relaxed">
+                <p className="mt-2 text-xs text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 leading-relaxed">
                   Education, experience, technical skills, and professional
                   development background.
                 </p>
@@ -120,23 +127,23 @@ const AboutMe: React.FC = () => {
             {/* QUICK INFO LIST */}
             <div className="relative">
               {/* TOP BORDER */}
-              <div className="h-px w-full bg-[var(--border-light)]" />
+              <div className="h-px w-full bg-[var(--border-light)] dark:opacity-70" />
 
               {INFO_ITEMS.map(([title, year], index) => (
                 <div key={index} className="relative">
                   {/* INFO ROW */}
                   <div className="group flex items-center justify-between gap-4 sm:gap-6 py-3 sm:py-4 transition-colors duration-300">
-                    <span className="min-w-0 text-xs sm:text-sm text-[var(--text-secondary)] transition-colors duration-300 group-hover:text-[var(--text-main)]">
+                    <span className="min-w-0 text-xs sm:text-sm text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 transition-colors duration-300 group-hover:text-[var(--text-main)] dark:group-hover:text-[var(--text-main)]/95">
                       {title}
                     </span>
 
-                    <span className="shrink-0 text-[10px] sm:text-xs font-medium text-[var(--text-main)] uppercase tracking-wider transition-colors duration-300 group-hover:text-[var(--accent-primary)]">
+                    <span className="shrink-0 text-[10px] sm:text-xs font-medium text-[var(--text-main)] dark:text-[var(--text-main)]/80 uppercase tracking-wider transition-colors duration-300 group-hover:text-[var(--accent-primary)]">
                       {year}
                     </span>
                   </div>
 
                   {/* DIVIDER */}
-                  <div className="h-px w-full bg-[var(--border-light)]" />
+                  <div className="h-px w-full bg-[var(--border-light)] dark:opacity-70" />
                 </div>
               ))}
             </div>
