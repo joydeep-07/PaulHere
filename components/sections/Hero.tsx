@@ -23,6 +23,7 @@ import {
 import Button from "../ui/Button";
 import Slide, { SlideItem } from "../ui/Slide";
 import { DottedGlowBackground } from "../ui/dotted-glow-background";
+import Me from "./Me";
 
 interface SocialLink {
   name: string;
@@ -285,9 +286,10 @@ export default function Hero() {
         </div>
 
         {/* Tech Stack Marquee */}
-        <div className="hero-marquee mt-12 sm:mt-16 md:mt-20 py-6 border-t border-b border-[var(--border-light)]">
+        <div className="hero-marquee bg-[var(--bg-main)] mt-12 sm:mt-16 md:mt-20 py-6 border-t border-b border-[var(--border-light)]/50">
           <Slide items={techItems} speed={30} />
         </div>
+        <Me/>
       </div>
     </section>
   );
