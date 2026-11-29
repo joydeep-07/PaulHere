@@ -22,6 +22,7 @@ import {
 } from "react-icons/si";
 import Button from "../ui/Button";
 import Slide, { SlideItem } from "../ui/Slide";
+import { DottedGlowBackground } from "../ui/dotted-glow-background";
 
 interface SocialLink {
   name: string;
@@ -174,8 +175,22 @@ export default function Hero() {
   );
 
   return (
-    <section ref={containerRef} id="home" className="w-full overflow-hidden">
-      <div className="pt-24 mx-auto md:px-12 px-5">
+    <section ref={containerRef} id="home" className="relative w-full overflow-hidden">
+      <DottedGlowBackground
+        className="pointer-events-none mask-radial-to-65% mask-radial-at-center"
+        opacity={0.3}
+        gap={12}
+        radius={1.6}
+        colorLightVar="--color-neutral-500"
+        glowColorLightVar="--color-neutral-600"
+        colorDarkVar="--color-neutral-500"
+        glowColorDarkVar="--color-sky-800"
+        backgroundOpacity={0}
+        speedMin={0.3}
+        speedMax={1.6}
+        speedScale={1}
+      />
+      <div className="relative z-10 pt-24 mx-auto md:px-12 px-5">
         {/* HERO CONTENT */}
         <div className="pt-0 sm:pt-5 md:pt-5">
           {/* Availability */}
