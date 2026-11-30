@@ -2,66 +2,34 @@
 
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
-import { FiChevronRight, FiArrowRight, FiMapPin, FiX } from "react-icons/fi";
+import { FiChevronRight, FiArrowRight, FiCode, FiX } from "react-icons/fi";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import {
+  CATEGORIES,
+  type PortfolioCategory,
+  type CategoryId,
+} from "@/data/featured";
+import { ChevronRight, Layers } from "lucide-react";
+import FrontendBanner from "@/components/banner/FrontendBanner";
+import BackendBanner from "@/components/banner/BackendBanner";
+import AiBanner from "@/components/banner/AiBanner";
+import DatabaseBanner from "@/components/banner/DatabaseBanner";
+
+export type { PortfolioCategory, CategoryId };
+
+const BANNER_COMPONENTS: Record<
+  CategoryId,
+  React.ComponentType<{ className?: string }>
+> = {
+  frontend: FrontendBanner,
+  backend: BackendBanner,
+  ai: AiBanner,
+  database: DatabaseBanner,
+};
 
 gsap.registerPlugin(ScrollTrigger);
-
-export interface PropertyCategory {
-  id: "office" | "warehouse" | "land" | "coworking";
-  title: string;
-  count: string;
-  location: string;
-  description: string;
-  image: string;
-}
-
-const CATEGORIES: readonly PropertyCategory[] = [
-  {
-    id: "office",
-    title: "Office Spaces",
-    count: "4000+ properties",
-    location: "Prime business locations",
-    description:
-      "Modern office spaces designed for startups, established businesses, and growing teams.",
-    image:
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=1200",
-  },
-  {
-    id: "warehouse",
-    title: "Warehouse Spaces",
-    count: "1000+ properties",
-    location: "Industrial & logistics hubs",
-    description:
-      "Strategically located warehouses built for storage, logistics, distribution, and operations.",
-    image:
-      "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&q=80&w=1200",
-  },
-  {
-    id: "land",
-    title: "Land Plots",
-    count: "2000+ properties",
-    location: "Commercial development areas",
-    description:
-      "Commercial and industrial land plots suitable for your next development or investment.",
-    image:
-      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&q=80&w=1200",
-  },
-  {
-    id: "coworking",
-    title: "Co-working Spaces",
-    count: "800+ properties",
-    location: "Business & startup communities",
-    description:
-      "Flexible workspaces with modern amenities for freelancers, startups, remote teams, and growing businesses.",
-    image:
-      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&q=80&w=1200",
-  },
-] as const;
-
-type CategoryId = PropertyCategory["id"];
 
 const slideVariants: Variants = {
   enter: (dir: number) => ({
@@ -79,18 +47,24 @@ const slideVariants: Variants = {
 };
 
 const Featured: React.FC = () => {
-  const [activeCategory, setActiveCategory] = useState<CategoryId>("office");
-  const [selectedProperty, setSelectedProperty] =
-    useState<PropertyCategory | null>(null);
+  const [activeCategory, setActiveCategory] = useState<CategoryId>("frontend");
+  const [selectedCategory, setSelectedCategory] =
+    useState<PortfolioCategory | null>(null);
   const [direction, setDirection] = useState<number>(1);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const activeIndicatorRef = useRef<HTMLDivElement | null>(null);
   const categoryRefs = useRef<Record<CategoryId, HTMLDivElement | null>>({
-    office: null,
-    warehouse: null,
-    land: null,
-    coworking: null,
+    frontend: null,
+    backend: null,
+    ai: null,
+    database: null,
+  });
+  const mobileTabRefs = useRef<Record<CategoryId, HTMLButtonElement | null>>({
+    frontend: null,
+    backend: null,
+    ai: null,
+    database: null,
   });
 
   const activeIndex = useMemo(
@@ -98,16 +72,31 @@ const Featured: React.FC = () => {
     [activeCategory],
   );
 
-  const activeProperty: PropertyCategory =
+  const activeItem: PortfolioCategory =
     CATEGORIES[activeIndex] ?? CATEGORIES[0];
 
+  const ActiveBanner = BANNER_COMPONENTS[activeItem.id];
+  const SelectedBanner = selectedCategory
+    ? BANNER_COMPONENTS[selectedCategory.id]
+    : null;
+
   const handleCategoryChange = (newId: CategoryId) => {
+    if (newId === activeCategory) return;
     const newIndex = CATEGORIES.findIndex((item) => item.id === newId);
     setDirection(newIndex > activeIndex ? 1 : -1);
     setActiveCategory(newId);
+
+    const tabEl = mobileTabRefs.current[newId];
+    if (tabEl) {
+      tabEl.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }
   };
 
-  // Active Category Indicator Animation
+  // Active Category Indicator Animation (Desktop)
   useEffect(() => {
     const currentElement = categoryRefs.current[activeCategory];
     if (currentElement && activeIndicatorRef.current) {
@@ -127,7 +116,6 @@ const Featured: React.FC = () => {
       const section = sectionRef.current;
       if (!section) return;
 
-      // Initial States Setup
       gsap.set(".feat-line-draw", {
         scaleX: 0,
         transformOrigin: "left center",
@@ -151,21 +139,16 @@ const Featured: React.FC = () => {
         clipPath: "inset(100% 0% 0% 0%)",
       });
 
-      gsap.set(".feat-image-inner", {
-        scale: 1.2,
-      });
-
       gsap.set(".feat-mobile-card", {
-        y: 40,
+        y: 30,
         opacity: 0,
       });
 
-      // Orchestrated Entrance Timeline
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: "top 65%",
-          toggleActions: "play none none reverse",
+          start: "top 75%",
+          once: true,
         },
       });
 
@@ -206,15 +189,6 @@ const Featured: React.FC = () => {
           "-=0.6",
         )
         .to(
-          ".feat-image-inner",
-          {
-            scale: 1,
-            duration: 1.5,
-            ease: "power3.out",
-          },
-          "<",
-        )
-        .to(
           ".feat-line-draw",
           {
             scaleX: 1,
@@ -229,23 +203,25 @@ const Featured: React.FC = () => {
             y: 0,
             opacity: 1,
             duration: 0.8,
-            stagger: 0.12,
             ease: "power3.out",
           },
           "-=0.8",
         );
 
-      // Image Parallax Scroll Effect
-      gsap.to(".feat-parallax-bg", {
-        yPercent: 10,
-        ease: "none",
-        scrollTrigger: {
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: 1.2,
+      gsap.fromTo(
+        ".feat-parallax-bg",
+        { yPercent: -4 },
+        {
+          yPercent: 4,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 1.2,
+          },
         },
-      });
+      );
     },
     { scope: sectionRef },
   );
@@ -253,18 +229,18 @@ const Featured: React.FC = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative w-full overflow-hidden px-0 md:px-12"
+      className="relative w-full overflow-hidden px-4 md:px-12"
       style={{ backgroundColor: "var(--bg-main)" }}
     >
       <div className="mx-auto">
         {/* Header */}
-        <div className="mb-12 max-w-3xl lg:mb-16">
+        <div className="mb-10 max-w-3xl lg:mb-16">
           <div className="mb-4 inline-block overflow-hidden">
             <span
               className="feat-label-reveal inline-flex items-center text-xs font-semibold uppercase tracking-[0.18em]"
               style={{ color: "var(--accent-primary)" }}
             >
-              Property catalog
+              Work catalog
             </span>
           </div>
 
@@ -274,7 +250,7 @@ const Featured: React.FC = () => {
           >
             <div className="overflow-hidden">
               <span className="feat-heading-line block">
-                Find a space that fits
+                Build systems that fit
               </span>
             </div>
             <div className="overflow-hidden">
@@ -282,7 +258,7 @@ const Featured: React.FC = () => {
                 className="feat-heading-line block"
                 style={{ color: "var(--text-secondary)" }}
               >
-                your business.
+                modern products.
               </span>
             </div>
           </h2>
@@ -298,7 +274,8 @@ const Featured: React.FC = () => {
                 className="pointer-events-none absolute left-0 z-0 w-full rounded-l-xl"
                 style={{
                   borderLeft: "3px solid var(--accent-primary)",
-                  backgroundColor: "var(--bg-secondary)",
+                  background:
+                    "linear-gradient(to right, var(--bg-secondary), transparent)",
                 }}
               />
               <div className="relative z-10 flex flex-col">
@@ -357,12 +334,12 @@ const Featured: React.FC = () => {
             </div>
           </div>
 
-          {/* RIGHT FEATURED PROPERTY */}
+          {/* RIGHT FEATURED CATEGORY */}
           <div className="relative col-span-3 h-[400px] overflow-hidden rounded-sm bg-[var(--bg-main)]">
             <div className="feat-image-wrap relative h-full w-full overflow-hidden">
               <AnimatePresence initial={false} custom={direction}>
                 <motion.div
-                  key={activeProperty.id}
+                  key={activeItem.id}
                   custom={direction}
                   variants={slideVariants}
                   initial="enter"
@@ -373,58 +350,50 @@ const Featured: React.FC = () => {
                     opacity: { duration: 0.2 },
                   }}
                   className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm bg-zinc-950"
-                  onClick={() => setSelectedProperty(activeProperty)}
+                  onClick={() => setSelectedCategory(activeItem)}
                 >
-                  <div className="feat-parallax-bg -mt-[10%] absolute inset-0 h-[120%] w-full will-change-transform">
-                    <img
-                      src={activeProperty.image}
-                      alt={activeProperty.title}
-                      className="feat-image-inner absolute inset-0 h-full w-full object-cover transition-transform duration-700"
-                    />
+                  <div className="feat-parallax-bg absolute inset-0 h-full w-full will-change-transform">
+                    <div className="feat-image-inner absolute inset-0 h-full w-full">
+                      <ActiveBanner className="h-full w-full" />
+                    </div>
                   </div>
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/20" />
                   <div className="absolute top-5 right-5 left-5 z-10 flex items-start justify-between">
                     <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-2 text-[11px] font-medium text-white backdrop-blur-md">
-                      {activeProperty.count}
+                      {activeItem.count}
                     </span>
                     <span className="text-xs tracking-widest text-white/60">
                       0{activeIndex + 1}/0{CATEGORIES.length}
                     </span>
                   </div>
                   <div className="absolute right-8 bottom-8 left-8 z-10">
-                    <p className="mb-3 text-[10px] uppercase tracking-[0.18em] text-white/60">
-                      Featured property type
-                    </p>
                     <div className="flex items-end justify-between gap-6">
                       <div className="max-w-2xl">
-                        <h3 className="text-5xl font-medium tracking-tight text-white lg:text-6xl">
-                          {activeProperty.title}
-                        </h3>
                         <div className="mt-4 flex items-center gap-2">
-                          <FiMapPin
+                          <Layers
                             size={15}
                             className="shrink-0 text-white/70"
                           />
                           <span className="text-sm text-white/60">
-                            {activeProperty.location}
+                            {activeItem.location}
                           </span>
                         </div>
                         <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/65">
-                          {activeProperty.description}
+                          {activeItem.description}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setSelectedProperty(activeProperty);
+                          setSelectedCategory(activeItem);
                         }}
                         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-all duration-300 hover:translate-x-1"
                         style={{
                           backgroundColor: "var(--accent-primary)",
                           color: "var(--bg-main)",
                         }}
-                        aria-label="View property details"
+                        aria-label="View category details"
                       >
                         <FiArrowRight size={18} />
                       </button>
@@ -447,8 +416,8 @@ const Featured: React.FC = () => {
               className="max-w-sm text-xs leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
-              Explore carefully selected commercial properties across different
-              business requirements and locations.
+              Explore selected projects, architectures, and tools across core
+              software engineering domains.
             </p>
             <div className="flex items-center gap-8">
               <div className="flex items-center gap-2">
@@ -480,76 +449,152 @@ const Featured: React.FC = () => {
         </div>
 
         {/* ========== MOBILE ARCHITECTURE ========== */}
-        <div className="space-y-6 lg:hidden">
-          {CATEGORIES.map((category, index) => (
-            <div
-              key={category.id}
-              className="feat-mobile-card group relative aspect-[16/9] cursor-pointer overflow-hidden rounded-sm"
-              onClick={() => setSelectedProperty(category)}
-            >
-              <img
-                src={category.image}
-                alt={category.title}
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-active:scale-105"
-              />
+        <div className="relative z-20 space-y-5 lg:hidden">
+          {/* Horizontally Slidable Pill Tabs */}
+          <div
+            role="tablist"
+            aria-label="Engineering tracks"
+            className="flex w-full touch-pan-x gap-2.5 overflow-x-auto pb-2 no-scrollbar"
+          >
+            {CATEGORIES.map((category) => {
+              const isActive = activeCategory === category.id;
+              return (
+                <button
+                  key={category.id}
+                  ref={(el) => {
+                    mobileTabRefs.current[category.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleCategoryChange(category.id)}
+                  className="relative shrink-0 cursor-pointer rounded-full border px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-200 active:scale-95"
+                  style={{
+                    borderColor: isActive
+                      ? "var(--accent-primary)"
+                      : "var(--border-light)",
+                    backgroundColor: isActive
+                      ? "transparent"
+                      : "var(--bg-secondary)",
+                    color: isActive
+                      ? "var(--bg-main)"
+                      : "var(--text-secondary)",
+                  }}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="mobile-active-pill"
+                      transition={{
+                        type: "spring",
+                        stiffness: 380,
+                        damping: 32,
+                      }}
+                      className="absolute inset-0 -z-10 rounded-full"
+                      style={{ backgroundColor: "var(--accent-primary)" }}
+                    />
+                  )}
+                  <span className="relative z-10">{category.title}</span>
+                </button>
+              );
+            })}
+          </div>
 
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/10" />
-
-              <div className="absolute top-4 right-4 left-4 z-10 flex items-start justify-between">
-                <span className="inline-flex items-center rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
-                  {category.count}
-                </span>
-
-                <span className="text-xs tracking-widest text-white/50">
-                  0{index + 1}/0{CATEGORIES.length}
-                </span>
-              </div>
-
-              <div className="absolute right-5 bottom-5 left-5 z-10">
-                <p className="mb-2 text-[9px] uppercase tracking-[0.2em] text-white/50">
-                  Featured property type
-                </p>
-
-                <div className="flex items-end justify-between gap-4">
-                  <div className="min-w-0">
-                    <h3 className="text-2xl font-medium leading-tight tracking-tight text-white sm:text-3xl">
-                      {category.title}
-                    </h3>
-
-                    <p className="mt-2 line-clamp-2 max-w-[90%] text-xs leading-relaxed text-white/60 sm:text-sm">
-                      {category.description}
-                    </p>
-                  </div>
+          {/* Single Sliding Banner Card for Active Tab */}
+          <div className="feat-mobile-card relative h-[300px] w-full overflow-hidden rounded-sm sm:h-[340px]">
+            <AnimatePresence initial={false} custom={direction}>
+              <motion.div
+                key={activeItem.id}
+                custom={direction}
+                variants={slideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{
+                  x: { type: "spring", stiffness: 260, damping: 28 },
+                  opacity: { duration: 0.2 },
+                }}
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.2}
+                onDragEnd={(_, info) => {
+                  if (
+                    info.offset.x < -50 &&
+                    activeIndex < CATEGORIES.length - 1
+                  ) {
+                    handleCategoryChange(CATEGORIES[activeIndex + 1].id);
+                  } else if (info.offset.x > 50 && activeIndex > 0) {
+                    handleCategoryChange(CATEGORIES[activeIndex - 1].id);
+                  }
+                }}
+                onClick={() => setSelectedCategory(activeItem)}
+                className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm bg-zinc-950"
+              >
+                <div className="pointer-events-none h-full w-full">
+                  <ActiveBanner className="h-full w-full" />
                 </div>
 
-                <div className="mt-4 flex items-center">
-                  <span className="text-[10px] uppercase tracking-[0.15em] text-white/35">
-                    Tap to explore
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/15" />
+
+                <div className="absolute top-4 right-4 left-4 z-10 flex items-start justify-between">
+                  <span className="inline-flex items-center rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
+                    {activeItem.count}
+                  </span>
+
+                  <span className="text-xs tracking-widest text-white/60">
+                    0{activeIndex + 1}/0{CATEGORIES.length}
                   </span>
                 </div>
-              </div>
-            </div>
-          ))}
+
+                <div className="absolute right-5 bottom-5 left-5 z-10">
+                  <p className="mb-1.5 text-[9px] uppercase tracking-[0.2em] text-white/55">
+                    Featured engineering track
+                  </p>
+
+                  <div className="flex items-end justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-2xl font-medium leading-tight tracking-tight text-white sm:text-3xl">
+                        {activeItem.title}
+                      </h3>
+
+                      <p className="mt-1.5 line-clamp-2 max-w-[95%] text-xs leading-relaxed text-white/65 sm:text-sm">
+                        {activeItem.description}
+                      </p>
+                    </div>
+
+                    <span
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                      style={{
+                        backgroundColor: "var(--accent-primary)",
+                        color: "var(--bg-main)",
+                      }}
+                    >
+                      <ChevronRight size={15} />
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
 
           <p
-            className="px-4 pt-2 text-center text-xs leading-relaxed"
+            className="px-2 pt-1 text-center text-xs leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            Explore carefully selected commercial properties across different
-            business requirements and locations.
+            Explore selected projects, architectures, and tools across core
+            software engineering domains.
           </p>
         </div>
       </div>
 
       {/* DRAWER */}
       <AnimatePresence>
-        {selectedProperty && (
+        {selectedCategory && (
           <>
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setSelectedProperty(null)}
+              onClick={() => setSelectedCategory(null)}
               className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
             />
             <motion.div
@@ -571,11 +616,11 @@ const Featured: React.FC = () => {
                   className="text-xs font-semibold uppercase tracking-[0.15em]"
                   style={{ color: "var(--accent-primary)" }}
                 >
-                  Property information
+                  Track overview
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSelectedProperty(null)}
+                  onClick={() => setSelectedCategory(null)}
                   className="flex h-9 w-9 items-center justify-center rounded-full border"
                   style={{
                     borderColor: "var(--border-light)",
@@ -586,27 +631,25 @@ const Featured: React.FC = () => {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4 md:p-6">
-                <div className="relative mb-7 h-64 overflow-hidden rounded-sm">
-                  <img
-                    src={selectedProperty.image}
-                    alt={selectedProperty.title}
-                    className="h-full w-full object-cover"
-                  />
+                <div className="relative mb-7 h-64 overflow-hidden rounded-sm bg-zinc-950">
+                  {SelectedBanner && (
+                    <SelectedBanner className="h-full w-full" />
+                  )}
                 </div>
                 <p
                   className="mb-2 text-xs uppercase tracking-[0.16em]"
                   style={{ color: "var(--accent-primary)" }}
                 >
-                  {selectedProperty.count}
+                  {selectedCategory.count}
                 </p>
                 <h2
                   className="mb-4 text-3xl font-medium tracking-tight"
                   style={{ color: "var(--text-main)" }}
                 >
-                  {selectedProperty.title}
+                  {selectedCategory.title}
                 </h2>
                 <div className="mb-6 flex items-center gap-2">
-                  <FiMapPin
+                  <FiCode
                     size={14}
                     style={{ color: "var(--accent-primary)" }}
                   />
@@ -614,28 +657,28 @@ const Featured: React.FC = () => {
                     className="text-sm"
                     style={{ color: "var(--text-secondary)" }}
                   >
-                    {selectedProperty.location}
+                    {selectedCategory.location}
                   </span>
                 </div>
                 <p
                   className="text-sm leading-relaxed"
                   style={{ color: "var(--text-secondary)" }}
                 >
-                  {selectedProperty.description}
+                  {selectedCategory.description}
                 </p>
                 <div className="mt-8 rounded-sm">
                   <p
                     className="mb-2 text-xs font-semibold uppercase tracking-[0.15em]"
                     style={{ color: "var(--text-main)" }}
                   >
-                    Looking for a property?
+                    Deep dive into this track
                   </p>
                   <p
                     className="text-xs leading-relaxed"
                     style={{ color: "var(--text-secondary)" }}
                   >
-                    Browse available listings and find a property matching your
-                    business requirements.
+                    Inspect live builds, architecture notes, and source
+                    repositories matching this engineering focus.
                   </p>
                 </div>
               </div>
@@ -651,7 +694,7 @@ const Featured: React.FC = () => {
                     color: "var(--bg-main)",
                   }}
                 >
-                  Explore more Properties
+                  Explore more projects
                 </button>
               </div>
             </motion.div>
