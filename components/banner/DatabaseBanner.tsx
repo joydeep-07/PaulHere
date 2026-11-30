@@ -1,15 +1,204 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import gsap from "gsap";
 
 interface BannerProps {
   className?: string;
 }
 
 const DatabaseBanner: React.FC<BannerProps> = ({ className = "" }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // 1. Fast curved diagonal sweep for the MongoDB leaf green glow
+      gsap.to(".orb-leaf", {
+        keyframes: [
+          {
+            x: -64,
+            y: 50,
+            scale: 1.18,
+            rotation: 120,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+          {
+            x: -92,
+            y: 76,
+            scale: 1.02,
+            rotation: 215,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+          {
+            x: -40,
+            y: 30,
+            scale: 1.15,
+            rotation: 300,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+          {
+            x: -14,
+            y: 12,
+            scale: 0.96,
+            rotation: 345,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+          {
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotation: 360,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+        ],
+        repeat: -1,
+      });
+
+      // 2. Fast curved figure-eight for the bright mint/spring green core
+      gsap.to(".orb-mint", {
+        keyframes: [
+          { x: -52, y: 42, scale: 1.22, duration: 0.9, ease: "sine.inOut" },
+          { x: -96, y: 82, scale: 1.02, duration: 0.9, ease: "sine.inOut" },
+          { x: -115, y: 98, scale: 1.15, duration: 0.9, ease: "sine.inOut" },
+          { x: -70, y: 55, scale: 0.94, duration: 0.9, ease: "sine.inOut" },
+          { x: -24, y: 20, scale: 1.12, duration: 0.9, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 0.9, ease: "sine.inOut" },
+        ],
+        repeat: -1,
+      });
+
+      // 3. Fast sweeping S-curve for the emerald lower orb
+      gsap.to(".orb-emerald", {
+        keyframes: [
+          { x: -68, y: 52, scale: 1.2, duration: 1.15, ease: "sine.inOut" },
+          { x: -110, y: 88, scale: 0.96, duration: 1.15, ease: "sine.inOut" },
+          { x: -80, y: 102, scale: 1.16, duration: 1.15, ease: "sine.inOut" },
+          { x: -30, y: 36, scale: 0.95, duration: 1.15, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.15, ease: "sine.inOut" },
+        ],
+        repeat: -1,
+      });
+
+      // 4. Fast diagonal swirl for the deep forest cutout orb
+      gsap.to(".orb-void", {
+        keyframes: [
+          { x: -46, y: 38, scale: 0.88, duration: 0.95, ease: "sine.inOut" },
+          { x: -82, y: 68, scale: 1.14, duration: 0.95, ease: "sine.inOut" },
+          { x: -54, y: 84, scale: 0.92, duration: 0.95, ease: "sine.inOut" },
+          { x: -20, y: 26, scale: 1.08, duration: 0.95, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 0.95, ease: "sine.inOut" },
+        ],
+        repeat: -1,
+      });
+
+      // 5. Snappy indicator dot pulse
+      gsap.to(".db-dot", {
+        keyframes: [
+          { scale: 1.38, opacity: 0.6, duration: 0.35, ease: "sine.inOut" },
+          { scale: 1, opacity: 1, duration: 0.35, ease: "sine.inOut" },
+        ],
+        stagger: 0.14,
+        repeat: -1,
+      });
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <div
-      className={`relative flex h-full w-full items-center justify-center bg-zinc-950 text-white ${className}`}
+      ref={containerRef}
+      className={`relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#050806] px-6 py-5 text-[#f3faf5] select-none sm:px-8 sm:py-6 md:px-10 md:py-7 ${className}`}
     >
-      DatabaseBanner
+      {/* Top-Right to Center Diagonal Forest, Leaf Green & Mint Glow with Clean Bottom-Left Void */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* Static base diagonal gradient anchored to #050806 on the bottom-left (no box edges) */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(225deg, #13aa52 0%, #0e6b2e 22%, #062914 44%, #050806 64%, #050806 100%)",
+          }}
+        />
+
+        {/* Animated blurred glow orbs */}
+        <div
+          className="orb-leaf absolute -top-[22%] -right-[16%] h-[110%] w-[64%] rounded-full opacity-85 blur-[64px] will-change-transform"
+          style={{
+            background:
+              "radial-gradient(circle at 60% 35%, #13aa52 0%, #0b4f24 50%, transparent 78%)",
+          }}
+        />
+        <div
+          className="orb-mint absolute top-[2%] right-[4%] h-[74%] w-[48%] rounded-full opacity-90 blur-[52px] will-change-transform"
+          style={{
+            background:
+              "radial-gradient(circle at 55% 40%, #dcfce7 0%, #3ee07f 44%, transparent 74%)",
+          }}
+        />
+        <div
+          className="orb-emerald absolute top-[20%] right-[16%] h-[68%] w-[46%] rounded-full opacity-80 blur-[52px] will-change-transform"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 50%, #a7f3d0 0%, #10b981 48%, transparent 76%)",
+          }}
+        />
+        <div className="orb-void absolute top-[34%] right-[30%] h-[58%] w-[36%] rounded-full bg-[#050806]/80 blur-[44px] will-change-transform" />
+
+        {/* Radial mask keeping the bottom-left corner completely dark and clean */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(circle at 12% 88%, #050806 0%, #050806 34%, rgba(5, 8, 6, 0.72) 52%, transparent 74%)",
+          }}
+        />
+
+        {/* Bottom gradient scrim for high contrast behind Featured overlay copy */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-28"
+          style={{
+            background:
+              "linear-gradient(to top, rgba(5, 8, 6, 0.85) 0%, rgba(5, 8, 6, 0) 100%)",
+          }}
+        />
+      </div>
+
+      {/* Top Row: Stack Label + Timeline Rule */}
+      <header
+        className="relative z-10 flex w-full items-center justify-between gap-4 text-[10px] font-medium tracking-[0.12em] text-[#cbd5e1]/80 uppercase sm:text-[11px]"
+        style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+      >
+        <p className="truncate">
+          MONGODB · MYSQL · POSTGRESQL · SUPABASE · REDIS
+        </p>
+
+        <div className="flex flex-1 items-center justify-end gap-3 sm:max-w-[44%] sm:gap-4">
+          <span className="shrink-0">2022</span>
+          <span className="h-[1px] flex-1 bg-white/25" />
+          <span className="shrink-0 text-[#ecfdf5]">2026</span>
+        </div>
+      </header>
+
+      {/* Center-Left Display Title */}
+      <div className="relative z-10 my-auto pb-10 sm:pb-12">
+        <h2
+          className="text-3xl font-bold leading-[1.02] tracking-[0.02em] text-white uppercase sm:text-4xl md:text-5xl"
+          style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+        >
+          <span className="block">DATA &amp;</span>
+          <span className="mt-1 flex items-center gap-3">
+            <span>ARCHITECTURE</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="db-dot h-2.5 w-2.5 rounded-full bg-[#13aa52] shadow-[0_0_12px_rgba(19,170,82,0.9)]" />
+              <span className="db-dot h-2 w-2 rounded-full bg-white/90" />
+            </span>
+          </span>
+        </h2>
+      </div>
     </div>
   );
 };

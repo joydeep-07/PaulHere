@@ -185,6 +185,7 @@ const Featured: React.FC = () => {
             clipPath: "inset(0% 0% 0% 0%)",
             duration: 1.2,
             ease: "power4.inOut",
+            clearProps: "clipPath",
           },
           "-=0.6",
         )
@@ -319,8 +320,11 @@ const Featured: React.FC = () => {
             </div>
           </div>
 
-          {/* RIGHT FEATURED CATEGORY (Hardcoded Light Mode Colors) */}
-          <div className="relative col-span-3 h-[400px] overflow-hidden rounded-sm border border-[#e0e0e0] bg-[#f7f7f7]">
+          {/* RIGHT FEATURED CATEGORY */}
+          <div
+            className="relative col-span-3 h-[400px] overflow-hidden rounded-sm"
+            style={{ backgroundColor: "var(--bg-secondary)" }}
+          >
             <div className="feat-image-wrap relative h-full w-full overflow-hidden">
               <AnimatePresence initial={false} custom={direction}>
                 <motion.div
@@ -334,29 +338,12 @@ const Featured: React.FC = () => {
                     x: { type: "spring", stiffness: 260, damping: 28 },
                     opacity: { duration: 0.2 },
                   }}
-                  className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm bg-[#f7f7f7]"
+                  className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden"
+                  style={{ backgroundColor: "var(--bg-secondary)" }}
                   onClick={() => setSelectedCategory(activeItem)}
                 >
                   <div className="feat-image-inner absolute inset-0 h-full w-full">
                     <ActiveBanner className="h-full w-full" />
-                  </div>
-
-                  {/* Hardcoded Light Mode Bottom Scrim */}
-                  <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        "linear-gradient(to top, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0) 100%)",
-                    }}
-                  />
-
-                  <div className="absolute top-5 right-5 left-5 z-10 flex items-start justify-between">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-[#e0e0e0] bg-white/80 px-3 py-2 text-[11px] font-medium text-[#191919] backdrop-blur-md">
-                      {activeItem.count}
-                    </span>
-                    <span className="rounded-full bg-white/75 px-2.5 py-1 text-xs tracking-widest text-[#212121] backdrop-blur-sm">
-                      0{activeIndex + 1}/0{CATEGORIES.length}
-                    </span>
                   </div>
 
                   <div className="absolute right-8 bottom-8 left-8 z-10">
@@ -367,11 +354,11 @@ const Featured: React.FC = () => {
                             size={15}
                             className="shrink-0 text-[rgb(26,124,26)]"
                           />
-                          <span className="text-sm text-[#212121]">
+                          <span className="text-sm text-white">
                             {activeItem.location}
                           </span>
                         </div>
-                        <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#191919]">
+                        <p className="mt-4 max-w-xl text-sm leading-relaxed text-white">
                           {activeItem.description}
                         </p>
                       </div>

@@ -1,140 +1,204 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import gsap from "gsap";
 
 interface BannerProps {
   className?: string;
 }
 
 const FrontendBanner: React.FC<BannerProps> = ({ className = "" }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // 1. High-speed curved diagonal sweep for the amber glow
+      gsap.to(".orb-amber", {
+        keyframes: [
+          {
+            x: -64,
+            y: 50,
+            scale: 1.18,
+            rotation: 120,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+          {
+            x: -92,
+            y: 76,
+            scale: 1.02,
+            rotation: 215,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+          {
+            x: -40,
+            y: 30,
+            scale: 1.15,
+            rotation: 300,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+          {
+            x: -14,
+            y: 12,
+            scale: 0.96,
+            rotation: 345,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+          {
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotation: 360,
+            duration: 1.05,
+            ease: "sine.inOut",
+          },
+        ],
+        repeat: -1,
+      });
+
+      // 2. High-speed curved figure-eight for the bright yellow/cream core
+      gsap.to(".orb-yellow", {
+        keyframes: [
+          { x: -52, y: 42, scale: 1.22, duration: 0.9, ease: "sine.inOut" },
+          { x: -96, y: 82, scale: 1.02, duration: 0.9, ease: "sine.inOut" },
+          { x: -115, y: 98, scale: 1.15, duration: 0.9, ease: "sine.inOut" },
+          { x: -70, y: 55, scale: 0.94, duration: 0.9, ease: "sine.inOut" },
+          { x: -24, y: 20, scale: 1.12, duration: 0.9, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 0.9, ease: "sine.inOut" },
+        ],
+        repeat: -1,
+      });
+
+      // 3. High-speed sweeping S-curve for the warm gold orb
+      gsap.to(".orb-gold", {
+        keyframes: [
+          { x: -68, y: 52, scale: 1.2, duration: 1.15, ease: "sine.inOut" },
+          { x: -110, y: 88, scale: 0.96, duration: 1.15, ease: "sine.inOut" },
+          { x: -80, y: 102, scale: 1.16, duration: 1.15, ease: "sine.inOut" },
+          { x: -30, y: 36, scale: 0.95, duration: 1.15, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.15, ease: "sine.inOut" },
+        ],
+        repeat: -1,
+      });
+
+      // 4. High-speed diagonal swirl for the dark void cutout orb
+      gsap.to(".orb-void", {
+        keyframes: [
+          { x: -46, y: 38, scale: 0.88, duration: 0.95, ease: "sine.inOut" },
+          { x: -82, y: 68, scale: 1.14, duration: 0.95, ease: "sine.inOut" },
+          { x: -54, y: 84, scale: 0.92, duration: 0.95, ease: "sine.inOut" },
+          { x: -20, y: 26, scale: 1.08, duration: 0.95, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 0.95, ease: "sine.inOut" },
+        ],
+        repeat: -1,
+      });
+
+      // 5. Snappy indicator dot pulse
+      gsap.to(".studio-dot", {
+        keyframes: [
+          { scale: 1.38, opacity: 0.6, duration: 0.35, ease: "sine.inOut" },
+          { scale: 1, opacity: 1, duration: 0.35, ease: "sine.inOut" },
+        ],
+        stagger: 0.14,
+        repeat: -1,
+      });
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <div
-      className={`relative flex h-full w-full flex-col justify-start overflow-hidden bg-[#f8fafc] px-6 py-5 text-[#0f172a] select-none sm:px-8 sm:py-6 md:px-10 md:py-7 ${className}`}
+      ref={containerRef}
+      className={`relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#080604] px-6 py-5 text-[#faf7f0] select-none sm:px-8 sm:py-6 md:px-10 md:py-7 ${className}`}
     >
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
-      `}</style>
-
-      {/* Organic Mesh Gradient Background using hardcoded Google brand colors */}
+      {/* Top-Right to Center Diagonal Glow with Clean Bottom-Left Void */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* Static base diagonal gradient anchored to #080604 on the bottom-left */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(125deg, #e8f1fe 0%, #eaf7ee 42%, #fef9e7 76%, #fdecea 100%)",
+              "linear-gradient(225deg, #eab308 0%, #b45309 22%, #451a03 44%, #080604 64%, #080604 100%)",
           }}
         />
+
+        {/* Animated blurred glow orbs */}
         <div
-          className="absolute -top-[20%] -right-[10%] h-[135%] w-[68%] rounded-full opacity-55 blur-[55px]"
+          className="orb-amber absolute -top-[22%] -right-[16%] h-[110%] w-[64%] rounded-full opacity-85 blur-[64px] will-change-transform"
           style={{
             background:
-              "radial-gradient(circle at 45% 45%, #34A853 0%, #FBBC05 55%, transparent 80%)",
-            transform: "rotate(-14deg)",
+              "radial-gradient(circle at 60% 35%, #d97706 0%, #78350f 50%, transparent 78%)",
           }}
         />
         <div
-          className="absolute top-[10%] left-[32%] h-[95%] w-[55%] rounded-full opacity-45 blur-[65px]"
+          className="orb-yellow absolute top-[2%] right-[4%] h-[74%] w-[48%] rounded-full opacity-90 blur-[52px] will-change-transform"
           style={{
             background:
-              "radial-gradient(circle, #FBBC05 0%, rgba(251, 188, 5, 0) 72%)",
+              "radial-gradient(circle at 55% 40%, #fef9c3 0%, #facc15 44%, transparent 74%)",
           }}
         />
         <div
-          className="absolute -bottom-[25%] left-[12%] h-[85%] w-[52%] rounded-full opacity-50 blur-[50px]"
+          className="orb-gold absolute top-[20%] right-[16%] h-[68%] w-[46%] rounded-full opacity-80 blur-[52px] will-change-transform"
           style={{
             background:
-              "radial-gradient(circle, #4285F4 0%, #e8f1fe 55%, transparent 75%)",
+              "radial-gradient(circle at 50% 50%, #fde68a 0%, #f59e0b 48%, transparent 76%)",
           }}
         />
+        <div className="orb-void absolute top-[34%] right-[30%] h-[58%] w-[36%] rounded-full bg-[#080604]/80 blur-[44px] will-change-transform" />
+
+        {/* Radial mask keeping the bottom-left corner completely dark and clean */}
         <div
-          className="absolute -top-[15%] -left-[10%] h-[75%] w-[50%] rounded-full opacity-35 blur-[60px]"
+          className="absolute inset-0"
           style={{
-            background: "radial-gradient(circle, #EA4335 0%, transparent 70%)",
+            background:
+              "radial-gradient(circle at 12% 88%, #080604 0%, #080604 34%, rgba(8, 6, 4, 0.72) 52%, transparent 74%)",
+          }}
+        />
+
+        {/* Bottom gradient scrim for high contrast behind Featured overlay copy */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-28"
+          style={{
+            background:
+              "linear-gradient(to top, rgba(8, 6, 4, 0.85) 0%, rgba(8, 6, 4, 0) 100%)",
           }}
         />
       </div>
 
-      {/* Top Metadata Strip */}
+      {/* Top Row: Stack Label + Timeline Rule */}
       <header
-        className="relative z-10 flex w-full items-center justify-end gap-6 text-[11px] font-semibold tracking-[0.06em] uppercase sm:gap-10 sm:text-xs"
-        style={{
-          fontFamily: "'Plus Jakarta Sans', sans-serif",
-          color: "#334155",
-        }}
+        className="relative z-10 flex w-full items-center justify-between gap-4 text-[10px] font-medium tracking-[0.12em] text-[#fde68a]/80 uppercase sm:text-[11px]"
+        style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
       >
-        <span style={{ color: "#4285F4" }}>FRONTEND</span>
-        <span style={{ color: "#EA4335" }}>//01</span>
-        <span style={{ color: "#34A853" }}>30-11-2026</span>
+        <p className="truncate">
+          NEXT.JS · REACT.JS · TAILWIND CSS · GSAP · FRAMER MOTION
+        </p>
+
+        <div className="flex flex-1 items-center justify-end gap-3 sm:max-w-[44%] sm:gap-4">
+          <span className="shrink-0">2021</span>
+          <span className="h-[1px] flex-1 bg-amber-200/25" />
+          <span className="shrink-0 text-[#fefce8]">2026</span>
+        </div>
       </header>
 
-      {/* Center Editorial Headline */}
-      <div className="relative z-10 py-7">
-        <h1
-          className="flex flex-col leading-[0.88] tracking-[-0.04em]"
-          style={{ color: "#0f172a" }}
+      {/* Center-Left Display Title */}
+      <div className="relative z-10 my-auto pb-10 sm:pb-12">
+        <h2
+          className="text-3xl font-bold leading-[1.02] tracking-[0.02em] text-white uppercase sm:text-4xl md:text-5xl"
+          style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
         >
-          <span className="flex flex-wrap items-baseline">
-            <span
-              className="pr-[0.08em] text-4xl font-normal italic sm:text-6xl md:text-7xl"
-              style={{
-                fontFamily: "'Instrument Serif', Georgia, serif",
-                color: "#4285F4",
-              }}
-            >
-              modern
-            </span>
-            <span
-              className="text-4xl font-medium tracking-[-0.045em] sm:text-5xl md:text-6xl lg:text-7xl"
-              style={{
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-                color: "#0f172a",
-              }}
-            >
-              frontend
+          <span className="block">FRONTEND</span>
+          <span className="mt-1 flex items-center gap-3">
+            <span>STUDIO</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="studio-dot h-2.5 w-2.5 rounded-full bg-[#facc15] shadow-[0_0_12px_rgba(250,204,21,0.9)]" />
+              <span className="studio-dot h-2 w-2 rounded-full bg-amber-100/90" />
             </span>
           </span>
-          <span
-            className="text-4xl font-medium tracking-[-0.045em] sm:text-5xl md:text-6xl lg:text-7xl"
-            style={{
-              fontFamily: "'Plus Jakarta Sans', sans-serif",
-              color: "#34A853",
-            }}
-          >
-            engineering
-          </span>
-        </h1>
+        </h2>
       </div>
-
-      {/* Bottom Right Caption */}
-      <footer
-        className="relative z-10 flex w-full justify-end"
-        style={{
-          fontFamily: "'Plus Jakarta Sans', sans-serif",
-          color: "#334155",
-        }}
-      >
-        <div className="text-right text-[11px] leading-[1.25] font-medium tracking-[-0.01em] sm:text-xs">
-          <p style={{ color: "#b45309" }}>Interactive interfaces</p>
-          <p className="inline-flex items-center justify-end gap-1.5">
-            <span style={{ color: "#1e293b" }}>and scalable UI</span>
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 12 12"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="inline-block translate-y-[0.5px]"
-              style={{ color: "#EA4335" }}
-              aria-hidden="true"
-            >
-              <path
-                d="M2.5 2.5L9.5 9.5M9.5 9.5V3.5M9.5 9.5H3.5"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="square"
-              />
-            </svg>
-          </p>
-        </div>
-      </footer>
     </div>
   );
 };
