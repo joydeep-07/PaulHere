@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import StoreProvider from "@/store/StoreProvider";
 import Lenis from "@/components/Lenis";
 import "./globals.css";
+import Footer from "@/components/sections/Footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -53,9 +54,7 @@ export default function RootLayout({
           <Lenis>
             <Navbar />
             <main className="flex-1 flex flex-col">{children}</main>
-            <footer className="border-t border-[var(--border-light)] py-6 text-center text-sm text-[var(--text-secondary)]">
-              <p>© 2026 Paul. All rights reserved.</p>
-            </footer>
+            <Footer/>
           </Lenis>
         </StoreProvider>
       </body>
