@@ -207,21 +207,6 @@ const Featured: React.FC = () => {
           },
           "-=0.8",
         );
-
-      gsap.fromTo(
-        ".feat-parallax-bg",
-        { yPercent: -4 },
-        {
-          yPercent: 4,
-          ease: "none",
-          scrollTrigger: {
-            trigger: section,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: 1.2,
-          },
-        },
-      );
     },
     { scope: sectionRef },
   );
@@ -245,7 +230,7 @@ const Featured: React.FC = () => {
           </div>
 
           <h2
-            className="text-4xl font-light leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
+            className="font-heading text-4xl font-light leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
             style={{ color: "var(--text-main)" }}
           >
             <div className="overflow-hidden">
@@ -334,8 +319,8 @@ const Featured: React.FC = () => {
             </div>
           </div>
 
-          {/* RIGHT FEATURED CATEGORY */}
-          <div className="relative col-span-3 h-[400px] overflow-hidden rounded-sm bg-[var(--bg-main)]">
+          {/* RIGHT FEATURED CATEGORY (Hardcoded Light Mode Colors) */}
+          <div className="relative col-span-3 h-[400px] overflow-hidden rounded-sm border border-[#e0e0e0] bg-[#f7f7f7]">
             <div className="feat-image-wrap relative h-full w-full overflow-hidden">
               <AnimatePresence initial={false} custom={direction}>
                 <motion.div
@@ -349,36 +334,44 @@ const Featured: React.FC = () => {
                     x: { type: "spring", stiffness: 260, damping: 28 },
                     opacity: { duration: 0.2 },
                   }}
-                  className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm bg-zinc-950"
+                  className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm bg-[#f7f7f7]"
                   onClick={() => setSelectedCategory(activeItem)}
                 >
-                  <div className="feat-parallax-bg absolute inset-0 h-full w-full will-change-transform">
-                    <div className="feat-image-inner absolute inset-0 h-full w-full">
-                      <ActiveBanner className="h-full w-full" />
-                    </div>
+                  <div className="feat-image-inner absolute inset-0 h-full w-full">
+                    <ActiveBanner className="h-full w-full" />
                   </div>
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/20" />
+
+                  {/* Hardcoded Light Mode Bottom Scrim */}
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(to top, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0) 100%)",
+                    }}
+                  />
+
                   <div className="absolute top-5 right-5 left-5 z-10 flex items-start justify-between">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-2 text-[11px] font-medium text-white backdrop-blur-md">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#e0e0e0] bg-white/80 px-3 py-2 text-[11px] font-medium text-[#191919] backdrop-blur-md">
                       {activeItem.count}
                     </span>
-                    <span className="text-xs tracking-widest text-white/60">
+                    <span className="rounded-full bg-white/75 px-2.5 py-1 text-xs tracking-widest text-[#212121] backdrop-blur-sm">
                       0{activeIndex + 1}/0{CATEGORIES.length}
                     </span>
                   </div>
+
                   <div className="absolute right-8 bottom-8 left-8 z-10">
                     <div className="flex items-end justify-between gap-6">
                       <div className="max-w-2xl">
                         <div className="mt-4 flex items-center gap-2">
                           <Layers
                             size={15}
-                            className="shrink-0 text-white/70"
+                            className="shrink-0 text-[rgb(26,124,26)]"
                           />
-                          <span className="text-sm text-white/60">
+                          <span className="text-sm text-[#212121]">
                             {activeItem.location}
                           </span>
                         </div>
-                        <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/65">
+                        <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#191919]">
                           {activeItem.description}
                         </p>
                       </div>
@@ -388,11 +381,7 @@ const Featured: React.FC = () => {
                           e.stopPropagation();
                           setSelectedCategory(activeItem);
                         }}
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-all duration-300 hover:translate-x-1"
-                        style={{
-                          backgroundColor: "var(--accent-primary)",
-                          color: "var(--bg-main)",
-                        }}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[rgb(26,124,26)] text-[#ffffff] transition-all duration-300 hover:translate-x-1"
                         aria-label="View category details"
                       >
                         <FiArrowRight size={18} />
@@ -500,7 +489,10 @@ const Featured: React.FC = () => {
           </div>
 
           {/* Single Sliding Banner Card for Active Tab */}
-          <div className="feat-mobile-card relative h-[300px] w-full overflow-hidden rounded-sm sm:h-[340px]">
+          <div
+            className="feat-mobile-card relative h-[300px] w-full overflow-hidden rounded-sm border sm:h-[340px]"
+            style={{ borderColor: "var(--border-light)" }}
+          >
             <AnimatePresence initial={false} custom={direction}>
               <motion.div
                 key={activeItem.id}
@@ -527,36 +519,67 @@ const Featured: React.FC = () => {
                   }
                 }}
                 onClick={() => setSelectedCategory(activeItem)}
-                className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm bg-zinc-950"
+                className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm"
+                style={{ backgroundColor: "var(--bg-secondary)" }}
               >
                 <div className="pointer-events-none h-full w-full">
                   <ActiveBanner className="h-full w-full" />
                 </div>
 
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/15" />
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(to top, color-mix(in srgb, var(--bg-main) 94%, transparent) 0%, color-mix(in srgb, var(--bg-main) 55%, transparent) 50%, transparent 100%)",
+                  }}
+                />
 
                 <div className="absolute top-4 right-4 left-4 z-10 flex items-start justify-between">
-                  <span className="inline-flex items-center rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
+                  <span
+                    className="inline-flex items-center rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md"
+                    style={{
+                      backgroundColor:
+                        "color-mix(in srgb, var(--bg-main) 78%, transparent)",
+                      borderColor: "var(--border-light)",
+                      color: "var(--text-main)",
+                    }}
+                  >
                     {activeItem.count}
                   </span>
 
-                  <span className="text-xs tracking-widest text-white/60">
+                  <span
+                    className="rounded-full px-2 py-0.5 text-xs tracking-widest backdrop-blur-sm"
+                    style={{
+                      backgroundColor:
+                        "color-mix(in srgb, var(--bg-main) 72%, transparent)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
                     0{activeIndex + 1}/0{CATEGORIES.length}
                   </span>
                 </div>
 
                 <div className="absolute right-5 bottom-5 left-5 z-10">
-                  <p className="mb-1.5 text-[9px] uppercase tracking-[0.2em] text-white/55">
+                  <p
+                    className="mb-1.5 text-[9px] uppercase tracking-[0.2em]"
+                    style={{ color: "var(--accent-primary)" }}
+                  >
                     Featured engineering track
                   </p>
 
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="text-2xl font-medium leading-tight tracking-tight text-white sm:text-3xl">
+                      <h3
+                        className="font-heading text-2xl font-medium leading-tight tracking-tight sm:text-3xl"
+                        style={{ color: "var(--text-main)" }}
+                      >
                         {activeItem.title}
                       </h3>
 
-                      <p className="mt-1.5 line-clamp-2 max-w-[95%] text-xs leading-relaxed text-white/65 sm:text-sm">
+                      <p
+                        className="mt-1.5 line-clamp-2 max-w-[95%] text-xs leading-relaxed sm:text-sm"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
                         {activeItem.description}
                       </p>
                     </div>
@@ -595,7 +618,11 @@ const Featured: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setSelectedCategory(null)}
-              className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+              className="fixed inset-0 z-50 backdrop-blur-sm"
+              style={{
+                backgroundColor:
+                  "color-mix(in srgb, var(--bg-main) 65%, rgba(0, 0, 0, 0.5))",
+              }}
             />
             <motion.div
               initial={{ x: "100%" }}
@@ -631,7 +658,13 @@ const Featured: React.FC = () => {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4 md:p-6">
-                <div className="relative mb-7 h-64 overflow-hidden rounded-sm bg-zinc-950">
+                <div
+                  className="relative mb-7 h-64 overflow-hidden rounded-sm border"
+                  style={{
+                    backgroundColor: "var(--bg-secondary)",
+                    borderColor: "var(--border-light)",
+                  }}
+                >
                   {SelectedBanner && (
                     <SelectedBanner className="h-full w-full" />
                   )}
@@ -643,7 +676,7 @@ const Featured: React.FC = () => {
                   {selectedCategory.count}
                 </p>
                 <h2
-                  className="mb-4 text-3xl font-medium tracking-tight"
+                  className="font-heading mb-4 text-3xl font-medium tracking-tight"
                   style={{ color: "var(--text-main)" }}
                 >
                   {selectedCategory.title}
