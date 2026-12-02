@@ -1,45 +1,38 @@
 "use client";
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
+import me from "../../app/assets/images/me.jpeg";
 
 const AboutBanner: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      // 1. Fast curved diagonal sweep for the primary purple/deep glow
-      gsap.to(".orb-primary", {
+      // Card 1 (/01): Smooth diagonal sweep & radial drift
+      gsap.to(".card-1 .orb-primary", {
         keyframes: [
           {
-            x: -64,
-            y: 50,
+            x: -95,
+            y: 85,
             scale: 1.18,
-            rotation: 120,
-            duration: 1.05,
+            rotation: 90,
+            duration: 1.5,
             ease: "sine.inOut",
           },
           {
-            x: -92,
-            y: 76,
-            scale: 1.02,
-            rotation: 215,
-            duration: 1.05,
+            x: -24,
+            y: 20,
+            scale: 0.94,
+            rotation: 180,
+            duration: 1.4,
             ease: "sine.inOut",
           },
           {
-            x: -40,
-            y: 30,
-            scale: 1.15,
-            rotation: 300,
-            duration: 1.05,
-            ease: "sine.inOut",
-          },
-          {
-            x: -14,
-            y: 12,
-            scale: 0.96,
-            rotation: 345,
-            duration: 1.05,
+            x: -115,
+            y: 98,
+            scale: 1.16,
+            rotation: 270,
+            duration: 1.5,
             ease: "sine.inOut",
           },
           {
@@ -47,46 +40,108 @@ const AboutBanner: React.FC = () => {
             y: 0,
             scale: 1,
             rotation: 360,
-            duration: 1.05,
+            duration: 1.4,
             ease: "sine.inOut",
           },
         ],
         repeat: -1,
       });
 
-      // 2. Fast curved figure-eight for the bright highlight core
-      gsap.to(".orb-highlight", {
+      gsap.to(".card-1 .orb-highlight", {
         keyframes: [
-          { x: -52, y: 42, scale: 1.22, duration: 0.9, ease: "sine.inOut" },
-          { x: -96, y: 82, scale: 1.02, duration: 0.9, ease: "sine.inOut" },
-          { x: -115, y: 98, scale: 1.15, duration: 0.9, ease: "sine.inOut" },
-          { x: -70, y: 55, scale: 0.94, duration: 0.9, ease: "sine.inOut" },
-          { x: -24, y: 20, scale: 1.12, duration: 0.9, ease: "sine.inOut" },
-          { x: 0, y: 0, scale: 1, duration: 0.9, ease: "sine.inOut" },
+          { x: -82, y: 74, scale: 1.22, duration: 1.25, ease: "sine.inOut" },
+          { x: -32, y: 26, scale: 0.92, duration: 1.2, ease: "sine.inOut" },
+          { x: -104, y: 90, scale: 1.18, duration: 1.25, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.2, ease: "sine.inOut" },
         ],
         repeat: -1,
       });
 
-      // 3. Fast sweeping S-curve for the secondary accent orb
-      gsap.to(".orb-accent", {
+      gsap.to(".card-1 .orb-accent", {
         keyframes: [
-          { x: -68, y: 52, scale: 1.2, duration: 1.15, ease: "sine.inOut" },
-          { x: -110, y: 88, scale: 0.96, duration: 1.15, ease: "sine.inOut" },
-          { x: -80, y: 102, scale: 1.16, duration: 1.15, ease: "sine.inOut" },
-          { x: -30, y: 36, scale: 0.95, duration: 1.15, ease: "sine.inOut" },
+          { x: -96, y: 80, scale: 1.2, duration: 1.35, ease: "sine.inOut" },
+          { x: -18, y: 52, scale: 0.95, duration: 1.3, ease: "sine.inOut" },
+          { x: -84, y: 96, scale: 1.15, duration: 1.35, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.3, ease: "sine.inOut" },
+        ],
+        repeat: -1,
+      });
+
+      gsap.to(".card-1 .orb-void", {
+        keyframes: [
+          { x: -72, y: 66, scale: 0.86, duration: 1.3, ease: "sine.inOut" },
+          { x: -22, y: 16, scale: 1.16, duration: 1.3, ease: "sine.inOut" },
+          { x: -88, y: 78, scale: 0.9, duration: 1.3, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.3, ease: "sine.inOut" },
+        ],
+        repeat: -1,
+      });
+
+      // Card 2 (/02): Smooth cross-axis glide & gentle scale pulse
+      gsap.to(".card-2 .orb-primary", {
+        keyframes: [
+          {
+            x: -115,
+            y: 24,
+            scale: 1.2,
+            rotation: -120,
+            duration: 1.45,
+            ease: "sine.inOut",
+          },
+          {
+            x: -24,
+            y: 98,
+            scale: 0.92,
+            rotation: -210,
+            duration: 1.45,
+            ease: "sine.inOut",
+          },
+          {
+            x: -96,
+            y: 80,
+            scale: 1.18,
+            rotation: -300,
+            duration: 1.45,
+            ease: "sine.inOut",
+          },
+          {
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotation: -360,
+            duration: 1.35,
+            ease: "sine.inOut",
+          },
+        ],
+        repeat: -1,
+      });
+
+      gsap.to(".card-2 .orb-highlight", {
+        keyframes: [
+          { x: -102, y: 18, scale: 0.88, duration: 1.2, ease: "sine.inOut" },
+          { x: -20, y: 88, scale: 1.24, duration: 1.2, ease: "sine.inOut" },
+          { x: -108, y: 74, scale: 0.94, duration: 1.2, ease: "sine.inOut" },
           { x: 0, y: 0, scale: 1, duration: 1.15, ease: "sine.inOut" },
         ],
         repeat: -1,
       });
 
-      // 4. Fast diagonal swirl for the surface void cutout orb
-      gsap.to(".orb-void", {
+      gsap.to(".card-2 .orb-accent", {
         keyframes: [
-          { x: -46, y: 38, scale: 0.88, duration: 0.95, ease: "sine.inOut" },
-          { x: -82, y: 68, scale: 1.14, duration: 0.95, ease: "sine.inOut" },
-          { x: -54, y: 84, scale: 0.92, duration: 0.95, ease: "sine.inOut" },
-          { x: -20, y: 26, scale: 1.08, duration: 0.95, ease: "sine.inOut" },
-          { x: 0, y: 0, scale: 1, duration: 0.95, ease: "sine.inOut" },
+          { x: -20, y: 92, scale: 1.2, duration: 1.35, ease: "sine.inOut" },
+          { x: -110, y: 28, scale: 0.9, duration: 1.35, ease: "sine.inOut" },
+          { x: -68, y: 98, scale: 1.16, duration: 1.35, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.25, ease: "sine.inOut" },
+        ],
+        repeat: -1,
+      });
+
+      gsap.to(".card-2 .orb-void", {
+        keyframes: [
+          { x: -90, y: 30, scale: 1.18, duration: 1.3, ease: "sine.inOut" },
+          { x: -22, y: 82, scale: 0.84, duration: 1.3, ease: "sine.inOut" },
+          { x: -98, y: 86, scale: 1.14, duration: 1.3, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.25, ease: "sine.inOut" },
         ],
         repeat: -1,
       });
@@ -105,23 +160,26 @@ const AboutBanner: React.FC = () => {
         <div className="box w-full min-h-[340px] lg:h-[70vh] flex flex-col justify-between">
           <div>
             <h3 className="text-xs tracking-tight font-mono text-[var(--text-secondary)] mb-4">
-              Editorial / Figma Template
+              Forward Deployed / Field Engineering
             </h3>
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.4vw] xl:text-[54px] leading-[1.04] tracking-[-0.03em] font-extralight text-[var(--text-main)]">
-              From brief to final design
+            <h1 className="font-instrument-serif text-4xl sm:text-5xl leading-[1.04] tracking-[0.03em] font-extralight text-[var(--text-main)]">
+              
+              <span className="text-[var(--accent-primary)] ">Engineering {" "} </span>
+              the experience behind every{" "}
+              <span className="text-[var(--google-yellow)] ">interaction</span>.
             </h1>
           </div>
 
           <p className="text-[13px] leading-[1.45] text-[var(--text-secondary)] max-w-[175px]">
-            From first brief to final interface
+            Embedded with customers from discovery to scale
           </p>
         </div>
 
-        {/* Box 2 (/01): Red, Maroon, Purple & Warm Orange Glow (Theme-Aware Base) */}
-        <div className="group box relative w-full min-h-[420px] lg:h-[70vh] rounded-[20px] bg-[var(--bg-secondary)] text-[var(--text-main)] border border-[var(--border-light)] p-6 sm:p-4 flex flex-col justify-between overflow-hidden select-none transition-colors duration-300">
-          {/* Animated Glow & Theme-Adaptive Radial Void Layer */}
+        {/* Box 2 (/01): Red, Maroon, Purple & Warm Orange Glow */}
+        <div className="group card-1 box relative w-full min-h-[420px] lg:h-[70vh] rounded-[20px] bg-[var(--bg-secondary)] text-[var(--text-main)] border border-[var(--border-light)] p-6 sm:p-4 flex flex-col justify-between overflow-hidden select-none transition-colors duration-300">
+          {/* Animated Glow & Radial Void Layer */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {/* Static base diagonal gradient anchored to var(--bg-secondary) */}
+            {/* Static base diagonal gradient */}
             <div
               className="absolute inset-0 transition-all duration-300"
               style={{
@@ -153,27 +211,27 @@ const AboutBanner: React.FC = () => {
               }}
             />
 
-            {/* Theme-reactive void cutout orb */}
+            {/* Void cutout orb */}
             <div
               className="orb-void absolute top-[34%] right-[30%] h-[58%] w-[46%] rounded-full opacity-80 blur-[44px] will-change-transform"
-              style={{ backgroundColor: "var(--bg-secondary)" }}
+              style={{ backgroundColor: "var(--bg-main)" }}
             />
 
-            {/* Radial mask keeping the bottom-left corner clean in var(--bg-secondary) */}
+            {/* Radial mask keeping the bottom-left corner clean in var(--bg-main) */}
             <div
               className="absolute inset-0 transition-all duration-300"
               style={{
                 background:
-                  "radial-gradient(circle at 12% 88%, var(--bg-secondary) 0%, var(--bg-secondary) 34%, color-mix(in srgb, var(--bg-secondary) 72%, transparent) 52%, transparent 74%)",
+                  "radial-gradient(circle at 12% 88%, var(--bg-main) 0%, var(--bg-main) 34%, color-mix(in srgb, var(--bg-main) 72%, transparent) 52%, transparent 74%)",
               }}
             />
 
-            {/* Bottom gradient scrim for text legibility across light & dark themes */}
+            {/* Bottom gradient scrim for text legibility */}
             <div
               className="absolute inset-x-0 bottom-0 h-32 transition-all duration-300"
               style={{
                 background:
-                  "linear-gradient(to top, color-mix(in srgb, var(--bg-secondary) 92%, transparent) 0%, transparent 100%)",
+                  "linear-gradient(to top, color-mix(in srgb, var(--bg-main) 92%, transparent) 0%, transparent 100%)",
               }}
             />
           </div>
@@ -183,21 +241,21 @@ const AboutBanner: React.FC = () => {
           </span>
 
           <div className="relative z-10 mt-auto">
-            <h2 className="font-serif text-xl sm:text-[23px] font-medium leading-[1.2] text-[var(--text-main)] mb-2.5">
-              Clarify the opportunity
+            <h2 className="font-instrument-serif text-xl sm:text-[23px] font-medium leading-[1.2] text-[var(--text-main)] mb-2.5">
+              Diagnose on the ground
             </h2>
             <p className="text-[12.5px] text-justify leading-[1.6] text-[var(--text-secondary)]">
-              Align the brief, audience, and product priorities around a shared
-              understanding of what needs to change and why it matters.
+              Work directly with operators, data pipelines, and legacy systems
+              to pinpoint bottlenecks, edge cases, and high-leverage workflows.
             </p>
           </div>
         </div>
 
-        {/* Box 3 (/02): Blue, Green, Purple & Prussian Blue Glow (Theme-Aware Base) */}
-        <div className="group box relative w-full min-h-[420px] lg:h-[70vh] rounded-[20px] bg-[var(--bg-main)] text-[var(--text-main)] border border-[var(--border-light)] p-6 sm:p-4 flex flex-col justify-between overflow-hidden select-none transition-colors duration-300">
-          {/* Animated Glow & Theme-Adaptive Radial Void Layer */}
+        {/* Box 3 (/02): Blue, Green, Purple & Prussian Blue Glow */}
+        <div className="group card-2 box relative w-full min-h-[420px] lg:h-[70vh] rounded-[20px] bg-[var(--bg-main)] text-[var(--text-main)] border border-[var(--border-light)] p-6 sm:p-4 flex flex-col justify-between overflow-hidden select-none transition-colors duration-300">
+          {/* Animated Glow & Radial Void Layer */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {/* Static base diagonal gradient anchored to var(--bg-secondary) */}
+            {/* Static base diagonal gradient */}
             <div
               className="absolute inset-0 transition-all duration-300"
               style={{
@@ -229,27 +287,27 @@ const AboutBanner: React.FC = () => {
               }}
             />
 
-            {/* Theme-reactive void cutout orb */}
+            {/* Void cutout orb */}
             <div
               className="orb-void absolute top-[34%] right-[30%] h-[58%] w-[46%] rounded-full opacity-80 blur-[44px] will-change-transform"
-              style={{ backgroundColor: "var(--bg-secondary)" }}
+              style={{ backgroundColor: "var(--bg-main)" }}
             />
 
-            {/* Radial mask keeping the bottom-left corner clean in var(--bg-secondary) */}
+            {/* Radial mask keeping the bottom-left corner clean in var(--bg-main) */}
             <div
               className="absolute inset-0 transition-all duration-300"
               style={{
                 background:
-                  "radial-gradient(circle at 12% 88%, var(--bg-secondary) 0%, var(--bg-secondary) 34%, color-mix(in srgb, var(--bg-secondary) 72%, transparent) 52%, transparent 74%)",
+                  "radial-gradient(circle at 12% 88%, var(--bg-main) 0%, var(--bg-main) 34%, color-mix(in srgb, var(--bg-main) 72%, transparent) 52%, transparent 74%)",
               }}
             />
 
-            {/* Bottom gradient scrim for text legibility across light & dark themes */}
+            {/* Bottom gradient scrim for text legibility */}
             <div
               className="absolute inset-x-0 bottom-0 h-32 transition-all duration-300"
               style={{
                 background:
-                  "linear-gradient(to top, color-mix(in srgb, var(--bg-secondary) 92%, transparent) 0%, transparent 100%)",
+                  "linear-gradient(to top, color-mix(in srgb, var(--bg-main) 92%, transparent) 0%, transparent 100%)",
               }}
             />
           </div>
@@ -259,12 +317,13 @@ const AboutBanner: React.FC = () => {
           </span>
 
           <div className="relative z-10 mt-auto">
-            <h2 className="font-serif text-xl sm:text-[23px] font-medium leading-[1.2] text-[var(--text-main)] mb-2.5">
-              Create a foundation that can grow
+            <h2 className="font-instrument-serif text-xl sm:text-[23px] font-medium leading-[1.2] text-[var(--text-main)] mb-2.5">
+              Ship resilient systems that stick
             </h2>
             <p className="text-[12.5px] text-justify leading-[1.6] text-[var(--text-secondary)]">
-              Design a system that is easier to test, scale, document, and hand
-              off as new features, content, and team members are introduced.
+              Build custom integrations, automation, and observability with
+              clear runbooks so teams run reliably and core product learnings
+              feed back upstream.
             </p>
           </div>
         </div>
@@ -273,8 +332,8 @@ const AboutBanner: React.FC = () => {
         <div className="group box relative w-full min-h-[420px] lg:h-[70vh] rounded-[20px] overflow-hidden border border-[var(--border-light)] bg-[var(--bg-secondary)]">
           <img
             className="h-full w-full object-cover object-center"
-            src="https://i.pinimg.com/1200x/60/54/05/605405d1b801db2341decd0c379cee7e.jpg"
-            alt="Editorial design showcase"
+            src={me.src}
+            alt="Forward deployed engineer portrait"
             loading="lazy"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />

@@ -9,9 +9,23 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "InstrumentSerif";
+  src: url("/InstrumentSerif.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --font-heading: var(--font-genos), "Genos", sans-serif;
   --font-genos: var(--font-genos), "Genos", sans-serif;
+  --font-serif: "InstrumentSerif", serif;
+  --font-instrument-serif: "InstrumentSerif", serif;
+}
+
+.font-instrument-serif {
+  font-family: "InstrumentSerif", serif !important;
 }
 
 /* Apply Genos font ONLY when font-heading, heading-font, or font-genos is used */
