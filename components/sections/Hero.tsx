@@ -192,7 +192,7 @@ export default function Hero() {
         speedMax={1.6}
         speedScale={1}
       />
-      <div className="relative z-10 pt-24 mx-auto md:px-12 px-5">
+      <div className="relative z-10 mx-auto md:px-12 px-5">
         {/* HERO CONTENT */}
         <div className="pt-0 sm:pt-5 md:pt-5">
           {/* Availability */}

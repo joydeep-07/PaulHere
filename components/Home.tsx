@@ -6,11 +6,13 @@ import Featured from "./sections/Featured";
 
 export default function Home() {
   return (
-   <>
-   <Hero/>
-   <AboutMe/>
-   <Featured/>
-   <Reviews/>
-   </>
+    <>
+      <div className="pt-24">
+        <Hero />
+        <AboutMe />
+        <Featured />
+        <Reviews />
+      </div>
+    </>
   );
 }

@@ -87,7 +87,7 @@ export default function Navbar() {
             md:px-10
             rounded-full
             border
-            border-[var(--border-light)]
+            border-[var(--border-light)]/30
             bg-[var(--bg-main)]/80
             backdrop-blur-xl
             shadow-lg
