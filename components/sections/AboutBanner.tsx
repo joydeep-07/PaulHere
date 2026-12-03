@@ -699,6 +699,19 @@ const AboutBanner: React.FC = () => {
           </p>
         </div>
 
+        <div className="group box order-2 lg:order-none relative isolate w-full aspect-[4/5] lg:aspect-auto lg:h-[70vh] overflow-hidden [container-type:inline-size]">
+          <div className="absolute inset-0 overflow-hidden rounded-t-[20px] rounded-b-[50%] [border-bottom-left-radius:50%_50cqw] [border-bottom-right-radius:50%_50cqw]">
+            <img
+              className="h-full w-full object-cover object-center"
+              src={me.src}
+              alt="Forward deployed engineer portrait"
+              loading="lazy"
+            />
+
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+          </div>
+        </div>
+
         {/* Box 2 (/01): Hidden on mobile, visible on laptop */}
         <div className="group card-1 box hidden lg:flex relative isolate w-full lg:h-[70vh] rounded-[20px] [clip-path:inset(0_round_20px)] bg-[var(--bg-secondary)] text-[var(--text-main)] border border-[var(--border-light)]/30 p-5 sm:p-6 lg:p-4 flex-col justify-between overflow-hidden select-none transition-colors duration-300">
           <div className="pointer-events-none absolute inset-0 rounded-[20px] overflow-hidden [clip-path:inset(0_round_20px)]">
@@ -842,17 +855,6 @@ const AboutBanner: React.FC = () => {
               feed back upstream.
             </p>
           </div>
-        </div>
-
-        {/* Box 4: 2nd on mobile (below heading, above texts), 4th on laptop */}
-        <div className="group box order-2 lg:order-none relative isolate w-full aspect-[4/5] lg:aspect-auto lg:h-[70vh] rounded-[20px] [clip-path:inset(0_round_20px)] overflow-hidden border border-[var(--border-light)]/30 bg-[var(--bg-secondary)]">
-          <img
-            className="h-full w-full object-cover object-center"
-            src={me.src}
-            alt="Forward deployed engineer portrait"
-            loading="lazy"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
         </div>
 
         {/* Mobile-only Texts Below Image */}
