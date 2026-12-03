@@ -27,11 +27,11 @@ export default function Navbar() {
   const navRef = useRef<HTMLElement | null>(null);
   const pathname = usePathname();
 
-  // Desktop navbar scroll animation
+  // Desktop navbar scroll animation using matchMedia for clean mobile handling
   useEffect(() => {
-    if (window.innerWidth < 768) return;
+    const mm = gsap.matchMedia();
 
-    const ctx = gsap.context(() => {
+    mm.add("(min-width: 768px)", () => {
       gsap.set(navRef.current, {
         width: "92%",
         height: "auto",
@@ -51,9 +51,9 @@ export default function Navbar() {
           invalidateOnRefresh: true,
         },
       });
-    }, navRef);
+    });
 
-    return () => ctx.revert();
+    return () => mm.revert();
   }, []);
 
   return (
@@ -173,8 +173,8 @@ export default function Navbar() {
             })}
           </ul>
 
-          {/* THEME TOGGLE */}
-          <div className="flex items-center shrink-0">
+          {/* THEME TOGGLE (Top bar on desktop; move to bottom bar if preferred on mobile) */}
+          <div className="flex md:flex items-center shrink-0">
             <ThemeToggle />
           </div>
         </div>
