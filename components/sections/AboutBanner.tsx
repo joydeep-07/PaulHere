@@ -2,6 +2,7 @@
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import me from "../../app/assets/images/me.jpeg";
+import CircularText from "../ui/CircularText";
 
 interface CircuitOverlayProps {
   variant: "warm" | "cool";
@@ -699,7 +700,7 @@ const AboutBanner: React.FC = () => {
           </p>
         </div>
 
-        <div className="group box order-2 lg:order-none relative isolate w-full aspect-[4/5] lg:aspect-auto lg:h-[70vh] overflow-hidden [container-type:inline-size]">
+        <div className="group box order-2 lg:order-none relative isolate w-full aspect-[4/5] lg:aspect-auto h-[60vh] lg:h-[70vh] [container-type:inline-size]">
           <div className="absolute inset-0 overflow-hidden rounded-t-[20px] rounded-b-[50%] [border-bottom-left-radius:50%_50cqw] [border-bottom-right-radius:50%_50cqw]">
             <img
               className="h-full w-full object-cover object-center"
@@ -709,6 +710,10 @@ const AboutBanner: React.FC = () => {
             />
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+          </div>
+
+          <div className="pointer-events-auto absolute md:bottom-3 md:-left-7 -bottom-2 -left-2 z-20">
+            <CircularText text="LET's TALK • LET's TALK • LET's TALK • " />
           </div>
         </div>
 
