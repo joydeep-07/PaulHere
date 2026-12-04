@@ -712,7 +712,7 @@ const AboutBanner: React.FC = () => {
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
           </div>
 
-          <div className="pointer-events-auto absolute md:bottom-3 md:-left-7 -bottom-2 -left-2 z-20">
+          <div className="pointer-events-auto absolute md:bottom-3 md:-left-10 -bottom-2 -left-2 z-20">
             <CircularText text="LET's TALK • LET's TALK • LET's TALK • " />
           </div>
         </div>

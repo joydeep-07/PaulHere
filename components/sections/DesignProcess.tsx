@@ -210,7 +210,7 @@ const DesignProcess: React.FC = () => {
                       />
                     </svg>
 
-                    <div className="group relative z-0 h-full rounded-sm border border-[var(--border-light)] bg-[var(--bg-secondary)] p-3.5 transition-all duration-300 hover:border-[var(--accent-primary)]/40 sm:rounded-md sm:p-4">
+                    <div className="group relative z-0 h-full rounded-sm border border-[var(--border-light)]/50 bg-[var(--bg-secondary)]/40 p-3.5 transition-all duration-300 hover:border-[var(--accent-primary)]/40 sm:rounded-md sm:p-4">
                       {/* TOP */}
                       <div className="flex items-center justify-between">
                         <span
