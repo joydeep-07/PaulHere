@@ -2,14 +2,38 @@
 
 import React from "react";
 
-type InfoItem = [title: string, period: string];
+interface InfoItem {
+  title: string;
+  period: string;
+  logo: string;
+}
 
 const INFO_ITEMS: InfoItem[] = [
-  ["Lecturer at Kendriya Vidyalaya", "2026 / 2027"],
-  ["Masters in Computer Applications", "2026 / 2028"],
-  ["Bachelors in Computer Applications", "2022 / 2025"],
-  ["MERN Development", "2024 / Kolkata"],
-  ["Matric & Higher Secondary", "2020 / 2022"],
+  {
+    title: "Lecturer at Kendriya Vidyalaya",
+    period: "2026 / 2027",
+    logo: "https://i.pinimg.com/736x/67/b5/2d/67b52d68f625bea41cf941bded9b08ca.jpg",
+  },
+  {
+    title: "Masters in Computer Applications",
+    period: "2026 / 2028",
+    logo: "https://i.pinimg.com/736x/70/85/a4/7085a4e10fca016c9897b97b8e14b0a1.jpg",
+  },
+  {
+    title: "Bachelors in Computer Applications",
+    period: "2022 / 2025",
+    logo: "https://upload.wikimedia.org/wikipedia/en/9/97/Kazi_Nazrul_University_Logo.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
+  },
+  {
+    title: "MERN Development",
+    period: "2024 / Kolkata",
+    logo: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRw1_x4zLd7NXOGg4g3AdS_YwR5_Tw-LjGGi1d24zjufxZOFmMMewUevwpe&s=10",
+  },
+  {
+    title: "Matric & Higher Secondary",
+    period: "2020 / 2022",
+    logo: "https://i.pinimg.com/736x/bd/ef/3e/bdef3e26c8d6da0bacdece6203782f62.jpg",
+  },
 ];
 
 const AboutMe: React.FC = () => {
@@ -74,10 +98,8 @@ const AboutMe: React.FC = () => {
                 , Software Developer focused on building intelligent, scalable
                 applications and solving real world problems through modern
                 engineering. Experienced in full-stack development with{" "}
-                <span>
-                  React, Next.js, Node.js, and AI integration
-                </span>
-                , with a strong interest in{" "}
+                <span>React, Next.js, Node.js, and AI integration</span>, with a
+                strong interest in{" "}
                 <span className="font-medium text-[var(--google-yellow)] dark:opacity-85">
                   Forward Deployed Engineering
                 </span>
@@ -129,16 +151,23 @@ const AboutMe: React.FC = () => {
               {/* TOP BORDER */}
               <div className="h-px w-full bg-[var(--border-light)] dark:opacity-70" />
 
-              {INFO_ITEMS.map(([title, year], index) => (
+              {INFO_ITEMS.map(({ title, period, logo }, index) => (
                 <div key={index} className="relative">
                   {/* INFO ROW */}
-                  <div className="group flex items-center justify-between gap-4 sm:gap-6 py-3 sm:py-4 transition-colors duration-300">
-                    <span className="min-w-0 text-xs sm:text-sm text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 transition-colors duration-300 group-hover:text-[var(--text-main)] dark:group-hover:text-[var(--text-main)]/95">
-                      {title}
-                    </span>
+                  <div className="group flex items-center justify-between gap-4 sm:gap-6 py-3 sm:py-3 transition-colors duration-300">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={logo}
+                        alt={title}
+                        className="w-9 h-9 rounded-full object-cover shrink-0 bg-white/90 p-0.5 border border-[var(--border-light)]"
+                      />
+                      <span className="truncate text-xs sm:text-sm text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 transition-colors duration-300 group-hover:text-[var(--text-main)] dark:group-hover:text-[var(--text-main)]/95">
+                        {title}
+                      </span>
+                    </div>
 
                     <span className="shrink-0 text-[10px] sm:text-xs font-medium text-[var(--text-main)] dark:text-[var(--text-main)]/80 uppercase tracking-wider transition-colors duration-300 group-hover:text-[var(--accent-primary)]">
-                      {year}
+                      {period}
                     </span>
                   </div>
 

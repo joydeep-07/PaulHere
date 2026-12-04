@@ -289,7 +289,7 @@ const DesignProcess: React.FC = () => {
               <p className="mt-5 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
                 Once the solution works, I make sure it is clean, easy to
                 maintain, and well-documented so any team can run it
-                smoothly—and I share what I learn to help improve the main
+                smoothly and I share what I learn to help improve the main
                 product.
               </p>
             </div>
