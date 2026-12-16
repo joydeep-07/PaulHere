@@ -13,8 +13,8 @@ const About = () => {
       <DesignProcess />
       <TechExperience />
       <MilestonesAndResume />
-      <BlogBanner />
-      <NewsletterSection />
+      {/* <BlogBanner /> */}
+      {/* <NewsletterSection /> */}
     </div>
   );
 };

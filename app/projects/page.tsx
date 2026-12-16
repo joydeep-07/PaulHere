@@ -2,7 +2,7 @@ import Projects from "@/components/Projects";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Projects | Paul",
+  title: "Projects",
   description: "Explore projects built by Paul.",
 };
 

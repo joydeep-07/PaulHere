@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { libraries } from "@/data/techExperience";
-import { Card, Badge, Button } from "@/components/ui";
+import { Card, Button } from "@/components/ui";
 
 const TechExperience: React.FC = () => {
   const [showAll, setShowAll] = useState(false);
@@ -14,8 +14,12 @@ const TechExperience: React.FC = () => {
     <section className="w-full bg-[var(--bg-main)] py-12 transition-colors duration-300 sm:py-16 md:py-20">
       <div className="max-w-8xl mx-auto px-4 md:px-12">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16 items-start">
-          {/* Left Column */}
-          <div className="lg:col-span-5 space-y-4">
+          {/* Left Column: sticky only when expanded */}
+          <div
+            className={`lg:col-span-5 space-y-4 ${
+              showAll ? "lg:sticky lg:top-24" : ""
+            }`}
+          >
             <div className="flex items-center gap-3">
               <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--text-secondary)]">
                 Technical Stack
@@ -117,18 +121,13 @@ const TechExperience: React.FC = () => {
                           <h3 className="text-sm font-semibold text-[var(--text-main)] transition-colors group-hover:text-[var(--accent-primary)]">
                             {item.name}
                           </h3>
-
-                          
                         </div>
 
                         {/* Bottom Row: Category Badge + Subtle Telemetry Cue */}
                         <div className="mt-4 flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-light)]/50">
-                          <Badge
-                            variant="outline"
-                            className="rounded-sm text-[10px]"
-                          >
+                          <div className="rounded-sm text-[10px]">
                             {item.category}
-                          </Badge>
+                          </div>
 
                           <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-secondary)]/50 transition-colors group-hover:text-[var(--text-main)]">
                             CORE

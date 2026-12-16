@@ -1,94 +1,139 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useRef } from "react";
 import { projects } from "@/data/projects";
-import {
-  SectionHeader,
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardFooter,
-  Badge,
-  Button,
-} from "@/components/ui";
+import MyWorks from "./sections/MyWorks";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 
-export default function Projects() {
-  const [showAll, setShowAll] = useState(false);
-  const visibleProjects = showAll ? projects : projects.slice(0, 4);
+const Projects: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      gsap.config({ force3D: true });
+
+      gsap.set(".projects-text-reveal-top", {
+        x: -20,
+        opacity: 0,
+      });
+
+      gsap.set(".projects-text-reveal", {
+        x: -24,
+        opacity: 0,
+      });
+
+      gsap.set(".projects-accent-line", {
+        scaleX: 0,
+        transformOrigin: "left center",
+      });
+
+      gsap.set(".projects-meta-reveal", {
+        x: -16,
+        opacity: 0,
+      });
+
+      const tl = gsap.timeline({
+        defaults: { ease: "power3.out" },
+      });
+
+      tl.to(".projects-text-reveal-top", {
+        x: 0,
+        opacity: 1,
+        duration: 0.55,
+        clearProps: "transform,opacity",
+      })
+        .to(
+          ".projects-accent-line",
+          {
+            scaleX: 1,
+            duration: 0.55,
+            ease: "power2.inOut",
+          },
+          "-=0.4",
+        )
+        .to(
+          ".projects-text-reveal",
+          {
+            x: 0,
+            opacity: 1,
+            duration: 0.7,
+            stagger: 0.08,
+            clearProps: "transform,opacity",
+          },
+          "-=0.35",
+        )
+        .to(
+          ".projects-meta-reveal",
+          {
+            x: 0,
+            opacity: 1,
+            duration: 0.55,
+            stagger: 0.06,
+            clearProps: "transform,opacity",
+          },
+          "-=0.4",
+        );
+    },
+    { scope: containerRef },
+  );
 
   return (
-    <div className="flex-1 max-w-5xl mx-auto w-full px-6 py-16 pt-24">
-      <SectionHeader
-        title="Projects"
-        badge="Portfolio"
-        description="A selection of projects and applications I have designed and built."
-      />
+    <div
+      ref={containerRef}
+      className="w-full bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-300 overflow-hidden"
+    >
+      {/* HEADER */}
+      <section className="mx-auto max-w-8xl px-4 pt-24 sm:px-6 sm:pt-28 md:px-12 lg:pt-32">
+        <div className="max-w-4xl">
+          {/* LABEL */}
+          <div className="flex items-center gap-3 py-1 overflow-hidden">
+            <span className="projects-text-reveal-top text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs transform-gpu will-change-[transform,opacity]">
+              Portfolio
+            </span>
 
-      <motion.div layout className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <AnimatePresence mode="popLayout">
-          {visibleProjects.map((project) => (
-            <motion.div
-              layout
-              key={project.id}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25 }}
-            >
-              <Link href={`/project/${project.id}`} className="block h-full group">
-                <Card className="h-full hover:border-[var(--accent-primary)] flex flex-col justify-between transition-colors">
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <CardTitle className="group-hover:text-[var(--accent-primary)] transition-colors">
-                        {project.title}
-                      </CardTitle>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono text-xs text-[var(--text-secondary)]">
-                          {project.year}
-                        </span>
-                        <ArrowUpRight className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-[var(--accent-primary)] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </div>
-                    </div>
-                    <CardDescription className="line-clamp-3">
-                      {project.shortDescription}
-                    </CardDescription>
-                  </CardHeader>
+            <span className="projects-accent-line h-px w-10 bg-[var(--accent-primary)] sm:w-12 transform-gpu will-change-[transform]" />
+          </div>
 
-                  <CardFooter className="flex-wrap gap-2">
-                    {project.techStack.slice(0, 4).map((tag) => (
-                      <Badge key={tag} variant={project.badgeVariant}>
-                        {tag}
-                      </Badge>
-                    ))}
-                    {project.techStack.length > 4 && (
-                      <Badge variant="outline">
-                        +{project.techStack.length - 4}
-                      </Badge>
-                    )}
-                  </CardFooter>
-                </Card>
-              </Link>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </motion.div>
+          {/* HEADING */}
+          <div className="overflow-hidden py-1">
+            <h1 className="projects-text-reveal heading-font mt-5 text-3xl leading-[1.15] text-[var(--text-main)] sm:text-4xl md:text-5xl lg:text-5xl transform-gpu will-change-[transform,opacity]">
+              Selected{" "}
+              <span className="text-[var(--accent-primary)]">projects</span>{" "}
+              &amp; digital experiences
+            </h1>
+          </div>
 
-      {projects.length > 4 && (
-        <div className="mt-10 flex justify-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            onClick={() => setShowAll((prev) => !prev)}
-          >
-            {showAll ? "Show Less" : `Load More (${projects.length - 4} more)`}
-          </Button>
+          {/* DESCRIPTION */}
+          <div className="overflow-hidden py-1">
+            <p className="projects-text-reveal mt-5 max-w-2xl text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm md:text-base transform-gpu will-change-[transform,opacity]">
+              A collection of projects focused on responsive interfaces,
+              interactive experiences, scalable frontend architecture, and
+              practical full-stack development.
+            </p>
+          </div>
+
+          {/* META */}
+          <div className="mt-6 flex items-center gap-3">
+            <span className="projects-meta-reveal text-[10px] font-medium uppercase tracking-[0.15em] text-[var(--text-secondary)] sm:text-xs transform-gpu will-change-[transform,opacity]">
+              {projects.length} Featured Projects
+            </span>
+
+            <span className="projects-meta-reveal h-1 w-1 rounded-full bg-[var(--accent-primary)] transform-gpu will-change-[transform,opacity]" />
+
+            <span className="projects-meta-reveal text-[10px] font-medium uppercase tracking-[0.15em] text-[var(--text-secondary)]/60 sm:text-xs transform-gpu will-change-[transform,opacity]">
+              Selected Work
+            </span>
+          </div>
         </div>
-      )}
+      </section>
+
+      {/* PROJECTS */}
+      <section className="mt-14 w-full sm:mt-16 lg:mt-20">
+        <MyWorks />
+      </section>
     </div>
   );
-}
+};
+
+export default Projects;

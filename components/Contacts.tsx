@@ -1,10 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import Link from "next/link";
+import { FaInstagram, FaLinkedin, FaGithub } from "react-icons/fa";
+import { HiOutlineMail } from "react-icons/hi";
 import { toast } from "sonner";
-import { SectionHeader, Input, Textarea, Button, Card } from "@/components/ui";
+import { User, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import { supabase } from "./supabaseClient";
 import ContactFaq from "./sections/ContactFaq";
+
+gsap.registerPlugin(ScrollTrigger);
+
+interface FormData {
+  name: string;
+  email: string;
+  message: string;
+}
 
 interface FormErrors {
   name?: string;
@@ -12,36 +26,260 @@ interface FormErrors {
   message?: string;
 }
 
+interface OutlinedFieldProps {
+  id: string;
+  label: string;
+  name: keyof FormData;
+  type?: string;
+  value: string;
+  error?: string;
+  multiline?: boolean;
+  rows?: number;
+  onChange: (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => void;
+  onFocus: (
+    e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => void;
+}
+
+function OutlinedField({
+  id,
+  label,
+  name,
+  type = "text",
+  value,
+  error,
+  multiline = false,
+  rows = 5,
+  onChange,
+  onFocus,
+}: OutlinedFieldProps) {
+  const [focused, setFocused] = useState(false);
+  const isFloated = focused || value.length > 0;
+
+  return (
+    <div className="w-full">
+      <div className="relative group">
+        <label
+          htmlFor={id}
+          className={`pointer-events-none absolute left-3.5 transition-all duration-200 select-none ${
+            isFloated
+              ? "-top-2 text-xs px-1 bg-[var(--bg-main)]"
+              : multiline
+                ? "top-4 text-sm"
+                : "top-1/2 -translate-y-1/2 text-sm"
+          } ${
+            error
+              ? "text-red-500"
+              : focused
+                ? "text-[var(--accent-primary)]"
+                : "text-[var(--text-secondary)]"
+          }`}
+        >
+          {label}
+        </label>
+
+        {multiline ? (
+          <textarea
+            id={id}
+            name={name}
+            rows={rows}
+            value={value}
+            onChange={onChange}
+            onFocus={(e) => {
+              setFocused(true);
+              onFocus(e);
+            }}
+            onBlur={() => setFocused(false)}
+            className={`w-full rounded-[4px] border bg-transparent px-3.5 py-3.5 text-sm text-[var(--text-main)] outline-none transition-colors duration-200 resize-y ${
+              error
+                ? "border-red-500"
+                : focused
+                  ? "border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]"
+                  : "border-[var(--border-light)] hover:border-[var(--accent-primary)]"
+            }`}
+          />
+        ) : (
+          <input
+            id={id}
+            name={name}
+            type={type}
+            value={value}
+            onChange={onChange}
+            onFocus={(e) => {
+              setFocused(true);
+              onFocus(e);
+            }}
+            onBlur={() => setFocused(false)}
+            className={`w-full rounded-[4px] border bg-transparent px-3.5 py-3.5 text-sm text-[var(--text-main)] outline-none transition-colors duration-200 ${
+              error
+                ? "border-red-500"
+                : focused
+                  ? "border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]"
+                  : "border-[var(--border-light)] hover:border-[var(--accent-primary)]"
+            }`}
+          />
+        )}
+      </div>
+
+      {error && <p className="mt-1 ml-3.5 text-xs text-red-500">{error}</p>}
+    </div>
+  );
+}
+
+const socials = [
+  {
+    name: "Instagram",
+    icon: FaInstagram,
+    href: "https://www.instagram.com/mr.paul_16",
+  },
+  {
+    name: "LinkedIn",
+    icon: FaLinkedin,
+    href: "https://www.linkedin.com/in/joydeep-paul-06b37926a",
+  },
+  {
+    name: "GitHub",
+    icon: FaGithub,
+    href: "https://github.com/joydeep-07",
+  },
+  {
+    name: "Email",
+    icon: HiOutlineMail,
+    href: "mailto:joydeeprnp8821@gmail.com",
+  },
+];
+
 export default function Contacts() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const containerRef = useRef<HTMLElement>(null);
+  const [imageLoaded, setImageLoaded] = useState(false);
+
+  const [formData, setFormData] = useState<FormData>({
+    name: "",
+    email: "",
+    message: "",
+  });
+
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  const validate = (): FormErrors => {
-    const nextErrors: FormErrors = {};
-    if (!name.trim()) {
-      nextErrors.name = "Name is required";
+  useGSAP(
+    () => {
+      gsap.config({ force3D: true });
+
+      gsap.set(".contact-label-wrapper", { y: 20, opacity: 0 });
+      gsap.set(".contact-accent-line", {
+        scaleX: 0,
+        transformOrigin: "left center",
+      });
+
+      gsap.set(".slide-text-left", {
+        x: -24,
+        opacity: 0,
+      });
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: containerRef.current,
+          start: "top 90%",
+          toggleActions: "play none none none",
+        },
+        defaults: { ease: "expo.out" },
+      });
+
+      tl.to(".contact-label-wrapper", {
+        y: 0,
+        opacity: 1,
+        duration: 0.5,
+        clearProps: "transform,opacity",
+      })
+        .to(
+          ".contact-accent-line",
+          {
+            scaleX: 1,
+            duration: 0.6,
+            ease: "power2.out",
+          },
+          "-=0.35",
+        )
+        .to(
+          ".slide-text-left",
+          {
+            x: 0,
+            opacity: 1,
+            duration: 0.75,
+            stagger: 0.08,
+            clearProps: "transform,opacity",
+          },
+          "-=0.4",
+        );
+    },
+    { scope: containerRef },
+  );
+
+  const handleFocus = (
+    e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    if (typeof window === "undefined" || window.innerWidth >= 768) return;
+
+    const target = e.target;
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }, 250);
+    });
+  };
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    if (errors[name as keyof FormErrors]) {
+      setErrors((prev) => ({
+        ...prev,
+        [name]: "",
+      }));
     }
-    if (!email.trim()) {
-      nextErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      nextErrors.email = "Invalid email address";
+  };
+
+  const validateForm = () => {
+    const newErrors: FormErrors = {};
+
+    if (!formData.name.trim()) {
+      newErrors.name = "Name is required";
     }
-    if (!message.trim()) {
-      nextErrors.message = "Message is required";
-    } else if (message.trim().length < 10) {
-      nextErrors.message = "Message must be at least 10 characters";
+
+    if (!formData.email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = "Invalid email address";
     }
-    return nextErrors;
+
+    if (!formData.message.trim()) {
+      newErrors.message = "Message is required";
+    } else if (formData.message.trim().length < 10) {
+      newErrors.message = "Message must be at least 10 characters";
+    }
+
+    return newErrors;
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const validationErrors = validate();
+    const validationErrors = validateForm();
+
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
@@ -50,6 +288,8 @@ export default function Contacts() {
     setIsSubmitting(true);
 
     try {
+      const { name, email, message } = formData;
+
       const { error } = await supabase.from("Contacts").insert({
         name: name.trim(),
         email: email.trim(),
@@ -58,136 +298,231 @@ export default function Contacts() {
 
       if (error) throw error;
 
-      setSubmitted(true);
+      setSubmitSuccess(true);
       toast.success("Message sent successfully!");
-      setName("");
-      setEmail("");
-      setMessage("");
-      setErrors({});
+
+      setFormData({
+        name: "",
+        email: "",
+        message: "",
+      });
+
+      setTimeout(() => setSubmitSuccess(false), 5000);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to send message. Please try again.");
+      toast.error("Failed to send message");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="flex-1 max-w-5xl mx-auto w-full px-6 py-16 pt-24">
-      <SectionHeader
-        title="Contact Me"
-        badge="Connect"
-        description="Have a question or want to work together? Leave a message or connect through social links."
-      />
+    <>
+      <section
+        ref={containerRef}
+        className="w-full bg-[var(--bg-main)] pt-25 text-[var(--text-main)] transition-colors duration-300 overflow-hidden"
+      >
+        <div className="mx-auto max-w-8xl px-4 pb-12 sm:px-6 sm:pb-16 md:px-12 md:pb-20">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+            {/* LEFT SIDE — HEADER + DETAILS COMBINED */}
+            <div className="lg:col-span-5 flex flex-col justify-between">
+              <div>
+                {/* HEADER SECTION */}
+                <div className="contact-label-wrapper flex items-center gap-3 transform-gpu will-change-[transform,opacity]">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
+                    Get In Touch
+                  </span>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-        <div className="space-y-6">
-          <div className="space-y-4">
-            <h2 className="text-2xl font-semibold text-[var(--text-main)]">
-              Get in Touch
-            </h2>
-            <p className="text-[var(--text-secondary)]">
-              I am open to collaborations, full-time opportunities, or casual
-              chats about technology.
-            </p>
-          </div>
+                  <span className="contact-accent-line h-px w-10 bg-[var(--accent-primary)] sm:w-12 transform-gpu will-change-transform" />
+                </div>
 
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm font-medium text-[var(--text-secondary)]">
-                Email
-              </p>
-              <p className="text-[var(--text-main)] font-medium">
-                contact@paulhere.dev
-              </p>
+                <div className="overflow-hidden mt-5">
+                  <h1 className="slide-text-left heading-font text-3xl leading-tight sm:text-4xl md:text-5xl transform-gpu will-change-[transform,opacity]">
+                    Let&apos;s start a{" "}
+                    <span className="text-[var(--accent-primary)]">
+                      conversation.
+                    </span>
+                  </h1>
+                </div>
+
+                <div className="overflow-hidden mt-3">
+                  <p className="slide-text-left text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm transform-gpu will-change-[transform,opacity]">
+                    Have a project in mind, need help with a technical problem,
+                    or simply want to connect? Send me a message and I&apos;ll
+                    get back to you.
+                  </p>
+                </div>
+
+                {/* AVAILABILITY */}
+                <div className="overflow-hidden mt-8">
+                  <div className="slide-text-left flex w-fit items-center gap-2 px-3 py-2 transform-gpu will-change-[transform,opacity]">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500" />
+                    <span className="text-[9px] font-medium uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+                      Available to work
+                    </span>
+                  </div>
+                </div>
+
+                {/* PROFILE */}
+                <div className="overflow-hidden mt-6">
+                  <div className="slide-text-left flex items-center gap-5 transform-gpu will-change-[transform,opacity]">
+                    <div className="relative h-20 w-20 shrink-0">
+                      {!imageLoaded && (
+                        <div className="absolute inset-0 flex items-center justify-center rounded-full border border-[var(--border-light)] bg-[var(--bg-secondary)]">
+                          <User
+                            size={24}
+                            className="text-[var(--text-secondary)]"
+                          />
+                        </div>
+                      )}
+
+                      <Link href="/about">
+                        <img
+                          src="/images/main3.png"
+                          alt="Joydeep Paul"
+                          onLoad={() => setImageLoaded(true)}
+                          className="relative z-10 h-20 w-20 rounded-full border border-[var(--border-light)] object-cover p-1 transition-opacity duration-500"
+                        />
+                      </Link>
+                    </div>
+
+                    <div>
+                      <h2 className="heading-font text-lg text-[var(--text-main)] sm:text-xl">
+                        Joydeep Paul
+                      </h2>
+
+                      <p className="mt-1 text-[10px] uppercase tracking-[0.15em] text-[var(--text-secondary)]">
+                        Fullstack Developer
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* DESCRIPTION */}
+                <div className="overflow-hidden mt-6">
+                  <p className="slide-text-left max-w-md text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm transform-gpu will-change-[transform,opacity]">
+                    I build responsive and interactive digital products with
+                    React, modern UI systems, animation libraries, and scalable
+                    backend technologies.
+                  </p>
+                </div>
+
+                {/* SOCIALS */}
+                <div className="mt-7 p-0.5">
+                  <div className="slide-text-left grid grid-cols-2 gap-2 sm:grid-cols-4 transform-gpu will-change-[transform,opacity]">
+                    {socials.map((social) => {
+                      const Icon = social.icon;
+
+                      return (
+                        <a
+                          key={social.name}
+                          href={social.href}
+                          target={
+                            social.name !== "Email" ? "_blank" : undefined
+                          }
+                          rel={
+                            social.name !== "Email"
+                              ? "noopener noreferrer"
+                              : undefined
+                          }
+                          aria-label={social.name}
+                          className="group flex items-center justify-center gap-2 border border-[var(--border-light)] rounded-[3px] px-3 py-2.5 text-[var(--text-secondary)] transition-all duration-300 hover:border-[var(--accent-primary)]/40 hover:bg-[var(--accent-primary)]/5 hover:text-[var(--accent-primary)]"
+                        >
+                          <Icon
+                            size={14}
+                            className="shrink-0 transition-transform duration-300"
+                          />
+
+                          <span className="text-[9px] font-medium uppercase tracking-[0.12em]">
+                            {social.name}
+                          </span>
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-medium text-[var(--text-secondary)]">
-                Location
-              </p>
-              <p className="text-[var(--text-main)] font-medium">
-                Remote / Global
-              </p>
+
+            {/* RIGHT SIDE — FORM */}
+            <div className="lg:col-span-7">
+              <div className="mb-7 flex items-center justify-between">
+                <div>
+                  <span className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[var(--accent-primary)]">
+                    Send a Message
+                  </span>
+
+                  <h2 className="heading-font mt-2 text-2xl sm:text-3xl">
+                    Tell me about your project.
+                  </h2>
+                </div>
+
+                <ArrowUpRight
+                  size={22}
+                  className="hidden text-[var(--text-secondary)]/40 sm:block"
+                />
+              </div>
+
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="flex flex-col gap-5"
+              >
+                <OutlinedField
+                  id="contact-name"
+                  label="Name"
+                  name="name"
+                  value={formData.name}
+                  error={errors.name}
+                  onChange={handleChange}
+                  onFocus={handleFocus}
+                />
+
+                <OutlinedField
+                  id="contact-email"
+                  label="Email"
+                  name="email"
+                  type="email"
+                  value={formData.email}
+                  error={errors.email}
+                  onChange={handleChange}
+                  onFocus={handleFocus}
+                />
+
+                <OutlinedField
+                  id="contact-message"
+                  label="Message"
+                  name="message"
+                  multiline
+                  rows={5}
+                  value={formData.message}
+                  error={errors.message}
+                  onChange={handleChange}
+                  onFocus={handleFocus}
+                />
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="mt-1 w-full cursor-pointer rounded-[2px] bg-[var(--accent-primary)] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-white transition-opacity duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:bg-[var(--border-light)] disabled:text-[var(--text-secondary)]"
+                >
+                  {isSubmitting ? "Sending..." : "Send Message"}
+                </button>
+
+                {submitSuccess && (
+                  <div className="flex items-center gap-2 rounded-[4px] border border-green-500/30 bg-green-500/10 px-4 py-3 text-xs text-green-600 dark:text-green-400">
+                    <CheckCircle2 size={16} />
+                    <span>Message sent successfully!</span>
+                  </div>
+                )}
+              </form>
             </div>
           </div>
         </div>
+      </section>
 
-        <Card className="p-6">
-          {submitted ? (
-            <div className="p-8 text-center space-y-4">
-              <div className="w-12 h-12 bg-[var(--google-green)]/15 text-[var(--google-green)] rounded-full flex items-center justify-center mx-auto text-xl font-bold">
-                ✓
-              </div>
-              <h3 className="text-xl font-semibold text-[var(--text-main)]">
-                Message Sent!
-              </h3>
-              <p className="text-sm text-[var(--text-secondary)]">
-                Thank you for reaching out. I will get back to you as soon as
-                possible.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setSubmitted(false)}
-              >
-                Send another message
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              <Input
-                label="Name"
-                type="text"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (errors.name) setErrors((prev) => ({ ...prev, name: "" }));
-                }}
-                error={errors.name}
-                placeholder="Your Name"
-              />
-
-              <Input
-                label="Email"
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (errors.email)
-                    setErrors((prev) => ({ ...prev, email: "" }));
-                }}
-                error={errors.email}
-                placeholder="your.email@example.com"
-              />
-
-              <Textarea
-                label="Message"
-                rows={4}
-                value={message}
-                onChange={(e) => {
-                  setMessage(e.target.value);
-                  if (errors.message)
-                    setErrors((prev) => ({ ...prev, message: "" }));
-                }}
-                error={errors.message}
-                placeholder="How can I help you?"
-              />
-
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={isSubmitting}
-                className="w-full text-white"
-              >
-                {isSubmitting ? "Sending..." : "Send Message"}
-              </Button>
-            </form>
-          )}
-        </Card>
-      </div>
-
+      {/* FAQ AT BOTTOM */}
       <ContactFaq />
-    </div>
+    </>
   );
 }
