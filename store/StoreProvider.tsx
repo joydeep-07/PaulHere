@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Provider } from "react-redux";
-import { makeStore, AppStore } from "./store";
+import { Toaster } from "sonner";
+import Scale from "@/components/Scale";
+import { makeStore } from "./store";
 import { setTheme } from "./themeSlice";
 import { useAppDispatch, useAppSelector } from "./hooks";
 
@@ -53,14 +55,13 @@ export default function StoreProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const storeRef = useRef<AppStore | null>(null);
-  if (!storeRef.current) {
-    storeRef.current = makeStore();
-  }
+  const [store] = useState(() => makeStore());
 
   return (
-    <Provider store={storeRef.current}>
+    <Provider store={store}>
       <ThemeSync />
+      <Scale />
+      <Toaster position="top-right" richColors />
       {children}
     </Provider>
   );
