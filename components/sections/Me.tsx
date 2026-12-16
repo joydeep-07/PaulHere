@@ -38,7 +38,74 @@ const HoverWord = React.memo(function HoverWord({
 const AVATAR_CLASSES =
   "inline-block h-[1.05em] w-[1.05em] shrink-0 rounded-full border border-[var(--border-light)] object-cover shadow-sm";
 
-export default function Me() {
+const MOBILE_AVATAR_CLASSES =
+  "mx-[0.22em] inline-block h-[1.15em] w-[1.15em] align-[-0.2em] rounded-full border border-[var(--border-light)] object-cover shadow-sm";
+
+/* ============================================================================
+   1. MOBILE & TABLET VIEW (< 1024px / below `lg`)
+   - Zero animations / hover state
+   - Clean justified paragraph layout
+============================================================================ */
+function MobileTabletView() {
+  return (
+    <section className="block w-full overflow-x-clip pt-10 text-[var(--text-secondary)] selection:bg-[var(--accent-primary)]/20 selection:text-[var(--text-main)] sm:px-10 sm:py-20 lg:hidden">
+      <div className="mx-auto w-full max-w-2xl">
+        <p className="text-left font-mono text-[1.2rem] font-semibold leading-[1.85] tracking-tight sm:text-2xl sm:leading-[1.8]">
+          Hi, I&apos;m
+          <img
+            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
+            alt="Joydeep Paul"
+            className={MOBILE_AVATAR_CLASSES}
+          />
+          <span className="font-normal text-[var(--text-main)]">
+            Joydeep Paul,
+          </span>{" "}
+          a
+          <img
+            src="https://s3.amazonaws.com/cmscritic.mediasite.org/assets/products/nextjs/logo-291886093470.jpeg?v=1684765419030"
+            alt="Next.js logo"
+            className={MOBILE_AVATAR_CLASSES}
+          />
+          <span className="font-normal text-[var(--text-main)]">
+            Full Stack &amp;
+          </span>
+          <img
+            src="https://m.media-amazon.com/images/I/410aROl18kL.jpg"
+            alt="React logo"
+            className={MOBILE_AVATAR_CLASSES}
+          />
+          <span className="font-normal text-[var(--text-main)]">
+            Frontend Engineer
+          </span>{" "}
+          Building{" "}
+          <span className="font-normal text-[var(--text-main)]">
+            Intelligent, Scalable Web Solutions
+          </span>{" "}
+          through modern{" "}
+          <span className="font-normal text-[var(--text-main)]">
+            Engineering
+          </span>{" "}
+          &amp;
+          <img
+            src="https://media.licdn.com/dms/image/v2/D560BAQG5wmEaqHfmDg/company-logo_200_200/B56ZqUSJh0I4AM-/0/1763424377586/google_antigravity_logo?e=2147483647&v=beta&t=09EGMp77uIgS77oquLNRli_4mMEV8oGvXklIXLBP6YM"
+            alt="Anthropic logo"
+            className={MOBILE_AVATAR_CLASSES}
+          />
+          <span className="font-normal text-[var(--text-main)]">
+            AI Assisted
+          </span>{" "}
+          workflows.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================================
+   2. LAPTOP & DESKTOP VIEW (>= 1024px / `lg` and above)
+   - Exact original UI, spacing, typography, and Framer Motion interactions
+============================================================================ */
+function LaptopDesktopView() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoverBox, setHoverBox] = useState<BoundingBoxData | null>(null);
 
@@ -65,7 +132,7 @@ export default function Me() {
   }, []);
 
   return (
-    <section className="relative flex w-full items-center justify-center overflow-x-clip px-6 py-28 text-[var(--text-secondary)] transition-colors duration-300 selection:bg-[var(--accent-primary)]/20 selection:text-[var(--text-main)] sm:px-12 lg:px-16">
+    <section className="relative hidden w-full items-center justify-center overflow-x-clip px-6 py-28 text-[var(--text-secondary)] transition-colors duration-300 selection:bg-[var(--accent-primary)]/20 selection:text-[var(--text-main)] sm:px-12 lg:flex lg:px-16">
       <div
         ref={containerRef}
         className="relative w-full text-center text-xl font-semibild font-mono leading-[1.45] tracking-tight sm:text-3xl lg:text-[2.55rem]"
@@ -278,5 +345,14 @@ export default function Me() {
         </div>
       </div>
     </section>
+  );
+}
+
+export default function Me() {
+  return (
+    <>
+      <MobileTabletView />
+      <LaptopDesktopView />
+    </>
   );
 }

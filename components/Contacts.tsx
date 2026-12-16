@@ -5,7 +5,7 @@ import Link from "next/link";
 import { FaInstagram, FaLinkedin, FaGithub } from "react-icons/fa";
 import { HiOutlineMail } from "react-icons/hi";
 import { toast } from "sonner";
-import { User, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { User, ArrowUpRight, CheckCircle2, AlertCircle } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -164,6 +164,8 @@ export default function Contacts() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [fallbackMailto, setFallbackMailto] = useState<string | null>(null);
 
   useGSAP(
     () => {
@@ -286,14 +288,19 @@ export default function Contacts() {
     }
 
     setIsSubmitting(true);
+    setSubmitError(null);
+    setFallbackMailto(null);
+
+    const { name, email, message } = formData;
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
 
     try {
-      const { name, email, message } = formData;
-
       const { error } = await supabase.from("Contacts").insert({
-        name: name.trim(),
-        email: email.trim(),
-        message: message.trim(),
+        name: trimmedName,
+        email: trimmedEmail,
+        message: trimmedMessage,
       });
 
       if (error) throw error;
@@ -308,9 +315,35 @@ export default function Contacts() {
       });
 
       setTimeout(() => setSubmitSuccess(false), 5000);
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err);
-      toast.error("Failed to send message");
+      const rawMessage =
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : "Failed to send message";
+
+      const isNetworkFailure =
+        /failed to fetch|networkerror|enotfound|load failed/i.test(rawMessage);
+
+      const friendlyMessage = isNetworkFailure
+        ? "Could not reach the Supabase database configured in .env. Please verify your Supabase project URL/status, or send your message via email below."
+        : rawMessage;
+
+      const subject = encodeURIComponent(`Portfolio Inquiry from ${trimmedName}`);
+      const body = encodeURIComponent(
+        `Name: ${trimmedName}\nEmail: ${trimmedEmail}\n\n${trimmedMessage}`,
+      );
+      setFallbackMailto(
+        `mailto:joydeeprnp8821@gmail.com?subject=${subject}&body=${body}`,
+      );
+      setSubmitError(friendlyMessage);
+      toast.error(
+        isNetworkFailure
+          ? "Database unreachable — check .env Supabase URL"
+          : friendlyMessage,
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -513,6 +546,23 @@ export default function Contacts() {
                   <div className="flex items-center gap-2 rounded-[4px] border border-green-500/30 bg-green-500/10 px-4 py-3 text-xs text-green-600 dark:text-green-400">
                     <CheckCircle2 size={16} />
                     <span>Message sent successfully!</span>
+                  </div>
+                )}
+
+                {submitError && (
+                  <div className="flex flex-col gap-2 rounded-[4px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-600 dark:text-red-400">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                      <span>{submitError}</span>
+                    </div>
+                    {fallbackMailto && (
+                      <a
+                        href={fallbackMailto}
+                        className="ml-6 w-fit font-semibold uppercase tracking-[0.12em] text-[10px] underline underline-offset-4 hover:opacity-80"
+                      >
+                        Send directly via Email Client →
+                      </a>
+                    )}
                   </div>
                 )}
               </form>
