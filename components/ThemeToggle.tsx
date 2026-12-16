@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState, type MouseEvent } from "react";
+import { useSyncExternalStore, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiSun, FiMoon } from "react-icons/fi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { toggleTheme } from "@/store/themeSlice";
+
+const subscribeNoop = () => () => {};
 
 export default function ThemeToggle({
   className = "",
@@ -14,11 +16,11 @@ export default function ThemeToggle({
 }) {
   const dispatch = useAppDispatch();
   const mode = useAppSelector((state) => state.theme.mode);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
 
   const handleToggleTheme = async (e: MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -67,9 +69,9 @@ export default function ThemeToggle({
       <button
         type="button"
         aria-label="Toggle theme"
-        className={`h-9 w-9 shrink-0 rounded-full flex items-center justify-center opacity-70 ${className}`}
+        className={`h-9 w-9 shrink-0 rounded-full flex items-center justify-center border border-[var(--border-light)] bg-[var(--bg-secondary)]/80 text-[var(--text-main)] ${className}`.trim()}
       >
-        <span className="w-5 h-5 block" />
+        <FiMoon aria-hidden="true" className="w-4 h-4 opacity-70" />
       </button>
     );
   }
@@ -82,7 +84,7 @@ export default function ThemeToggle({
       onClick={handleToggleTheme}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
-      className={`h-9 w-9 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-transparent border-0 outline-none ${className}`}
+      className={`h-9 w-9 shrink-0 rounded-full flex items-center justify-center cursor-pointer border border-[var(--border-light)] bg-[var(--bg-secondary)]/80 text-[var(--text-main)] hover:border-[var(--accent-primary)]/50 transition-colors outline-none ${className}`.trim()}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
@@ -99,12 +101,12 @@ export default function ThemeToggle({
           {isDark ? (
             <FiSun
               aria-hidden="true"
-              className="w-5 h-5 text-[var(--google-yellow)]"
+              className="w-[18px] h-[18px] text-[var(--google-yellow)]"
             />
           ) : (
             <FiMoon
               aria-hidden="true"
-              className="w-5 h-5 text-[var(--text-secondary)]"
+              className="w-[18px] h-[18px] text-[var(--text-main)]"
             />
           )}
         </motion.span>

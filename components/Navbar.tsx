@@ -87,8 +87,8 @@ export default function Navbar() {
             md:px-10
             rounded-full
             border
-            border-[var(--border-light)]/30
-            bg-[var(--bg-main)]/80
+            border-[var(--border-light)]
+            bg-[var(--bg-main)]/85
             backdrop-blur-xl
             shadow-lg
           "
@@ -240,6 +240,10 @@ export default function Navbar() {
               </Link>
             );
           })}
+
+          <div className="h-full flex flex-1 items-center justify-center">
+            <ThemeToggle />
+          </div>
         </div>
       </nav>
     </>
