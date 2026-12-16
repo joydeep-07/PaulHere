@@ -25,6 +25,14 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  async rewrites() {
+    return [
+      {
+        source: "/api/chat",
+        destination: "https://paulhere-backend.onrender.com/api/chat",
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

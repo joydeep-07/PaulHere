@@ -6,6 +6,7 @@ import StoreProvider from "@/store/StoreProvider";
 import Lenis from "@/components/Lenis";
 import "./globals.css";
 import Footer from "@/components/sections/Footer";
+import PortfolioChatbot from "@/components/chatbot/PortfolioChatbot";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,6 +56,7 @@ export default function RootLayout({
             <Navbar />
             <main className="flex-1 flex flex-col">{children}</main>
             <Footer/>
+            <PortfolioChatbot />
           </Lenis>
         </StoreProvider>
       </body>

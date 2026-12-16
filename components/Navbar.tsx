@@ -173,8 +173,8 @@ export default function Navbar() {
             })}
           </ul>
 
-          {/* THEME TOGGLE (Top bar on desktop; move to bottom bar if preferred on mobile) */}
-          <div className="flex md:flex items-center shrink-0">
+          {/* THEME TOGGLE */}
+          <div className="flex items-center shrink-0">
             <ThemeToggle />
           </div>
         </div>
@@ -240,10 +240,6 @@ export default function Navbar() {
               </Link>
             );
           })}
-
-          <div className="h-full flex flex-1 items-center justify-center">
-            <ThemeToggle />
-          </div>
         </div>
       </nav>
     </>
