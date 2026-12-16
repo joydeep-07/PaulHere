@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpen } from "lucide-react";
 import { blogs } from "@/data/blogs";
-import { Card, Badge, Button } from "@/components/ui";
+import { Card, Badge, Button, SECTION_HEADING_CLASSES } from "@/components/ui";
 
 const BlogBanner: React.FC = () => {
   const featured = blogs[0];
@@ -113,7 +113,7 @@ const BlogBanner: React.FC = () => {
               <span className="h-px w-10 bg-[var(--google-blue)]" />
             </div>
 
-            <h2 className="font-instrument-serif text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl">
+            <h2 className={SECTION_HEADING_CLASSES}>
               Latest insights on{" "}
               <span className="text-[var(--google-blue)]">
                 MERN architecture

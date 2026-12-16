@@ -5,6 +5,7 @@ import { projects } from "@/data/projects";
 import MyWorks from "./sections/MyWorks";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { SECTION_HEADING_CLASSES } from "@/components/ui";
 
 const Projects: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -97,7 +98,9 @@ const Projects: React.FC = () => {
 
           {/* HEADING */}
           <div className="overflow-hidden py-1">
-            <h1 className="projects-text-reveal heading-font mt-5 text-3xl leading-[1.15] text-[var(--text-main)] sm:text-4xl md:text-5xl lg:text-5xl transform-gpu will-change-[transform,opacity]">
+            <h1
+              className={`projects-text-reveal mt-5 ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,opacity]`}
+            >
               Selected{" "}
               <span className="text-[var(--accent-primary)]">projects</span>{" "}
               &amp; digital experiences

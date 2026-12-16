@@ -11,6 +11,7 @@ import {
   CardContent,
   Badge,
   Button,
+  SECTION_HEADING_CLASSES,
 } from "@/components/ui";
 
 interface ProjectDetailsClientProps {
@@ -23,7 +24,7 @@ export default function ProjectDetailsClient({
   if (!project) {
     return (
       <div className="flex-1 max-w-5xl mx-auto w-full px-6 py-28 flex flex-col items-center justify-center gap-4 text-center">
-        <h1 className="text-3xl font-bold text-[var(--text-main)]">
+        <h1 className={SECTION_HEADING_CLASSES}>
           Project not found
         </h1>
         <p className="text-sm text-[var(--text-secondary)]">
@@ -61,7 +62,7 @@ export default function ProjectDetailsClient({
             </span>
           </div>
 
-          <h1 className="font-instrument-serif text-4xl sm:text-5xl tracking-tight text-[var(--text-main)]">
+          <h1 className={SECTION_HEADING_CLASSES}>
             {project.title}
           </h1>
 

@@ -6,6 +6,7 @@ import { easeInOut, motion, PanInfo } from "framer-motion";
 import ReviewSkeleton from "./ReviewSkeleton";
 import LeaveReview from "./LeaveReview";
 import { supabase } from "../supabaseClient";
+import { SECTION_HEADING_CLASSES } from "@/components/ui";
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -244,7 +245,7 @@ const Reviews: React.FC = () => {
       <div className="w-full flex flex-col lg:flex-row gap-8 lg:gap-12">
         {/* LEFT */}
         <div className="w-full lg:w-1/3 px-2 sm:px-4">
-          <div className="reviews-label-wrapper mb-4 flex items-center gap-3 transform-gpu will-change-[transform,opacity]">
+          <div className="reviews-label-wrapper mb-5 flex items-center gap-3 transform-gpu will-change-[transform,opacity]">
             <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
               Testimonials
             </span>
@@ -253,7 +254,9 @@ const Reviews: React.FC = () => {
           </div>
 
           <div className="overflow-hidden">
-            <h1 className="slide-text-left heading-font text-3xl leading-tight text-[var(--text-main)] sm:text-4xl md:text-5xl transform-gpu will-change-[transform,clip-path,opacity]">
+            <h1
+              className={`slide-text-left ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,clip-path,opacity]`}
+            >
               What others{" "}
               <span className="text-[var(--accent-primary)]">say</span>
             </h1>

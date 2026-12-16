@@ -1,5 +1,6 @@
 import { Mail, Phone } from "lucide-react";
 import { FaInstagram, FaXTwitter, FaLinkedin, FaGithub } from "react-icons/fa6";
+import { SECTION_HEADING_CLASSES } from "@/components/ui";
 
 const socials = [
   {
@@ -53,7 +54,7 @@ const Footer = () => {
             </div>
 
             <div className="overflow-hidden">
-              <h2 className="heading-font mt-5 text-3xl leading-tight text-[var(--text-main)] sm:text-4xl md:text-5xl">
+              <h2 className={`mt-5 ${SECTION_HEADING_CLASSES}`}>
                 Let&apos;s build something{" "}
                 <span className="text-[var(--accent-primary)]">
                   meaningful.

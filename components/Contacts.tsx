@@ -11,6 +11,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { supabase } from "./supabaseClient";
 import ContactFaq from "./sections/ContactFaq";
+import { SECTION_HEADING_CLASSES } from "@/components/ui";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -370,7 +371,9 @@ export default function Contacts() {
                 </div>
 
                 <div className="overflow-hidden mt-5">
-                  <h1 className="slide-text-left heading-font text-3xl leading-tight sm:text-4xl md:text-5xl transform-gpu will-change-[transform,opacity]">
+                  <h1
+                    className={`slide-text-left ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,opacity]`}
+                  >
                     Let&apos;s start a{" "}
                     <span className="text-[var(--accent-primary)]">
                       conversation.
@@ -420,7 +423,7 @@ export default function Contacts() {
                     </div>
 
                     <div>
-                      <h2 className="heading-font text-lg text-[var(--text-main)] sm:text-xl">
+                      <h2 className="font-instrument-serif text-xl leading-tight tracking-[0.01em] text-[var(--text-main)] sm:text-2xl">
                         Joydeep Paul
                       </h2>
 

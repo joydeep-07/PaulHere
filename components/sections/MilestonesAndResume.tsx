@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { DownloadCloud, X, ArrowUpRight, FileText } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { awards } from "@/data/awards";
-import { Card, Button } from "@/components/ui";
+import { Card, Button, SECTION_HEADING_CLASSES } from "@/components/ui";
 
 const MilestonesAndResume: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
@@ -31,7 +31,7 @@ const MilestonesAndResume: React.FC = () => {
                 <span className="h-px w-12 scale-y-50 bg-[var(--google-yellow)]/80" />
               </div>
 
-              <h2 className="font-instrument-serif text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl">
+              <h2 className={SECTION_HEADING_CLASSES}>
                 Academic &amp;{" "}
                 <span className="text-[var(--google-yellow)]">
                   Professional

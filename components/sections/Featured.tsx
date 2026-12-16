@@ -12,6 +12,10 @@ import {
   type CategoryId,
 } from "@/data/featured";
 import { ChevronRight, Layers } from "lucide-react";
+import {
+  SECTION_HEADING_CLASSES,
+  SECTION_SUBHEADING_CLASSES,
+} from "@/components/ui";
 import FrontendBanner from "@/components/banner/FrontendBanner";
 import BackendBanner from "@/components/banner/BackendBanner";
 import AiBanner from "@/components/banner/AiBanner";
@@ -231,7 +235,7 @@ const Featured: React.FC = () => {
           </div>
 
           <h2
-            className="font-heading text-4xl font-light leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
+            className={SECTION_HEADING_CLASSES}
             style={{ color: "var(--text-main)" }}
           >
             <div className="overflow-hidden">
@@ -557,7 +561,7 @@ const Featured: React.FC = () => {
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
                       <h3
-                        className="font-heading text-2xl font-medium leading-tight tracking-tight sm:text-3xl"
+                        className={SECTION_SUBHEADING_CLASSES}
                         style={{ color: "var(--text-main)" }}
                       >
                         {activeItem.title}
@@ -663,7 +667,7 @@ const Featured: React.FC = () => {
                   {selectedCategory.count}
                 </p>
                 <h2
-                  className="font-heading mb-4 text-3xl font-medium tracking-tight"
+                  className={`${SECTION_SUBHEADING_CLASSES} mb-4`}
                   style={{ color: "var(--text-main)" }}
                 >
                   {selectedCategory.title}

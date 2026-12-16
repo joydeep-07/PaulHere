@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { ChevronLeft } from "lucide-react";
-import { Badge, Button, Card } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  SECTION_HEADING_CLASSES,
+  SECTION_SUBHEADING_CLASSES,
+} from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "MERN Architecture",
@@ -74,7 +80,7 @@ export default function MernArchitecturePage() {
           </span>
         </div>
 
-        <h1 className="font-instrument-serif text-4xl sm:text-5xl lg:text-6xl text-[var(--text-main)] leading-[1.08]">
+        <h1 className={SECTION_HEADING_CLASSES}>
           Latest Insights on{" "}
           <span className="text-[var(--accent-primary)]">
             MERN Architecture
@@ -113,7 +119,7 @@ export default function MernArchitecturePage() {
                 {section.number} / {section.label}
               </span>
             </div>
-            <h2 className="font-instrument-serif text-2xl sm:text-3xl text-[var(--text-main)]">
+            <h2 className={SECTION_SUBHEADING_CLASSES}>
               {section.title}
             </h2>
             <div className="space-y-3 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">

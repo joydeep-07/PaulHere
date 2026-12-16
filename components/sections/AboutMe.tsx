@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { SECTION_SUBHEADING_CLASSES } from "@/components/ui";
 
 interface InfoItem {
   title: string;
@@ -68,7 +69,9 @@ const AboutMe: React.FC = () => {
           {/* QUICK INFO HEADER */}
           <div className="lg:col-span-5 hidden md:flex flex-col lg:border-l lg:border-[var(--border-light)] dark:lg:border-[var(--border-light)]/70 lg:pl-10">
             <div>
-              <h2 className="heading-font text-2xl sm:text-3xl text-[var(--text-main)] dark:text-[var(--text-main)]/85">
+              <h2
+                className={`${SECTION_SUBHEADING_CLASSES} text-3xl sm:text-4xl dark:text-[var(--text-main)]/85`}
+              >
                 Quick{" "}
                 <span className="text-[var(--accent-primary)] dark:opacity-85">
                   info
@@ -130,7 +133,9 @@ const AboutMe: React.FC = () => {
             {/* QUICK INFO HEADER - MOBILE */}
             <div className="md:hidden flex flex-col mb-8">
               <div>
-                <h2 className="heading-font text-2xl sm:text-3xl text-[var(--text-main)] dark:text-[var(--text-main)]/85">
+                <h2
+                  className={`${SECTION_SUBHEADING_CLASSES} text-3xl sm:text-4xl dark:text-[var(--text-main)]/85`}
+                >
                   Quick{" "}
                   <span className="text-[var(--accent-primary)] dark:opacity-85">
                     info

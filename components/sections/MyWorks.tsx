@@ -135,7 +135,7 @@ const MyWorks: React.FC = () => {
               {/* CONTENT */}
               <div className="px-4 pb-5">
                 <div className="flex items-center justify-between w-full">
-                  <h2 className="heading-font text-lg sm:text-xl lg:text-2xl text-[var(--text-main)]">
+                  <h2 className="font-instrument-serif text-xl sm:text-2xl leading-tight tracking-[0.01em] text-[var(--text-main)]">
                     {project.title}
                   </h2>{" "}
                   <span className="text-xs sm:text-sm opacity-60 whitespace-nowrap">

@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { SECTION_HEADING_CLASSES } from "@/components/ui";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -109,7 +110,9 @@ const ContactFaq: React.FC = () => {
 
               {/* HEADING */}
               <div className="overflow-hidden mt-5">
-                <h2 className="slide-faq-left heading-font text-3xl leading-tight text-[var(--text-main)] sm:text-4xl md:text-5xl transform-gpu will-change-[transform,opacity]">
+                <h2
+                  className={`slide-faq-left ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,opacity]`}
+                >
                   Frequently{" "}
                   <span className="text-[var(--accent-primary)]">
                     Asked Questions

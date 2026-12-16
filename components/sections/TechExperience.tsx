@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { libraries } from "@/data/techExperience";
-import { Card, Button } from "@/components/ui";
+import { Card, Button, SECTION_HEADING_CLASSES } from "@/components/ui";
 
 const TechExperience: React.FC = () => {
   const [showAll, setShowAll] = useState(false);
@@ -27,7 +27,7 @@ const TechExperience: React.FC = () => {
               <span className="h-px w-10 bg-[var(--accent-primary)]" />
             </div>
 
-            <h2 className="font-instrument-serif text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl">
+            <h2 className={SECTION_HEADING_CLASSES}>
               Technologies I{" "}
               <span className="text-[var(--accent-primary)]">build</span> with.
             </h2>

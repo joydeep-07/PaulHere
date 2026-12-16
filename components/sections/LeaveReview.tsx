@@ -7,6 +7,7 @@ import { useForm, SubmitHandler } from "react-hook-form";
 import Cropper, { Area, Point } from "react-easy-crop";
 import { motion, AnimatePresence, Variants } from "framer-motion";
 import Button from "@/components/ui/Button";
+import { SECTION_SUBHEADING_CLASSES } from "@/components/ui";
 
 interface ReviewFormInputs {
   name: string;
@@ -264,7 +265,7 @@ export default function LeaveReview() {
               {/* Header */}
               <div className="flex justify-between items-center px-6 md:px-8 pt-8 md:pt-6 pb-4">
                 <div className="shrink-0">
-                  <h2 className="text-2xl md:text-3xl heading-font font-medium">
+                  <h2 className={SECTION_SUBHEADING_CLASSES}>
                     Share Your{" "}
                     <span className="text-[var(--accent-primary)]">
                       Experience
@@ -412,7 +413,7 @@ export default function LeaveReview() {
             {/* Header */}
             <div className="flex items-center justify-between px-4 sm:px-6 md:px-8 pt-5 sm:pt-6 md:pt-7 pb-4 sm:pb-5 border-b border-[var(--border-light)] shrink-0">
               <div>
-                <h3 className="text-lg sm:text-xl heading-font text-[var(--accent-primary)] font-medium tracking-tight">
+                <h3 className="text-lg sm:text-xl font-instrument-serif text-[var(--accent-primary)] tracking-[0.02em]">
                   Crop Profile Photo
                 </h3>
                 <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)]">
