@@ -12,6 +12,7 @@ import {
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { Card } from "@/components/ui";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -91,41 +92,23 @@ const DesignProcess: React.FC = () => {
     () => {
       gsap.config({ force3D: true });
 
-      gsap.set(".border-path", {
-        strokeDasharray: "100%",
-        strokeDashoffset: "100%",
-      });
-
       gsap.set(".step-card", {
         opacity: 0,
+        y: 14,
       });
 
-      const mainTl = gsap.timeline({
+      gsap.to(".step-card", {
+        opacity: 1,
+        y: 0,
+        duration: 0.5,
+        stagger: 0.08,
+        ease: "power3.out",
         scrollTrigger: {
           trigger: containerRef.current,
           start: "top 75%",
           toggleActions: "play none none reverse",
         },
-        defaults: { ease: "power3.out" },
       });
-
-      mainTl
-        .to(".step-card", {
-          opacity: 1,
-          duration: 0.6,
-          stagger: 0.08,
-          ease: "power2.out",
-        })
-        .to(
-          ".border-path",
-          {
-            strokeDashoffset: "55%",
-            duration: 1.3,
-            ease: "power2.inOut",
-            stagger: 0.08,
-          },
-          "-=0.45",
-        );
     },
     { scope: containerRef },
   );
@@ -168,88 +151,81 @@ const DesignProcess: React.FC = () => {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-20">
           {/* LEFT — PROCESS CARDS */}
           <div className="lg:col-span-7">
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {steps.map((step) => {
                 const Icon = step.icon;
-                const gradId = `google-border-grad-${step.id}`;
 
                 return (
                   <div
                     key={step.id}
-                    className="step-card relative transform-gpu rounded-sm will-change-[opacity] sm:rounded-md"
+                    className="step-card h-full transform-gpu will-change-[opacity,transform]"
                   >
-                    {/* Original SVG Border Drawing Effect with 2 Google Colors per Card */}
-                    <svg
-                      className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible"
-                      fill="none"
-                      preserveAspectRatio="none"
-                    >
-                      <defs>
-                        <linearGradient
-                          id={gradId}
-                          x1="0%"
-                          y1="0%"
-                          x2="100%"
-                          y2="100%"
-                        >
-                          <stop offset="0%" stopColor={step.colorStart} />
-                          <stop offset="100%" stopColor={step.colorEnd} />
-                        </linearGradient>
-                      </defs>
-
-                      <rect
-                        x="1"
-                        y="1"
-                        width="99.5%"
-                        height="99.5%"
-                        rx="4"
-                        ry="4"
-                        className="border-path"
-                        stroke={`url(#${gradId})`}
-                        strokeWidth="1.5"
+                    <Card className="group relative flex h-full flex-col justify-between overflow-hidden rounded-sm p-4 transition-all duration-300 hover:border-[var(--accent-primary)]/40 sm:p-5">
+                      {/* Expanding Top Accent Line */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 left-0 h-[2px] w-0 bg-[var(--accent-primary)] transition-all duration-300 ease-out group-hover:w-full"
                       />
-                    </svg>
 
-                    <div className="group relative z-0 h-full rounded-sm border border-[var(--border-light)]/50 bg-[var(--bg-secondary)]/40 p-3.5 transition-all duration-300 hover:border-[var(--accent-primary)]/40 sm:rounded-md sm:p-4">
-                      {/* TOP */}
-                      <div className="flex items-center justify-between">
-                        <span
-                          className="text-[9px] font-medium tracking-[0.15em] sm:text-[10px]"
+                      {/* L-Shaped Corner Borders */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 rounded-tl-sm border-t-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-tr-sm border-t-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 rounded-bl-sm border-b-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 rounded-br-sm border-b-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                      />
+
+                      {/* Top Row: Icon + Index */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div
+                          className="flex h-10 w-10 items-center justify-center rounded-sm border border-[var(--border-light)] bg-[var(--bg-main)] transition-transform duration-300 group-hover:scale-105"
                           style={{ color: step.colorStart }}
                         >
-                          {step.id.padStart(2, "0")}
-                        </span>
-
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-light)] text-[var(--text-secondary)] transition-all duration-300 group-hover:border-[var(--accent-primary)]/40 group-hover:text-[var(--accent-primary)] sm:h-7 sm:w-7">
-                          <Icon
-                            className="text-[10px] sm:text-xs"
-                            aria-hidden="true"
-                          />
+                          <Icon className="text-base" aria-hidden="true" />
                         </div>
-                      </div>
 
-                      {/* TITLE */}
-                      <h3 className="font-instrument-serif mt-4 text-xl leading-tight tracking-[0.01em] text-[var(--text-main)] sm:mt-5 sm:text-2xl">
-                        {step.title}
-                      </h3>
-
-                      {/* DESCRIPTION */}
-                      <p className="mt-2 text-[10px] leading-[1.7] text-[var(--text-secondary)] sm:text-xs">
-                        {step.description}
-                      </p>
-
-                      {/* STAGE */}
-                      <div className="mt-4 flex items-center gap-1.5 sm:mt-5 sm:gap-2">
-                        <span
-                          className="h-px w-4 sm:w-6"
-                          style={{ backgroundColor: step.colorEnd }}
-                        />
-
-                        <span className="text-[7px] uppercase tracking-[0.15em] text-[var(--text-secondary)]/60 sm:text-[9px]">
-                          Step {step.id}
+                        <span className="font-mono text-[10px] tracking-wider text-[var(--text-secondary)]/60 transition-colors group-hover:text-[var(--accent-primary)]">
+                          {step.id}
                         </span>
                       </div>
-                    </div>
+
+                      {/* Middle Row: Title + Description */}
+                      <div className="mt-5 space-y-1.5">
+                        <h3 className="text-sm font-semibold text-[var(--text-main)] transition-colors group-hover:text-[var(--accent-primary)]">
+                          {step.title}
+                        </h3>
+                        <p className="text-[11px] leading-relaxed text-[var(--text-secondary)] sm:text-xs">
+                          {step.description}
+                        </p>
+                      </div>
+
+                      {/* Bottom Row: Step Label + Subtle Telemetry Cue */}
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-light)]/50 pt-2">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: step.colorEnd }}
+                          />
+                          <span className="rounded-sm text-[10px] text-[var(--text-secondary)]">
+                            Step {step.id}
+                          </span>
+                        </div>
+
+                        <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-secondary)]/50 transition-colors group-hover:text-[var(--text-main)]">
+                          FLOW
+                        </span>
+                      </div>
+                    </Card>
                   </div>
                 );
               })}
@@ -288,9 +264,8 @@ const DesignProcess: React.FC = () => {
             <div className="py-1">
               <p className="mt-5 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
                 Once the solution works, I make sure it is clean, easy to
-                maintain, and well-documented so any team can run it
-                smoothly and I share what I learn to help improve the main
-                product.
+                maintain, and well-documented so any team can run it smoothly
+                and I share what I learn to help improve the main product.
               </p>
             </div>
 
