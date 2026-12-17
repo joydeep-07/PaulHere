@@ -2,6 +2,48 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Check, Copy } from "lucide-react";
+
+function CodeBlockCard({ language, code }: { language: string; code: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div className="my-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-main)]">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3.5 py-1.5">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+          {language || "code"}
+        </span>
+        <button
+          type="button"
+          onClick={handleCopyCode}
+          aria-label="Copy code snippet"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+        >
+          {copied ? (
+            <>
+              <Check size={12} className="text-[var(--google-green)]" />
+              <span className="text-[var(--google-green)]">Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy size={12} />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
+      </div>
+      <pre className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
 
 function isSafeHref(rawHref: string): boolean {
   const href = rawHref.trim();
@@ -349,7 +391,7 @@ function renderInlineNodes(
         output.push(
           <code
             key={key}
-            className="rounded-md bg-black/[0.06] px-1.5 py-0.5 font-mono text-[12px] text-[var(--text-main)] dark:bg-white/[0.09]"
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-code)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--chat-accent)]"
           >
             {slice}
           </code>,
@@ -363,20 +405,20 @@ function renderInlineNodes(
 
     if (node.type === "bold") {
       output.push(
-        <strong key={key} className="font-semibold text-[var(--text-main)]">
+        <strong key={key} className="font-semibold text-[var(--text-primary)]">
           {childNodes}
         </strong>,
       );
     } else if (node.type === "italic") {
       output.push(
-        <em key={key} className="italic">
+        <em key={key} className="italic text-[var(--text-secondary)]">
           {childNodes}
         </em>,
       );
     } else if (node.type === "link") {
       const isInternal = node.href.startsWith("/");
       const linkClass =
-        "font-medium text-[var(--accent-primary)] underline decoration-[var(--accent-primary)]/40 underline-offset-2 transition-opacity hover:opacity-80";
+        "font-medium text-[var(--chat-accent)] underline decoration-[var(--chat-accent)]/40 underline-offset-2 transition-opacity hover:opacity-80";
       output.push(
         isInternal ? (
           <Link key={key} href={node.href} className={linkClass}>
@@ -425,7 +467,7 @@ function renderMarkdownBlocks(
         elements.push(
           <hr
             key={key}
-            className="my-3 border-t border-[var(--border-light)]/80"
+            className="my-3 border-t border-[var(--border-subtle)]"
           />,
         );
         break;
@@ -436,10 +478,10 @@ function renderMarkdownBlocks(
         if (children.length === 0) break;
         const levelClass =
           block.level === 1
-            ? "mt-4 mb-2 text-base font-semibold tracking-tight text-[var(--text-main)] first:mt-0"
+            ? "mt-4 mb-2 text-base font-semibold tracking-tight text-[var(--text-primary)] first:mt-0"
             : block.level === 2
-              ? "mt-3.5 mb-1.5 text-[15px] font-semibold text-[var(--text-main)] first:mt-0"
-              : "mt-3 mb-1 text-sm font-semibold text-[var(--text-main)] first:mt-0";
+              ? "mt-3.5 mb-1.5 text-[15px] font-semibold text-[var(--text-primary)] first:mt-0"
+              : "mt-3 mb-1 text-sm font-semibold text-[var(--text-primary)] first:mt-0";
         elements.push(
           <p key={key} className={levelClass}>
             {children}
@@ -462,19 +504,7 @@ function renderMarkdownBlocks(
         }
 
         elements.push(
-          <div
-            key={key}
-            className="my-2.5 overflow-hidden rounded-xl border border-[var(--border-light)] bg-[var(--bg-secondary)]"
-          >
-            {block.language && (
-              <div className="border-b border-[var(--border-light)]/70 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)] opacity-70">
-                {block.language}
-              </div>
-            )}
-            <pre className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-[var(--text-main)]">
-              <code>{codeSlice}</code>
-            </pre>
-          </div>,
+          <CodeBlockCard key={key} language={block.language} code={codeSlice} />,
         );
         break;
       }
@@ -501,7 +531,7 @@ function renderMarkdownBlocks(
           elements.push(
             <blockquote
               key={key}
-              className="my-2.5 border-l-2 border-[var(--accent-primary)]/50 pl-3.5 text-[var(--text-secondary)]"
+              className="my-2.5 border-l-2 border-[var(--chat-accent)]/50 pl-3.5 text-[var(--text-muted)]"
             >
               {renderedLines}
             </blockquote>,
@@ -524,7 +554,7 @@ function renderMarkdownBlocks(
           headerCells.push(
             <th
               key={hIdx}
-              className="px-3 py-2 font-semibold text-[var(--text-main)]"
+              className="px-3 py-2 font-semibold text-[var(--text-primary)]"
             >
               {cellNodes}
             </th>,
@@ -562,7 +592,7 @@ function renderMarkdownBlocks(
             bodyRows.push(
               <tr
                 key={rIdx}
-                className="border-b border-[var(--border-light)]/60 last:border-b-0"
+                className="border-b border-[var(--border-subtle)] last:border-b-0"
               >
                 {rowCells}
               </tr>,
@@ -573,11 +603,11 @@ function renderMarkdownBlocks(
         elements.push(
           <div
             key={key}
-            className="my-2.5 overflow-x-auto rounded-xl border border-[var(--border-light)] bg-[var(--bg-secondary)]/50"
+            className="my-2.5 overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-main)]"
           >
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border-light)] bg-[var(--bg-secondary)]">
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
                   {headerCells}
                 </tr>
               </thead>
@@ -609,7 +639,7 @@ function renderMarkdownBlocks(
           elements.push(
             <ul
               key={key}
-              className="my-2 list-disc space-y-1.5 pl-5 marker:text-[var(--text-secondary)]/60"
+              className="my-2 list-disc space-y-1.5 pl-5 marker:text-[var(--chat-accent)]/75"
             >
               {renderedItems}
             </ul>,
@@ -639,7 +669,7 @@ function renderMarkdownBlocks(
           elements.push(
             <ol
               key={key}
-              className="my-2 list-decimal space-y-1.5 pl-5 marker:font-medium marker:text-[var(--text-secondary)]/70"
+              className="my-2 list-decimal space-y-1.5 pl-5 marker:font-medium marker:text-[var(--chat-accent)]/80"
             >
               {renderedItems}
             </ol>,
@@ -790,7 +820,7 @@ export default function ChatMessageContent({
   );
 
   return (
-    <div className="break-words [overflow-wrap:anywhere] text-[14px] md:text-[14.5px] leading-[1.65] text-[var(--text-main)]">
+    <div className="break-words [overflow-wrap:anywhere] text-[14.5px] md:text-[15px] leading-[1.68] text-[var(--text-primary)]">
       {renderedElements}
     </div>
   );
