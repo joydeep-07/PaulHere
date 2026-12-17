@@ -1,19 +1,22 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { projects } from "@/data/projects";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import { AnimatePresence, motion } from "framer-motion";
+import { projects, type ProjectFilterOption } from "@/data/projects";
 
-gsap.registerPlugin(ScrollTrigger);
+export interface MyWorksProps {
+  selectedCategory?: ProjectFilterOption;
+  onResetFilter?: () => void;
+}
 
-const MyWorks: React.FC = () => {
+const MyWorks: React.FC<MyWorksProps> = ({
+  selectedCategory = "All Projects",
+  onResetFilter,
+}) => {
   const [loadedImages, setLoadedImages] = useState<Record<string, boolean>>({});
   const [showAll, setShowAll] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   const router = useRouter();
   const pathname = usePathname();
@@ -24,131 +27,105 @@ const MyWorks: React.FC = () => {
     setLoadedImages((prev) => ({ ...prev, [id]: true }));
   };
 
-  const visibleProjects = isHomePage
-    ? projects.slice(0, 4)
-    : showAll
-      ? projects
-      : projects.slice(0, 4);
+  const filteredProjects = useMemo(() => {
+    if (selectedCategory === "All Projects") return projects;
+    return projects.filter((project) =>
+      project.categories.includes(selectedCategory),
+    );
+  }, [selectedCategory]);
 
-  useGSAP(
-    () => {
-      gsap.config({ force3D: true });
-      if (!containerRef.current) return;
-
-      const cardPaths =
-        containerRef.current.querySelectorAll<SVGRectElement>(
-          ".card-border-path",
-        );
-
-      cardPaths.forEach((path, index) => {
-        const totalLength = path.getTotalLength ? path.getTotalLength() : 1000;
-
-        const segmentLength = totalLength * 0.45;
-        const gapLength = totalLength - segmentLength;
-
-        const offsetStartPositions = [
-          0,
-          totalLength * 0.25,
-          totalLength * 0.5,
-          totalLength * 0.75,
-        ];
-        const initialStart =
-          offsetStartPositions[index % offsetStartPositions.length];
-
-        gsap.set(path, {
-          strokeDasharray: `${segmentLength} ${gapLength}`,
-          strokeDashoffset: initialStart + segmentLength,
-        });
-
-        gsap.to(path, {
-          strokeDashoffset: initialStart,
-          duration: 1.4 + (index % 3) * 0.2,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: path.closest(".card-item"),
-            start: "top 88%",
-            toggleActions: "play none none reverse",
-          },
-        });
-      });
-    },
-    { scope: containerRef, dependencies: [visibleProjects] },
-  );
+  const visibleProjects = useMemo(() => {
+    if (isHomePage) {
+      return filteredProjects.slice(0, 4);
+    }
+    if (selectedCategory !== "All Projects") {
+      return filteredProjects;
+    }
+    return showAll ? filteredProjects : filteredProjects.slice(0, 4);
+  }, [isHomePage, selectedCategory, showAll, filteredProjects]);
 
   return (
-    <div
-      ref={containerRef}
-      className="transition-colors duration-300"
-    >
+    <div className="transition-colors duration-300">
       <div className="mx-auto px-4 sm:px-6 lg:px-8 py-0">
         {/* PROJECT GRID */}
-        <div className="grid gap-6 sm:gap-8 grid-cols-1 md:grid-cols-2">
-          {visibleProjects.map((project) => (
-            <div
-              key={project.id}
-              onClick={() => router.push(`/project/${project.id}`)}
-              className="
-                card-item group relative cursor-pointer
-                rounded-xl border border-[var(--border-light)]/50
-                bg-[var(--bg-secondary)]/80
-                transition-all duration-500
-                hover:bg-[var(--bg-secondary)]
-                overflow-hidden transform-gpu
-              "
-            >
-              {/* SVG 45% Accent Line Overlay */}
-              <svg
-                className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible"
-                fill="none"
-                preserveAspectRatio="none"
+        {visibleProjects.length === 0 ? (
+          <div className="rounded-xl border border-[var(--border-light)]/60 bg-[var(--bg-secondary)]/50 px-6 py-14 text-center">
+            <p className="font-instrument-serif text-2xl text-[var(--text-main)]">
+              No projects found
+            </p>
+            <p className="mt-2 text-xs sm:text-sm text-[var(--text-secondary)]">
+              There are currently no projects matching the &ldquo;{selectedCategory}&rdquo; category.
+            </p>
+            {onResetFilter && (
+              <button
+                type="button"
+                onClick={onResetFilter}
+                className="mt-5 inline-flex cursor-pointer items-center rounded-full border border-[var(--border-light)] px-5 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-main)] transition-colors hover:border-[var(--accent-primary)]/40 hover:text-[var(--accent-primary)]"
               >
-                <rect
-                  x="1.5"
-                  y="1.5"
-                  width="calc(100% - 3px)"
-                  height="calc(100% - 3px)"
-                  rx="12"
-                  ry="12"
-                  className="card-border-path stroke-[var(--accent-primary)]"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
+                All Projects
+              </button>
+            )}
+          </div>
+        ) : (
+          <motion.div
+            layout
+            className="grid gap-6 sm:gap-8 grid-cols-1 md:grid-cols-2"
+          >
+            <AnimatePresence mode="popLayout">
+              {visibleProjects.map((project) => (
+                <motion.div
+                  key={project.id}
+                  layout
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={() => router.push(`/project/${project.id}`)}
+                  className="
+                    card-item group relative cursor-pointer
+                    rounded-xl border border-[var(--border-light)]/50
+                    bg-[var(--bg-secondary)]/80
+                    transition-all duration-500
+                    hover:bg-[var(--bg-secondary)]
+                    overflow-hidden transform-gpu
+                  "
+                >
+                  {/* IMAGE */}
+                  <div
+                    className="relative overflow-hidden rounded-lg m-3 sm:m-4
+                    h-[220px] sm:h-[280px] md:h-[320px] lg:h-[380px]"
+                  >
+                    {!loadedImages[project.id] && (
+                      <div className="absolute inset-0 rounded-lg bg-[var(--border-light)] animate-pulse" />
+                    )}
 
-              {/* IMAGE */}
-              <div
-                className="relative overflow-hidden rounded-lg m-3 sm:m-4
-                h-[220px] sm:h-[280px] md:h-[320px] lg:h-[380px]"
-              >
-                {!loadedImages[project.id] && (
-                  <div className="absolute inset-0 rounded-lg bg-[var(--border-light)] animate-pulse" />
-                )}
+                    <img
+                      src={project.thumbnail}
+                      alt={project.title}
+                      onLoad={() => handleImageLoad(project.id)}
+                      className="relative z-10 w-full h-full object-contain rounded-lg transition-opacity duration-500"
+                    />
+                  </div>
 
-                <img
-                  src={project.thumbnail}
-                  alt={project.title}
-                  onLoad={() => handleImageLoad(project.id)}
-                  className="relative z-10 w-full h-full object-contain rounded-lg transition-opacity duration-500"
-                />
-              </div>
-
-              {/* CONTENT */}
-              <div className="px-4 pb-5">
-                <div className="flex items-center justify-between w-full">
-                  <h2 className="font-instrument-serif text-xl sm:text-2xl leading-tight tracking-[0.01em] text-[var(--text-main)]">
-                    {project.title}
-                  </h2>{" "}
-                  <span className="text-xs sm:text-sm opacity-60 whitespace-nowrap">
-                    {project.year}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs sm:text-sm line-clamp-2 text-justify text-[var(--text-secondary)]/80">
-                  {project.shortDescription}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+                  {/* CONTENT */}
+                  <div className="px-4 pb-5">
+                    <div className="flex items-center justify-between w-full">
+                      <h2 className="font-heading text-xl sm:text-2xl leading-tight tracking-[0.01em] text-[var(--text-main)]">
+                        {project.title}
+                      </h2>{" "}
+                      <span className="text-xs sm:text-sm opacity-60 whitespace-nowrap">
+                        {project.year}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs sm:text-sm line-clamp-2 text-justify text-[var(--text-secondary)]/80">
+                      {project.shortDescription}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        )}
 
         {/* HOME PAGE → WATCH MORE */}
         {isHomePage && (
@@ -176,7 +153,10 @@ const MyWorks: React.FC = () => {
         )}
 
         {/* PROJECTS PAGE → LOAD MORE */}
-        {!isHomePage && projects.length > 4 && !showAll && (
+        {!isHomePage &&
+          selectedCategory === "All Projects" &&
+          filteredProjects.length > 4 &&
+          !showAll && (
           <div className="flex justify-center mt-10 sm:mt-12">
             <button
               type="button"

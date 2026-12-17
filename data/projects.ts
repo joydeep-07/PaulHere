@@ -1,5 +1,15 @@
 export type ProjectBadgeVariant = "green" | "blue" | "yellow" | "red";
 
+export type ProjectCategory = "Full Stack" | "Frontend" | "RAG";
+export type ProjectFilterOption = "All Projects" | ProjectCategory;
+
+export const PROJECT_CATEGORIES: readonly ProjectFilterOption[] = [
+  "All Projects",
+  "Full Stack",
+  "Frontend",
+  "RAG",
+];
+
 export interface ProjectStrategy {
   title: string;
   description: string;
@@ -9,6 +19,7 @@ export interface ProjectItem {
   id: string;
   title: string;
   category: string;
+  categories: ProjectCategory[];
   year: number;
   thumbnail: string;
   liveLink: string;
@@ -26,6 +37,7 @@ export const projects: ProjectItem[] = [
     id: "lens-lm",
     title: "Lens LM",
     category: "AI Knowledge Engine & RAG Platform",
+    categories: ["RAG", "Full Stack"],
     year: 2026,
     thumbnail: "/thumbnails/lens.png",
     liveLink: "",
@@ -102,6 +114,7 @@ export const projects: ProjectItem[] = [
     id: "palette-x",
     title: "Palette X",
     category: "Web-Based Digital Painting Application",
+    categories: ["Frontend"],
     year: 2026,
     thumbnail: "/thumbnails/palettex.png",
     liveLink: "",
@@ -163,6 +176,7 @@ export const projects: ProjectItem[] = [
     id: "neurocare",
     title: "NeuroCare",
     category: "AI-Powered Healthcare Platform",
+    categories: ["Full Stack"],
     year: 2026,
     thumbnail: "/thumbnails/neurocare.png",
     liveLink: "",
@@ -228,6 +242,7 @@ export const projects: ProjectItem[] = [
     id: "bharat-vraman",
     title: "Bharat Vraman",
     category: "Frontend Web Application",
+    categories: ["Frontend"],
     year: 2026,
     thumbnail: "/thumbnails/bharat.png",
     liveLink: "",
@@ -254,6 +269,7 @@ export const projects: ProjectItem[] = [
     id: "whatsapp-clone",
     title: "WhatsApp Clone",
     category: "Full Stack Application",
+    categories: ["Full Stack"],
     year: 2026,
     thumbnail: "/thumbnails/wtsp.png",
     liveLink: "",
@@ -284,6 +300,7 @@ export const projects: ProjectItem[] = [
     id: "book-my-ticket",
     title: "Book My Ticket",
     category: "Frontend Application",
+    categories: ["Frontend"],
     year: 2025,
     thumbnail: "/thumbnails/movie.png",
     liveLink: "",
@@ -311,6 +328,7 @@ export const projects: ProjectItem[] = [
     id: "keep-notes",
     title: "Keep Notes",
     category: "Full Stack Application",
+    categories: ["Full Stack"],
     year: 2025,
     thumbnail: "/thumbnails/keepnotes.png",
     liveLink: "",
@@ -338,6 +356,7 @@ export const projects: ProjectItem[] = [
     id: "medcare",
     title: "MedCare",
     category: "MERN Web Application",
+    categories: ["Full Stack"],
     year: 2024,
     thumbnail: "/thumbnails/medcare.png",
     liveLink: "",
@@ -365,6 +384,7 @@ export const projects: ProjectItem[] = [
     id: "lightloom",
     title: "LightLoom",
     category: "WebGL Creative Experience",
+    categories: ["Frontend"],
     year: 2025,
     thumbnail: "/thumbnails/lightloom.png",
     liveLink: "",
@@ -392,6 +412,7 @@ export const projects: ProjectItem[] = [
     id: "school-website",
     title: "Modern School Website",
     category: "Frontend Application",
+    categories: ["Frontend"],
     year: 2026,
     thumbnail: "/thumbnails/school.png",
     liveLink: "https://davrnp.netlify.app/",
@@ -419,6 +440,7 @@ export const projects: ProjectItem[] = [
     id: "rentease",
     title: "RentEase",
     category: "Frontend Application",
+    categories: ["Frontend"],
     year: 2026,
     thumbnail: "/thumbnails/rentease.png",
     liveLink: "https://rease.netlify.app/",
