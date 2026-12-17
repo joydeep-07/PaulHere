@@ -27,7 +27,7 @@ const GradientTop: FC<GradientTopProps> = ({ className = "" }) => {
     <div
       aria-hidden="true"
       style={topLeftWallGlowStyle}
-      className={`fixed top-0 left-0 -z-10 w-screen md:w-[96vw] h-[70dvh] opacity-50 pointer-events-none select-none ${className}`}
+      className={`absolute top-0 left-0 -z-10 w-screen md:w-[96vw] h-[70dvh] opacity-50 pointer-events-none select-none ${className}`}
     />
   );
 };
