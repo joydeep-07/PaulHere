@@ -103,7 +103,10 @@ export function usePortfolioChat() {
         text,
       };
 
-      setMessages((prev) => [...prev, userMessage]);
+      setMessages((prev) => [
+        ...prev.map((m) => (m.isNew ? { ...m, isNew: false } : m)),
+        userMessage,
+      ]);
       if (!overrideText) {
         setMessage("");
       }

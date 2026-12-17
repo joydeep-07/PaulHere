@@ -5,14 +5,15 @@ import { createPortal } from "react-dom";
 import { Lottie } from "lottie-react";
 import gsap from "gsap";
 import {
+  ArrowDown,
   ArrowUp,
   Check,
   Circle,
   Copy,
+  MessageSquarePlus,
   Mic,
   MicOff,
   RotateCcw,
-  Trash2,
   Volume2,
   VolumeX,
   X,
@@ -49,6 +50,7 @@ interface SpeechRecognitionLike {
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
 const subscribeNoop = () => () => {};
+const BOTTOM_THRESHOLD_PX = 40;
 
 function cleanTextForSpeech(text: string): string {
   if (!text) return "";
@@ -85,47 +87,176 @@ export default function PortfolioChatbot() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
   const [mobilePanelStyle, setMobilePanelStyle] =
     useState<React.CSSProperties>({});
 
   const chatRef = useRef<HTMLDivElement>(null);
+  const messagesContentRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const triggerBtnRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const isVoiceSubmittedRef = useRef(false);
   const latestMessageRef = useRef("");
+
+  // Intelligent auto-scroll state
+  const shouldAutoScrollRef = useRef(true);
+  const scrollRafRef = useRef<number | null>(null);
+  const programmaticScrollRef = useRef(false);
+  const lastScrollTopRef = useRef(0);
+  const touchStartYRef = useRef<number | null>(null);
+
+  const isAnyMessageTyping = messages.some((m) => m.type === "ai" && m.isNew);
 
   useEffect(() => {
     latestMessageRef.current = message;
   }, [message]);
 
-  const scrollToBottom = useCallback(() => {
-    if (!chatRef.current) return;
-    chatRef.current.scrollTo({
-      top: chatRef.current.scrollHeight,
-      behavior: "smooth",
-    });
+  const stopAutoScrollAnimation = useCallback(() => {
+    if (scrollRafRef.current !== null) {
+      cancelAnimationFrame(scrollRafRef.current);
+      scrollRafRef.current = null;
+    }
   }, []);
 
-  // Auto scroll & GSAP entry for AI response
-  useEffect(() => {
-    if (messages.length > 0) {
-      scrollToBottom();
+  const isNearBottom = useCallback(() => {
+    const el = chatRef.current;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_THRESHOLD_PX;
+  }, []);
 
-      const lastMsg = messages[messages.length - 1];
-      if (lastMsg && lastMsg.type === "ai" && messageRefs.current[lastMsg.id]) {
-        gsap.fromTo(
-          messageRefs.current[lastMsg.id],
-          { opacity: 0, y: 15 },
-          { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" },
-        );
+  const scheduleSmoothBottomChase = useCallback(() => {
+    if (!shouldAutoScrollRef.current) return;
+    if (scrollRafRef.current !== null) return;
+
+    const step = () => {
+      const el = chatRef.current;
+      if (!el || !shouldAutoScrollRef.current) {
+        scrollRafRef.current = null;
+        return;
       }
+
+      const target = Math.max(0, el.scrollHeight - el.clientHeight);
+      const diff = target - el.scrollTop;
+
+      if (diff <= 1) {
+        programmaticScrollRef.current = true;
+        el.scrollTop = target;
+        lastScrollTopRef.current = el.scrollTop;
+        scrollRafRef.current = null;
+        return;
+      }
+
+      programmaticScrollRef.current = true;
+      el.scrollTop += Math.max(1, diff * 0.28);
+      lastScrollTopRef.current = el.scrollTop;
+      scrollRafRef.current = requestAnimationFrame(step);
+    };
+
+    scrollRafRef.current = requestAnimationFrame(step);
+  }, []);
+
+  const scrollToBottomSmooth = useCallback(() => {
+    const el = chatRef.current;
+    if (!el) return;
+    shouldAutoScrollRef.current = true;
+    setShowScrollDown(false);
+    stopAutoScrollAnimation();
+    programmaticScrollRef.current = true;
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: "smooth",
+    });
+  }, [stopAutoScrollAnimation]);
+
+  const handleChatScroll = useCallback(() => {
+    const el = chatRef.current;
+    if (!el) return;
+
+    const currentTop = el.scrollTop;
+    const nearBottom = isNearBottom();
+
+    if (nearBottom) {
+      shouldAutoScrollRef.current = true;
+      setShowScrollDown(false);
+    } else {
+      if (!programmaticScrollRef.current && currentTop < lastScrollTopRef.current - 2) {
+        shouldAutoScrollRef.current = false;
+        stopAutoScrollAnimation();
+      }
+      setShowScrollDown(!shouldAutoScrollRef.current && messages.length > 0);
     }
-  }, [messages, loading, scrollToBottom]);
+
+    programmaticScrollRef.current = false;
+    lastScrollTopRef.current = currentTop;
+  }, [isNearBottom, messages.length, stopAutoScrollAnimation]);
+
+  const handleChatWheel = useCallback(
+    (e: React.WheelEvent<HTMLDivElement>) => {
+      if (e.deltaY < 0) {
+        const el = chatRef.current;
+        if (el && el.scrollHeight > el.clientHeight) {
+          shouldAutoScrollRef.current = false;
+          stopAutoScrollAnimation();
+        }
+      }
+    },
+    [stopAutoScrollAnimation],
+  );
+
+  const handleChatTouchStart = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      touchStartYRef.current = e.touches[0]?.clientY ?? null;
+    },
+    [],
+  );
+
+  const handleChatTouchMove = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      if (touchStartYRef.current === null) return;
+      const currentY = e.touches[0]?.clientY;
+      if (typeof currentY !== "number") return;
+
+      // Finger moving down means user is scrolling upward through older messages
+      if (currentY - touchStartYRef.current > 6) {
+        const el = chatRef.current;
+        if (el && el.scrollHeight > el.clientHeight) {
+          shouldAutoScrollRef.current = false;
+          stopAutoScrollAnimation();
+        }
+      }
+    },
+    [stopAutoScrollAnimation],
+  );
+
+  // Observe message list growth (progressive typing, Markdown blocks, follow-ups)
+  useEffect(() => {
+    const contentEl = messagesContentRef.current;
+    if (!contentEl || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(() => {
+      if (shouldAutoScrollRef.current) {
+        scheduleSmoothBottomChase();
+      }
+    });
+
+    observer.observe(contentEl);
+    return () => observer.disconnect();
+  }, [messages.length, scheduleSmoothBottomChase]);
+
+  // Keep bottom-aligned when user sends a new message or loading indicator appears
+  useEffect(() => {
+    if (messages.length > 0 && shouldAutoScrollRef.current) {
+      scheduleSmoothBottomChase();
+    }
+  }, [messages.length, loading, scheduleSmoothBottomChase]);
+
+  useEffect(() => {
+    return () => stopAutoScrollAnimation();
+  }, [stopAutoScrollAnimation]);
 
   // Body scroll lock when open
   useEffect(() => {
@@ -170,7 +301,7 @@ export default function PortfolioChatbot() {
     };
   }, [isOpen]);
 
-  // GSAP Open Animation (matches reference ChatAssistant.jsx)
+  // GSAP Open Animation
   useEffect(() => {
     if (!mounted || !isOpen) return;
 
@@ -194,16 +325,16 @@ export default function PortfolioChatbot() {
         panelRef.current,
         {
           opacity: 0,
-          scale: 0.95,
-          y: 30,
+          scale: 0.96,
+          y: 24,
           transformOrigin: "bottom right",
         },
         {
           opacity: 1,
           scale: 1,
           y: 0,
-          duration: 0.4,
-          ease: "back.out(1.2)",
+          duration: 0.36,
+          ease: "power3.out",
           pointerEvents: "auto",
         },
       );
@@ -253,7 +384,7 @@ export default function PortfolioChatbot() {
     [speakingId],
   );
 
-  // GSAP Close Animation (matches reference ChatAssistant.jsx)
+  // GSAP Close Animation
   const handleClose = useCallback(() => {
     if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     if (typeof window !== "undefined") {
@@ -281,9 +412,9 @@ export default function PortfolioChatbot() {
 
     gsap.to(panelRef.current, {
       opacity: 0,
-      scale: 0.95,
-      y: 20,
-      duration: 0.25,
+      scale: 0.96,
+      y: 16,
+      duration: 0.22,
       ease: "power2.in",
       pointerEvents: "none",
       onComplete: () => {
@@ -323,6 +454,8 @@ export default function PortfolioChatbot() {
 
   const triggerSend = useCallback(
     (overrideText?: string) => {
+      shouldAutoScrollRef.current = true;
+      setShowScrollDown(false);
       void sendMessage(overrideText, {
         onSuccess: (aiMsgId, aiText) => {
           if (isVoiceSubmittedRef.current) {
@@ -401,6 +534,8 @@ export default function PortfolioChatbot() {
   };
 
   const handleRegenerate = () => {
+    shouldAutoScrollRef.current = true;
+    setShowScrollDown(false);
     regenerateLast((aiMsgId, aiText) => {
       if (isVoiceSubmittedRef.current) {
         handleReadAloud(aiMsgId, aiText);
@@ -427,6 +562,9 @@ export default function PortfolioChatbot() {
     if (typeof window !== "undefined") {
       window.speechSynthesis?.cancel();
     }
+    stopAutoScrollAnimation();
+    shouldAutoScrollRef.current = true;
+    setShowScrollDown(false);
     setSpeakingId(null);
     clearChat();
   };
@@ -441,7 +579,7 @@ export default function PortfolioChatbot() {
         onClick={() => setIsOpen(true)}
         type="button"
         aria-label="Open Chat"
-        className="group fixed bottom-20 right-5 z-[9997] flex h-14 w-14 items-center justify-center rounded-full shadow-[var(--accent-primary)]/30 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-[var(--accent-primary)]/40 active:scale-95 md:bottom-8 md:right-8 cursor-pointer"
+        className="group fixed bottom-20 right-5 z-[9997] flex h-14 w-14 cursor-pointer items-center justify-center rounded-full shadow-[var(--accent-primary)]/30 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-[var(--accent-primary)]/40 active:scale-95 md:bottom-8 md:right-8"
       >
         <Lottie
           src={meta}
@@ -454,7 +592,7 @@ export default function PortfolioChatbot() {
       {/* BACKDROP */}
       <div
         ref={backdropRef}
-        className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm opacity-0 pointer-events-none md:bg-transparent md:backdrop-blur-none"
+        className="pointer-events-none fixed inset-0 z-[9998] bg-black/40 opacity-0 backdrop-blur-sm md:bg-transparent md:backdrop-blur-none"
         onClick={handleClose}
         aria-hidden="true"
       />
@@ -474,7 +612,6 @@ export default function PortfolioChatbot() {
           opacity-0 pointer-events-none
           bg-[var(--bg-main)]
           text-[var(--text-main)]
-          shadow-2xl
           rounded-none
           md:top-auto
           md:left-auto
@@ -485,228 +622,270 @@ export default function PortfolioChatbot() {
           md:rounded-2xl
           md:border
           md:border-[var(--border-light)]
+          md:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.18)]
+          dark:md:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.55)]
         "
       >
         {/* HEADER */}
-        <header className="flex shrink-0 items-center justify-between border-b border-[var(--border-light)] px-5 py-3.5 bg-[var(--bg-secondary)]">
-          <div className="flex items-center">
-            <div>
-              <h2 className="text-xl heading-font tracking-wide">
-                <span className="text-[var(--accent-primary)]">Paul&apos;s</span>{" "}
-                Assistant
-              </h2>
-
-              <div className="flex items-center gap-2">
-                <span className="text-[3vw] md:text-sm heading-font font-medium opacity-60">
-                  Created by Paul
-                </span>
-              </div>
-            </div>
+        <header className="relative z-10 flex shrink-0 items-center justify-between border-b border-[var(--border-light)]/80 bg-[var(--bg-main)]/95 px-5 py-3.5 backdrop-blur-md">
+          <div className="flex flex-col">
+            <h2 className="heading-font text-xl leading-tight tracking-wide">
+              <span className="text-[var(--accent-primary)]">Paul&apos;s</span>{" "}
+              Assistant
+            </h2>
+            <span className="heading-font text-xs font-medium text-[var(--text-secondary)] opacity-65">
+              Created by Paul
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {messages.length > 0 && (
-              <button
-                onClick={handleClearChat}
-                type="button"
-                aria-label="Clear chat"
-                title="Clear conversation"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-light)] bg-black/5 text-opacity-60 transition-colors hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10"
-              >
-                <Trash2 size={14} />
-              </button>
+              <div className="group/newchat relative">
+                <button
+                  onClick={handleClearChat}
+                  type="button"
+                  aria-label="New Chat"
+                  title="New Chat"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--text-main)]/70 transition-colors duration-200 hover:bg-black/[0.06] hover:text-[var(--text-main)] active:scale-95 dark:hover:bg-white/[0.08]"
+                >
+                  <MessageSquarePlus size={16} strokeWidth={1.85} />
+                </button>
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute top-full right-0 mt-1.5 whitespace-nowrap rounded-lg border border-[var(--border-light)] bg-[var(--bg-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--text-main)] opacity-0 shadow-sm transition-opacity duration-150 group-hover/newchat:opacity-100"
+                >
+                  New Chat
+                </span>
+              </div>
             )}
 
             <button
               onClick={handleClose}
               type="button"
               aria-label="Close chat"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-light)] bg-black/5 text-opacity-60 transition-colors hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10"
+              title="Close"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--text-main)]/70 transition-colors duration-200 hover:bg-black/[0.06] hover:text-[var(--text-main)] active:scale-95 dark:hover:bg-white/[0.08]"
             >
-              <X size={16} />
+              <X size={16} strokeWidth={1.85} />
             </button>
           </div>
         </header>
 
         {/* SCROLLABLE CHAT AREA */}
-        <div
-          ref={chatRef}
-          data-lenis-prevent
-          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y px-4 py-4 md:px-6 md:py-6"
-        >
-          {messages.length === 0 ? (
-            <div className="flex min-h-full flex-col justify-between gap-6">
-              {/* Greeting - Top */}
-              <div className="space-y-1 pt-10 md:pt-0">
-                <h1 className="flex items-center gap-2 text-[8vw] md:text-4xl font-light text-[var(--text-main)] heading-font">
-                  Hi there!
-                </h1>
+        <div className="relative min-h-0 flex-1">
+          <div
+            ref={chatRef}
+            data-lenis-prevent
+            onScroll={handleChatScroll}
+            onWheel={handleChatWheel}
+            onTouchStart={handleChatTouchStart}
+            onTouchMove={handleChatTouchMove}
+            className="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y px-4 py-5 md:px-6 md:py-6"
+          >
+            {messages.length === 0 ? (
+              <div className="flex min-h-full flex-col justify-between gap-8">
+                {/* Greeting - Top */}
+                <div className="space-y-1.5 pt-8 md:pt-2">
+                  <h1 className="heading-font text-3xl font-light tracking-tight text-[var(--text-main)] md:text-4xl">
+                    Hi there!
+                  </h1>
+                  <p className="text-base font-light text-[var(--text-secondary)] opacity-70 md:text-lg">
+                    How can I help you today?
+                  </p>
+                </div>
 
-                <p className="text-lg md:text-xl font-light text-[var(--text-main)] opacity-60">
-                  How can I help you today?
-                </p>
+                {/* Suggested Prompts - Bottom */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {INITIAL_PROMPTS.map((item, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        isVoiceSubmittedRef.current = false;
+                        triggerSend(item.prompt);
+                      }}
+                      className="flex w-fit max-w-full shrink-0 cursor-pointer items-center gap-2 rounded-full border border-[var(--border-light)] bg-[var(--bg-secondary)]/85 px-4 py-2.5 text-left transition-all duration-200 hover:border-[var(--accent-primary)]/40 hover:bg-[var(--bg-secondary)] active:scale-[0.99]"
+                    >
+                      <span className="text-xs font-semibold text-[var(--text-main)]">
+                        {item.title}
+                      </span>
+                      <span className="text-xs font-normal text-[var(--text-secondary)] opacity-60">
+                        {item.subtitle}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
+            ) : (
+              <div ref={messagesContentRef} className="space-y-5 pb-3">
+                {messages.map((item) => {
+                  const isUser = item.type === "user";
+                  const isTyping = !isUser && Boolean(item.isNew);
 
-              {/* Questions - Bottom */}
-              <div className="flex flex-wrap items-center gap-2">
-                {INITIAL_PROMPTS.map((item, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      isVoiceSubmittedRef.current = false;
-                      triggerSend(item.prompt);
-                    }}
-                    className="flex w-fit max-w-full shrink-0 items-center rounded-full border border-[var(--border-light)] bg-[var(--bg-secondary)] px-4 py-3 text-left transition-all duration-200 hover:bg-black/5 active:scale-[0.99] dark:hover:bg-white/5"
-                  >
-                    <span className="mr-2 text-xs font-semibold text-[var(--text-main)]">
-                      {item.title}
-                    </span>
-
-                    <span className="text-xs font-normal text-[var(--text-main)] opacity-50">
-                      {item.subtitle}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-6 pb-4">
-              {messages.map((item) => {
-                const isUser = item.type === "user";
-
-                return (
-                  <div
-                    key={item.id}
-                    ref={(el) => {
-                      messageRefs.current[item.id] = el;
-                    }}
-                    className="group relative flex flex-col gap-2"
-                  >
+                  return (
                     <div
-                      className={`flex gap-3 ${
-                        isUser ? "justify-end" : "justify-start"
-                      }`}
+                      key={item.id}
+                      className="flex flex-col"
                     >
                       <div
-                        className={`text-sm leading-relaxed ${
-                          isUser
-                            ? "max-w-[85%] md:max-w-[80%] rounded-2xl rounded-tr-xs border border-[var(--border-light)] bg-[var(--bg-secondary)] px-4 py-3 text-[var(--text-main)] shadow-sm"
-                            : `max-w-[90%] py-1 ${
-                                item.isError
-                                  ? "text-[var(--google-red)]"
-                                  : "text-[var(--text-main)]"
-                              }`
+                        className={`flex ${
+                          isUser ? "justify-end" : "justify-start"
                         }`}
                       >
-                        {isUser ? (
-                          <p className="whitespace-pre-wrap break-words">
-                            {item.text}
-                          </p>
-                        ) : (
-                          <ChatMessageContent
-                            content={item.text}
-                            animateTypewriter={Boolean(item.isNew)}
-                            onTypewriterComplete={() => markMessageTyped(item.id)}
-                          />
-                        )}
-                      </div>
-                    </div>
-
-                    {!isUser && (
-                      <div className="ml-0 flex items-center gap-3 pt-1 text-xs text-[var(--text-main)] opacity-60">
-                        <button
-                          onClick={() => handleCopy(item.id, item.text)}
-                          type="button"
-                          aria-label="Copy response"
-                          className="flex items-center gap-1 transition-colors hover:opacity-100"
-                        >
-                          {copiedId === item.id ? (
-                            <Check size={14} className="text-emerald-500" />
-                          ) : (
-                            <Copy size={14} />
-                          )}
-                        </button>
-
-                        <button
-                          onClick={handleRegenerate}
-                          type="button"
-                          aria-label="Regenerate response"
-                          className="transition-colors hover:opacity-100"
-                        >
-                          <RotateCcw size={14} />
-                        </button>
-
-                        <button
-                          onClick={() => handleReadAloud(item.id, item.text)}
-                          type="button"
-                          aria-label={
-                            speakingId === item.id ? "Stop reading" : "Read aloud"
+                        <div
+                          className={
+                            isUser
+                              ? "max-w-[85%] rounded-2xl rounded-tr-sm border border-[var(--border-light)]/80 bg-[var(--bg-secondary)] px-4 py-2.5 text-[14px] leading-relaxed text-[var(--text-main)] md:max-w-[78%]"
+                              : `w-full py-0.5 md:max-w-[94%] ${
+                                  item.isError
+                                    ? "text-[var(--google-red)]"
+                                    : "text-[var(--text-main)]"
+                                }`
                           }
-                          className={`transition-colors ${
-                            speakingId === item.id
-                              ? "text-[var(--accent-primary)] opacity-100"
-                              : "hover:opacity-100"
+                        >
+                          {isUser ? (
+                            <p className="whitespace-pre-wrap break-words">
+                              {item.text}
+                            </p>
+                          ) : (
+                            <ChatMessageContent
+                              content={item.text}
+                              animateTypewriter={Boolean(item.isNew)}
+                              onTypewriterProgress={scheduleSmoothBottomChase}
+                              onTypewriterComplete={() =>
+                                markMessageTyped(item.id)
+                              }
+                            />
+                          )}
+                        </div>
+                      </div>
+
+                      {!isUser && (
+                        <div
+                          aria-hidden={isTyping}
+                          className={`-ml-1.5 mt-1.5 flex h-7 items-center gap-1 transition-all duration-300 ease-out ${
+                            isTyping
+                              ? "pointer-events-none translate-y-1 opacity-0 select-none"
+                              : "pointer-events-auto translate-y-0 opacity-100"
                           }`}
                         >
-                          {speakingId === item.id ? (
-                            <VolumeX size={14} />
-                          ) : (
-                            <Volume2 size={14} />
-                          )}
+                          <button
+                            onClick={() => handleCopy(item.id, item.text)}
+                            type="button"
+                            tabIndex={isTyping ? -1 : 0}
+                            aria-label="Copy response"
+                            title={copiedId === item.id ? "Copied" : "Copy"}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[var(--text-main)]/55 transition-colors duration-200 hover:bg-black/[0.06] hover:text-[var(--text-main)] dark:hover:bg-white/[0.08]"
+                          >
+                            {copiedId === item.id ? (
+                              <Check size={14} className="text-emerald-500" />
+                            ) : (
+                              <Copy size={14} />
+                            )}
+                          </button>
+
+                          <button
+                            onClick={handleRegenerate}
+                            type="button"
+                            tabIndex={isTyping ? -1 : 0}
+                            aria-label="Regenerate response"
+                            title="Regenerate"
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[var(--text-main)]/55 transition-colors duration-200 hover:bg-black/[0.06] hover:text-[var(--text-main)] dark:hover:bg-white/[0.08]"
+                          >
+                            <RotateCcw size={14} />
+                          </button>
+
+                          <button
+                            onClick={() => handleReadAloud(item.id, item.text)}
+                            type="button"
+                            tabIndex={isTyping ? -1 : 0}
+                            aria-label={
+                              speakingId === item.id
+                                ? "Stop reading"
+                                : "Read aloud"
+                            }
+                            title={
+                              speakingId === item.id
+                                ? "Stop reading"
+                                : "Read aloud"
+                            }
+                            className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors duration-200 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] ${
+                              speakingId === item.id
+                                ? "text-[var(--accent-primary)] opacity-100"
+                                : "text-[var(--text-main)]/55 hover:text-[var(--text-main)]"
+                            }`}
+                          >
+                            {speakingId === item.id ? (
+                              <VolumeX size={14} />
+                            ) : (
+                              <Volume2 size={14} />
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {!loading && !isAnyMessageTyping && followUps.length > 0 && (
+                  <div className="pt-1 transition-opacity duration-300 ease-out">
+                    <div className="flex flex-wrap gap-2">
+                      {followUps.map((question, index) => (
+                        <button
+                          key={`${index}-${question}`}
+                          type="button"
+                          onClick={() => {
+                            isVoiceSubmittedRef.current = false;
+                            triggerSend(question);
+                          }}
+                          className="cursor-pointer rounded-full border border-[var(--border-light)] bg-[var(--bg-secondary)]/85 px-3.5 py-1.5 text-xs font-medium text-[var(--text-main)] transition-all duration-200 hover:border-[var(--accent-primary)]/40 hover:bg-[var(--bg-secondary)] active:scale-[0.98]"
+                        >
+                          {question}
                         </button>
-                      </div>
-                    )}
+                      ))}
+                    </div>
                   </div>
-                );
-              })}
+                )}
 
-              {!loading && followUps.length > 0 && (
-                <div className="space-y-2 pt-2">
-                  <div className="flex flex-wrap gap-2">
-                    {followUps.map((question, index) => (
-                      <button
-                        key={`${index}-${question}`}
-                        type="button"
-                        onClick={() => {
-                          isVoiceSubmittedRef.current = false;
-                          triggerSend(question);
-                        }}
-                        className="rounded-full border border-[var(--border-light)] bg-[var(--bg-secondary)] px-4 py-2 text-xs font-medium text-[var(--text-main)] transition-all hover:bg-black/5 active:scale-95 dark:hover:bg-white/5"
-                      >
-                        {question}
-                      </button>
-                    ))}
+                {loading && (
+                  <div className="flex items-center gap-2 py-1 text-xs text-[var(--text-secondary)] opacity-70">
+                    <span>Thinking</span>
+                    <div className="flex items-center gap-1">
+                      <span className="h-1 w-1 animate-bounce rounded-full bg-current" />
+                      <span
+                        className="h-1 w-1 animate-bounce rounded-full bg-current"
+                        style={{ animationDelay: "150ms" }}
+                      />
+                      <span
+                        className="h-1 w-1 animate-bounce rounded-full bg-current"
+                        style={{ animationDelay: "300ms" }}
+                      />
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            )}
+          </div>
 
-              {loading && (
-                <div className="flex items-center gap-2 text-xs text-[var(--text-main)] opacity-50">
-                  <span>Thinking</span>
-
-                  <div className="flex items-center gap-1">
-                    <span className="h-1 w-1 animate-bounce rounded-full bg-current" />
-                    <span
-                      className="h-1 w-1 animate-bounce rounded-full bg-current"
-                      style={{ animationDelay: "150ms" }}
-                    />
-                    <span
-                      className="h-1 w-1 animate-bounce rounded-full bg-current"
-                      style={{ animationDelay: "300ms" }}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
+          {/* SUBTLE SCROLL-TO-BOTTOM PILL WHEN USER SCROLLS UP */}
+          {showScrollDown && (
+            <button
+              type="button"
+              onClick={scrollToBottomSmooth}
+              aria-label="Scroll to bottom"
+              title="Scroll to bottom"
+              className="absolute bottom-3 left-1/2 z-10 flex h-8 w-8 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--border-light)] bg-[var(--bg-main)]/95 text-[var(--text-main)]/80 shadow-sm backdrop-blur-sm transition-all duration-200 hover:bg-[var(--bg-secondary)] hover:text-[var(--text-main)] active:scale-95"
+            >
+              <ArrowDown size={15} />
+            </button>
           )}
         </div>
 
         {/* INPUT AREA */}
-        <div className="shrink-0 bg-[var(--bg-main)] p-3 md:p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="shrink-0 bg-[var(--bg-main)] px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-4 md:pb-4">
           <form
             onSubmit={handleSubmit}
-            className="relative flex min-h-[100px] md:min-h-[110px] flex-col justify-between rounded-2xl border border-[var(--border-light)] bg-[var(--bg-secondary)] p-3 md:p-4 transition-all duration-200 focus-within:border-[var(--accent-primary)]/50"
+            className="relative flex min-h-[96px] flex-col justify-between rounded-2xl border border-[var(--border-light)] bg-[var(--bg-secondary)]/85 px-3.5 pt-3 pb-2.5 transition-colors duration-200 focus-within:border-[var(--accent-primary)]/50 focus-within:bg-[var(--bg-secondary)] md:min-h-[104px] md:px-4 md:pt-3.5 md:pb-3"
           >
             <textarea
               ref={textareaRef}
@@ -718,32 +897,37 @@ export default function PortfolioChatbot() {
               }}
               onKeyDown={handleKeyDown}
               disabled={loading}
-              placeholder={loading ? "AI is processing..." : "Ask me anything ..."}
+              placeholder={
+                loading ? "AI is processing..." : "Ask me anything..."
+              }
               aria-label="Ask Paul's Assistant"
-              className="w-full resize-none bg-transparent text-base md:text-sm text-[var(--text-main)] outline-none placeholder:text-[var(--text-main)] placeholder:opacity-40 disabled:opacity-50"
+              className="w-full resize-none bg-transparent text-base leading-relaxed text-[var(--text-main)] outline-none placeholder:text-[var(--text-secondary)] placeholder:opacity-45 disabled:opacity-50 md:text-sm"
             />
 
             <div className="flex items-center justify-between pt-2">
-              <div className="flex items-center gap-3 text-[var(--text-main)] opacity-50">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={toggleVoiceInput}
-                  className={`transition-opacity hover:opacity-100 ${
-                    isListening ? "text-red-500 opacity-100 animate-pulse" : ""
+                  title={isListening ? "Stop voice input" : "Voice input"}
+                  className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] ${
+                    isListening
+                      ? "animate-pulse text-red-500"
+                      : "text-[var(--text-main)]/55 hover:text-[var(--text-main)]"
                   }`}
                   aria-label="Voice Input"
                 >
-                  {isListening ? <MicOff size={18} /> : <Mic size={18} />}
+                  {isListening ? <MicOff size={17} /> : <Mic size={17} />}
                 </button>
 
                 <button
                   type="button"
                   onClick={handleClearChat}
-                  className="transition-opacity hover:opacity-100"
-                  aria-label="Clear conversation"
-                  title="Clear conversation"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--text-main)]/55 transition-colors duration-200 hover:bg-black/[0.06] hover:text-[var(--text-main)] dark:hover:bg-white/[0.08]"
+                  aria-label="New Chat"
+                  title="New Chat"
                 >
-                  <Circle size={18} />
+                  <Circle size={17} />
                 </button>
               </div>
 
@@ -751,9 +935,9 @@ export default function PortfolioChatbot() {
                 type="submit"
                 disabled={loading || !message.trim()}
                 aria-label="Send message"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black shadow-md transition-all duration-200 hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:scale-100 dark:bg-white dark:text-black"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[var(--text-main)] text-[var(--bg-main)] transition-all duration-200 hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-25 disabled:active:scale-100"
               >
-                <ArrowUp size={16} strokeWidth={2.5} />
+                <ArrowUp size={16} strokeWidth={2.4} />
               </button>
             </div>
           </form>
