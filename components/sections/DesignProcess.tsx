@@ -133,7 +133,7 @@ const DesignProcess: React.FC = () => {
   return (
     <section
       ref={containerRef}
-      className="w-full overflow-hidden bg-[var(--bg-main)] py-12 transition-colors duration-300 sm:py-16 md:py-20"
+      className="w-full overflow-hidden py-12 transition-colors duration-300 sm:py-16 md:py-20"
     >
       <div className="max-w-8xl mx-auto px-4 md:px-12">
         {/* MAIN HEADING */}

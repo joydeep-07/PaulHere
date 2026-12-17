@@ -177,7 +177,11 @@ export default function Hero() {
   );
 
   return (
-    <section ref={containerRef} id="home" className="relative w-full overflow-hidden">
+    <section
+      ref={containerRef}
+      id="home"
+      className="relative w-full overflow-hidden"
+    >
       <DottedGlowBackground
         className="pointer-events-none mask-radial-to-65% mask-radial-at-center"
         opacity={0.3}
@@ -192,9 +196,9 @@ export default function Hero() {
         speedMax={1.6}
         speedScale={1}
       />
-      <div className="relative z-10 mx-auto md:px-12 px-5">
+      <div className="relative z-10 ">
         {/* HERO CONTENT */}
-        <div className="pt-0 sm:pt-5 md:pt-5">
+        <div className="pt-0 sm:pt-5 mx-auto md:px-12 px-5 md:pt-5">
           {/* Availability */}
           <div className="hero-availability flex items-center gap-3 mb-8 sm:mb-10 md:mb-12 transform-gpu will-change-[transform,opacity]">
             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
@@ -287,10 +291,10 @@ export default function Hero() {
         </div>
 
         {/* Tech Stack Marquee */}
-        <div className="hero-marquee bg-[var(--bg-main)] mt-12 sm:mt-16 md:mt-20 py-6 border-t border-b border-[var(--border-light)]/50">
+        <div className="hero-marquee bg-[var(--bg-main)] w-screen mt-12 sm:mt-16 md:mt-20 py-6 border-t border-b border-[var(--border-light)]/50">
           <Slide items={techItems} speed={30} />
         </div>
-        <Me/>
+        <Me />
       </div>
     </section>
   );

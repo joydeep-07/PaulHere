@@ -82,7 +82,7 @@ const Projects: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className="w-full bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-300 overflow-hidden"
+      className="w-full text-[var(--text-main)] transition-colors duration-300 overflow-hidden"
     >
       {/* HEADER */}
       <section className="mx-auto max-w-8xl px-4 pt-24 sm:px-6 sm:pt-28 md:px-12 lg:pt-32">

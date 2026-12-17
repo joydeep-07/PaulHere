@@ -92,7 +92,7 @@ const ContactFaq: React.FC = () => {
   return (
     <section
       ref={containerRef}
-      className="w-full bg-[var(--bg-main)] py-12 transition-colors duration-300 sm:py-16 md:py-20 overflow-hidden"
+      className="w-full py-12 transition-colors duration-300 sm:py-16 md:py-20 overflow-hidden"
     >
       <div className="mx-auto max-w-8xl px-4 md:px-12">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">

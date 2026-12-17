@@ -11,7 +11,7 @@ const TechExperience: React.FC = () => {
   const visibleLibraries = showAll ? libraries : libraries.slice(0, 6);
 
   return (
-    <section className="w-full bg-[var(--bg-main)] py-12 transition-colors duration-300 sm:py-16 md:py-20">
+    <section className="w-full py-12 transition-colors duration-300 sm:py-16 md:py-20">
       <div className="max-w-8xl mx-auto px-4 md:px-12">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16 items-start">
           {/* Left Column: sticky only when expanded */}

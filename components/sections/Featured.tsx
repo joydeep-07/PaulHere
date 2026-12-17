@@ -220,7 +220,6 @@ const Featured: React.FC = () => {
     <section
       ref={sectionRef}
       className="relative w-full overflow-hidden px-4 md:px-12"
-      style={{ backgroundColor: "var(--bg-main)" }}
     >
       <div className="mx-auto">
         {/* Header */}

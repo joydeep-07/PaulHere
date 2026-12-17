@@ -40,7 +40,7 @@ const Footer = () => {
   return (
     <footer
       id="footer"
-      className="w-full overflow-hidden bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-300"
+      className="w-full overflow-hidden text-[var(--text-main)] transition-colors duration-300"
     >
       <div className="mx-auto max-w-8xl px-4 py-6 pb-22 md:px-12 md:pb-6">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14">

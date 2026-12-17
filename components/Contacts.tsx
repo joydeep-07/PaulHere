@@ -354,7 +354,7 @@ export default function Contacts() {
     <>
       <section
         ref={containerRef}
-        className="w-full bg-[var(--bg-main)] pt-25 text-[var(--text-main)] transition-colors duration-300 overflow-hidden"
+        className="w-full pt-25 text-[var(--text-main)] transition-colors duration-300 overflow-hidden"
       >
         <div className="mx-auto max-w-8xl px-4 pb-12 sm:px-6 sm:pb-16 md:px-12 md:pb-20">
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">

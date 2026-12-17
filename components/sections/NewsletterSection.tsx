@@ -53,7 +53,7 @@ const NewsletterSection: React.FC = () => {
   };
 
   return (
-    <section className="w-full bg-[var(--bg-main)] py-12 transition-colors duration-300 sm:py-16 md:py-20">
+    <section className="w-full py-12 transition-colors duration-300 sm:py-16 md:py-20">
       <div className="max-w-8xl mx-auto px-4 md:px-12">
         <Card className="p-6 sm:p-10">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12 items-center">

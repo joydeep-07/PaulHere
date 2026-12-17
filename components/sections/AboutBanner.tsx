@@ -679,7 +679,7 @@ const AboutBanner: React.FC = () => {
   return (
     <section
       ref={sectionRef}
-      className="w-full py-10 sm:py-12 px-4 sm:px-8 md:px-12 bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-300"
+      className="w-full py-10 sm:py-12 px-4 sm:px-8 md:px-12 text-[var(--text-main)] transition-colors duration-300"
     >
       <div className="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 items-start lg:items-stretch">
         {/* Box 1: Editorial Intro Column (Unchanged on lg; heading first on mobile) */}

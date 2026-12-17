@@ -240,7 +240,7 @@ const Reviews: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className="py-8 md:py-12 lg:py-16 bg-[var(--bg-main)] flex justify-center px-2 sm:px-6 lg:px-8 overflow-hidden"
+      className="py-8 md:py-12 lg:py-16 flex justify-center px-2 sm:px-6 lg:px-8 overflow-hidden"
     >
       <div className="w-full flex flex-col lg:flex-row gap-8 lg:gap-12">
         {/* LEFT */}

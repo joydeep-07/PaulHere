@@ -28,7 +28,7 @@ const Slide: React.FC<SlideProps> = ({
 
   return (
     <div
-      className={`relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] ${className}`.trim()}
+      className={`relative w-screen ${className}`.trim()}
     >
       <motion.div
         className="flex w-max will-change-transform"
