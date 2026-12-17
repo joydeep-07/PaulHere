@@ -10,6 +10,25 @@ const TechExperience: React.FC = () => {
   const [showAll, setShowAll] = useState(false);
   const visibleLibraries = showAll ? libraries : libraries.slice(0, 6);
 
+  const toggleButton = libraries.length > 6 && (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={() => setShowAll((prev) => !prev)}
+      className="gap-2 rounded-full py-3 px-4"
+    >
+      <span>{showAll ? "Show Less" : "View All Technologies"}</span>
+      <motion.span
+        animate={{ rotate: showAll ? 180 : 0 }}
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        className="inline-flex"
+      >
+        <ArrowUpRight className="h-3.5 w-3.5" />
+      </motion.span>
+    </Button>
+  );
+
   return (
     <section className="w-full py-12 transition-colors duration-300 sm:py-16 md:py-20">
       <div className="max-w-8xl mx-auto px-4 md:px-12">
@@ -37,25 +56,15 @@ const TechExperience: React.FC = () => {
               use to ship reliable, responsive products.
             </p>
 
-            {libraries.length > 6 && (
-              <div className="pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowAll((prev) => !prev)}
-                  className="gap-2 rounded-sm"
-                >
-                  <span>{showAll ? "Show Less" : "View All Technologies"}</span>
-                  <motion.span
-                    animate={{ rotate: showAll ? 180 : 0 }}
-                    transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                    className="inline-flex"
-                  >
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </motion.span>
-                </Button>
+            {showAll == true && (
+              <div className="border border-[var(--border-light)] rounded-sm h-100 items-center justify-center hidden md:flex">
+               <h1 className="uppercase text-xs text-[var(--text-main)]/50 " >Coming Soon</h1>
               </div>
+            )}
+
+            {/* Desktop Button (lg and up) */}
+            {libraries.length > 6 && (
+              <div className="hidden pt-2 lg:block">{toggleButton}</div>
             )}
           </div>
 
@@ -139,6 +148,13 @@ const TechExperience: React.FC = () => {
                 })}
               </AnimatePresence>
             </motion.div>
+
+            {/* Mobile & Tablet Button (below cards, centered) */}
+            {libraries.length > 6 && (
+              <div className="mt-8 flex justify-center lg:hidden">
+                {toggleButton}
+              </div>
+            )}
           </div>
         </div>
       </div>
