@@ -78,7 +78,6 @@ body,
   --google-blue: #4285f4;
   --google-green: #34a853;
   --google-yellow: #fbbc05;
-  --accent-gradient: #38bdf8; /* Crisp sky blue */
 
   /* Border */
   --border-light: #e0e0e0;
@@ -108,7 +107,6 @@ html.dark,
   --google-green: #34a853;
   --google-yellow: #fbbc05;
 
-  --accent-gradient: transparent; /* Rich dark blue */
   /* Borders */
   --border-light: #262626;
 }

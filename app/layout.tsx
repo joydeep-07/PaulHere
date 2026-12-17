@@ -7,7 +7,6 @@ import Lenis from "@/components/Lenis";
 import "./globals.css";
 import Footer from "@/components/sections/Footer";
 import PortfolioChatbot from "@/components/chatbot/PortfolioChatbot";
-import GradientTop from "@/components/banner/GradientTop";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -54,7 +53,6 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-200">
         <StoreProvider>
           <Lenis>
-            <GradientTop />
             <Navbar />
             <main className="flex-1 flex flex-col">{children}</main>
             <Footer/>
