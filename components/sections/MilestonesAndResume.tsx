@@ -121,7 +121,7 @@ const MilestonesAndResume: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowModal(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -132,29 +132,17 @@ const MilestonesAndResume: React.FC = () => {
               className="w-full max-w-md"
             >
               <Card className="relative rounded-sm border border-[var(--border-light)]/50 p-6 text-center shadow-2xl sm:p-8">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  aria-label="Close modal"
-                  className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-sm border border-[var(--border-light)]/50 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-main)] hover:text-[var(--text-main)]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-sm border border-[var(--border-light)]/50 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)]">
-                  <FileText className="h-5 w-5" />
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-light)]/50 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)]">
+                  <DownloadCloud className="h-5 w-5" />
                 </div>
 
-                <h3 className="font-instrument-serif text-2xl text-[var(--text-main)]">
+                <h3 className=" text-2xl text-[var(--text-main)]">
                   Download Resume?
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-                  Download a PDF copy of Joydeep Paul&apos;s resume.
+                  Get a PDF copy of Joydeep Paul's resume to explore his
+                  experience, technica
                 </p>
-
-                <div className="mt-3 inline-flex items-center gap-2 rounded-sm border border-[var(--border-light)]/50 bg-[var(--bg-main)]/70 px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                  <span>Joydeep_Paul_Resume.pdf</span>
-                </div>
 
                 <div className="mt-6 flex items-center justify-center gap-3">
                   <Button
