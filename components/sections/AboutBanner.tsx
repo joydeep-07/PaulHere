@@ -5,6 +5,7 @@ import gsap from "gsap";
 import me from "../../app/assets/images/me.jpeg";
 import CircularText from "../ui/CircularText";
 import Circuit from ".././ui/Circuit";
+import AccentHeader from "../ui/AccentHeader";
 
 const AboutBanner: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -221,33 +222,28 @@ const AboutBanner: React.FC = () => {
         <div className="box contents lg:flex lg:flex-col lg:justify-between lg:gap-6 w-full lg:h-[70vh] py-2 lg:py-0">
           <div className="order-1 lg:order-none">
             {/* Google-style status eyebrow pill */}
-            <div className="inline-flex items-center gap-2 py-1 mb-3 sm:mb-4">
-              <span className="flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-blue)]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-red)]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
-              </span>
-              <h3 className="text-[11px] tracking-tight font-mono text-[var(--text-secondary)]">
-                Forward Deployed / Field Engineering
-              </h3>
-            </div>
+            <AccentHeader
+              text=" Forward Deployed / Field Engineering"
+              fontSize="9px"
+              blueWidth="4px"
+              greenWidth="4px"
+              yellowWidth="4px"
+              redWidth="4px"
+            />
 
             <h1 className="font-instrument-serif text-3xl sm:text-4xl xl:text-5xl leading-[1.06] tracking-[0.03em] font-extralight text-[var(--text-main)]">
               <span className="text-[var(--google-blue)]">Engineering </span>
               the experience behind every{" "}
               <span className="text-[var(--google-yellow)]">interaction</span>.
             </h1>
-
-           
           </div>
 
           <div className="hidden lg:flex flex-col gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)] transition-all duration-300 hover:w-10" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+              <span className="h-1 w-8 rounded-full bg-[var(--google-blue)] transition-all duration-300 hover:w-10" />
+              <span className="h-1 w-3 rounded-full bg-[var(--google-green)]" />
+              <span className="h-1 w-3 rounded-full bg-[var(--google-yellow)]" />
+              <span className="h-1 w-3 rounded-full bg-[var(--google-red)]" />
             </div>
             <p className="text-[13px] font-medium text-[var(--text-secondary)]">
               Field Engineering · Systems &amp; AI
@@ -257,9 +253,9 @@ const AboutBanner: React.FC = () => {
 
         {/* Portrait & CircularText Column */}
         <div className="group box order-2 lg:order-none relative isolate w-full aspect-[4/5] lg:aspect-auto h-[60vh] lg:h-[70vh] [container-type:inline-size]">
-          <div className="absolute inset-0 overflow-hidden rounded-t-[20px] rounded-b-[50%] [border-bottom-left-radius:50%_50cqw] [border-bottom-right-radius:50%_50cqw] ring-1 ring-[var(--border-light)]/30 group-hover:ring-[var(--google-blue)]/50 transition-all duration-500">
+          <div className="absolute inset-0 overflow-hidden rounded-t-[20px] rounded-b-[50%] [border-bottom-left-radius:50%_50cqw] [border-bottom-right-radius:50%_50cqw] ring-1 ring-[var(--border-light)]/30 transition-all duration-500">
             <img
-              className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+              className="h-full w-full object-cover object-center transition-transform duration-700"
               src={me.src}
               alt="Forward deployed engineer portrait"
               loading="lazy"

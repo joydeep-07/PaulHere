@@ -5,6 +5,8 @@ import { ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { libraries } from "@/data/techExperience";
 import { Card, Button, SECTION_HEADING_CLASSES } from "@/components/ui";
+import Circuit from ".././ui/Circuit";
+import AccentHeader from "../ui/AccentHeader";
 
 const TechExperience: React.FC = () => {
   const [showAll, setShowAll] = useState(false);
@@ -39,12 +41,7 @@ const TechExperience: React.FC = () => {
               showAll ? "lg:sticky lg:top-24" : ""
             }`}
           >
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--text-secondary)]">
-                Technical Stack
-              </span>
-              <span className="h-px w-10 bg-[var(--accent-primary)]" />
-            </div>
+            <AccentHeader text="Technical Stack" blueWidth="4px" redWidth="4px" yellowWidth="4px" greenWidth="4px" />
 
             <h2 className={SECTION_HEADING_CLASSES}>
               Technologies I{" "}
@@ -58,7 +55,9 @@ const TechExperience: React.FC = () => {
 
             {showAll == true && (
               <div className="border border-[var(--border-light)] rounded-sm h-100 items-center justify-center hidden md:flex">
-               <h1 className="uppercase text-xs text-[var(--text-main)]/50 " >Coming Soon</h1>
+                <h1 className="uppercase text-xs text-[var(--text-main)]/50">
+                  Coming Soon
+                </h1>
               </div>
             )}
 
@@ -77,6 +76,9 @@ const TechExperience: React.FC = () => {
               <AnimatePresence mode="popLayout">
                 {visibleLibraries.map((item, index) => {
                   const Icon = item.icon;
+                  const variant = index % 2 === 0 ? "warm" : "cool";
+                  const pulseGroup = index % 2 === 0 ? "card-1" : "card-2";
+
                   return (
                     <motion.div
                       layout
@@ -86,63 +88,41 @@ const TechExperience: React.FC = () => {
                       exit={{ opacity: 0, y: -10, scale: 0.96 }}
                       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <Card className="group relative h-full overflow-hidden rounded-sm p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:border-[var(--accent-primary)]/40">
-                        {/* Expanding Top Accent Line */}
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute top-0 left-0 h-[2px] w-0 bg-[var(--accent-primary)] transition-all duration-300 ease-out group-hover:w-full"
-                        />
-
-                        {/* L-Shaped Corner Borders */}
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 rounded-tl-sm border-t-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-tr-sm border-t-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 rounded-bl-sm border-b-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 rounded-br-sm border-b-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
-                        />
+                      <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-sm border border-[var(--border-subtle)]/40 bg-[var(--bg-secondary)]/40 p-4 sm:p-5">
+                       
 
                         {/* Top Row: Icon + Index */}
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="relative z-10 flex items-start justify-between gap-2">
                           <div
-                            className="flex h-10 w-10 items-center justify-center rounded-sm border border-[var(--border-light)] bg-[var(--bg-main)] transition-transform duration-300 group-hover:scale-105"
+                            className="flex h-10 w-10 items-center justify-center rounded-sm border border-[var(--border-light)] bg-[var(--bg-main)]"
                             style={{ color: item.accentColor }}
                           >
                             <Icon className="text-lg" aria-hidden="true" />
                           </div>
 
-                          <span className="font-mono text-[10px] tracking-wider text-[var(--text-secondary)]/60 transition-colors group-hover:text-[var(--accent-primary)]">
+                          <span className="font-mono text-[10px] tracking-wider text-[var(--text-secondary)]/60">
                             {String(index + 1).padStart(2, "0")}
                           </span>
                         </div>
 
-                        {/* Middle Row: Title + Optional Summary */}
-                        <div className="mt-5 space-y-1.5">
-                          <h3 className="text-sm font-semibold text-[var(--text-main)] transition-colors group-hover:text-[var(--accent-primary)]">
+                        {/* Middle Row: Title */}
+                        <div className="relative z-10 mt-5 space-y-1.5">
+                          <h3 className="text-sm font-semibold text-[var(--text-main)]">
                             {item.name}
                           </h3>
                         </div>
 
                         {/* Bottom Row: Category Badge + Subtle Telemetry Cue */}
-                        <div className="mt-4 flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-light)]/50">
-                          <div className="rounded-sm text-[10px]">
+                        <div className="relative z-10 mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-light)]/50 pt-2">
+                          <div className="rounded-sm text-[10px] text-[var(--text-secondary)]">
                             {item.category}
                           </div>
 
-                          <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-secondary)]/50 transition-colors group-hover:text-[var(--text-main)]">
+                          <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-secondary)]/50">
                             CORE
                           </span>
                         </div>
-                      </Card>
+                      </div>
                     </motion.div>
                   );
                 })}

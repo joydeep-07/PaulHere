@@ -13,6 +13,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { Card } from "@/components/ui";
+import AccentHeader from "../ui/AccentHeader";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -121,13 +122,13 @@ const DesignProcess: React.FC = () => {
       <div className="max-w-8xl mx-auto px-4 md:px-12">
         {/* MAIN HEADING */}
         <div className="mb-12 max-w-5xl sm:mb-14">
-          <div className="flex items-center gap-3 py-1">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
-              How I Work
-            </span>
-
-            <span className="h-px w-10 bg-[var(--accent-primary)] sm:w-12" />
-          </div>
+          <AccentHeader
+            text="How i work"
+            blueWidth="4px"
+            greenWidth="4px"
+            yellowWidth="4px"
+            redWidth="4px"
+          />
 
           <div className="py-1">
             <h2 className="font-instrument-serif mt-5 text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl md:text-6xl">
@@ -149,81 +150,50 @@ const DesignProcess: React.FC = () => {
 
         {/* CONTENT */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-20">
-          {/* LEFT — PROCESS CARDS */}
+          {/* LEFT — GOOGLE UI STYLE PROCESS CARDS */}
           <div className="lg:col-span-7">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              {steps.map((step) => {
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {steps.map((step, index) => {
                 const Icon = step.icon;
+                const isLast = index === steps.length - 1;
 
                 return (
                   <div
                     key={step.id}
-                    className="step-card h-full transform-gpu will-change-[opacity,transform]"
+                    className={`step-card h-full transform-gpu will-change-[opacity,transform] ${
+                      isLast ? "sm:col-span-2" : ""
+                    }`}
                   >
-                    <Card className="group relative flex h-full flex-col justify-between overflow-hidden rounded-sm p-4 transition-all duration-300 hover:border-[var(--accent-primary)]/40 sm:p-5">
-                      {/* Expanding Top Accent Line */}
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-0 left-0 h-[2px] w-0 bg-[var(--accent-primary)] transition-all duration-300 ease-out group-hover:w-full"
-                      />
-
-                      {/* L-Shaped Corner Borders */}
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 rounded-tl-sm border-t-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-tr-sm border-t-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 rounded-bl-sm border-b-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 rounded-br-sm border-b-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
-                      />
-
-                      {/* Top Row: Icon + Index */}
-                      <div className="flex items-start justify-between gap-2">
+                    <Card className="relative flex h-full flex-col overflow-hidden rounded-sm border border-[var(--border-subtle)]/40 bg-[var(--bg-secondary)]/40 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:p-6">
+                      {/* Top Row: Tonal Circular Icon + Step Pill */}
+                      <div className="flex items-center justify-between gap-3">
                         <div
-                          className="flex h-10 w-10 items-center justify-center rounded-sm border border-[var(--border-light)] bg-[var(--bg-main)] transition-transform duration-300 group-hover:scale-105"
-                          style={{ color: step.colorStart }}
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+                          style={{
+                            backgroundColor: `color-mix(in srgb, ${step.colorStart} 14%, transparent)`,
+                            color: step.colorStart,
+                          }}
                         >
-                          <Icon className="text-base" aria-hidden="true" />
+                          <Icon className="text-[17px]" aria-hidden="true" />
                         </div>
 
-                        <span className="font-mono text-[10px] tracking-wider text-[var(--text-secondary)]/60 transition-colors group-hover:text-[var(--accent-primary)]">
-                          {step.id}
-                        </span>
-                      </div>
-
-                      {/* Middle Row: Title + Description */}
-                      <div className="mt-5 space-y-1.5">
-                        <h3 className="text-sm font-semibold text-[var(--text-main)] transition-colors group-hover:text-[var(--accent-primary)]">
-                          {step.title}
-                        </h3>
-                        <p className="text-[11px] leading-relaxed text-[var(--text-secondary)] sm:text-xs">
-                          {step.description}
-                        </p>
-                      </div>
-
-                      {/* Bottom Row: Step Label + Subtle Telemetry Cue */}
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-light)]/50 pt-2">
-                        <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-light)]/60 bg-[var(--bg-main)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
                           <span
                             className="h-1.5 w-1.5 rounded-full"
                             style={{ backgroundColor: step.colorEnd }}
                           />
-                          <span className="rounded-sm text-[10px] text-[var(--text-secondary)]">
-                            Step {step.id}
-                          </span>
-                        </div>
-
-                        <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-secondary)]/50 transition-colors group-hover:text-[var(--text-main)]">
-                          FLOW
+                          Step {step.id}
                         </span>
+                      </div>
+
+                      {/* Middle Row: Title + Description */}
+                      <div className="mt-6 space-y-2">
+                        <h3 className="text-[16px] font-medium leading-snug tracking-[-0.01em] text-[var(--text-main)]">
+                          {step.title}
+                        </h3>
+                        <p className="text-[13px] leading-[1.6] text-[var(--text-secondary)]">
+                          {step.description}
+                        </p>
                       </div>
                     </Card>
                   </div>
@@ -246,7 +216,7 @@ const DesignProcess: React.FC = () => {
               <h3 className="font-instrument-serif mt-5 text-3xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-4xl">
                 Close to the user,
                 <br />
-                <span className="text-[var(--accent-primary)]">
+                <span className="text-[var(--google-yellow)]">
                   built to last.
                 </span>
               </h3>
@@ -270,18 +240,18 @@ const DesignProcess: React.FC = () => {
             </div>
 
             {/* META ITEMS */}
-            <div className="mt-8 border-y border-[var(--border-light)] uppercase">
+            <div className="mt-8 border-y border-[var(--border-subtle)]/50 uppercase">
               {metaItems.map((meta) => (
                 <div
                   key={meta.label}
-                  className="border-t border-[var(--border-light)] py-1 first:border-t-0"
+                  className="border-t border-[var(--border-subtle)]/50 py-1 first:border-t-0"
                 >
                   <div className="flex items-center justify-between gap-4 py-3">
                     <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-secondary)]">
                       {meta.label}
                     </span>
 
-                    <span className="text-right text-xs font-medium text-[var(--text-main)]">
+                    <span className="text-right text-[10px] font-medium text-[var(--text-main)]">
                       {meta.value}
                     </span>
                   </div>
