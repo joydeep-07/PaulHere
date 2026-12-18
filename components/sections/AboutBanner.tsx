@@ -77,7 +77,7 @@ const AboutBanner: React.FC = () => {
             y: 55,
             scale: 1.12,
             rotation: 90,
-            duration: 1.5,
+            duration: 2.2,
             ease: "sine.inOut",
           },
           {
@@ -85,7 +85,7 @@ const AboutBanner: React.FC = () => {
             y: 18,
             scale: 0.95,
             rotation: 180,
-            duration: 1.4,
+            duration: 2.0,
             ease: "sine.inOut",
           },
           {
@@ -93,7 +93,7 @@ const AboutBanner: React.FC = () => {
             y: 65,
             scale: 1.1,
             rotation: 270,
-            duration: 1.5,
+            duration: 2.2,
             ease: "sine.inOut",
           },
           {
@@ -101,7 +101,7 @@ const AboutBanner: React.FC = () => {
             y: 0,
             scale: 1,
             rotation: 360,
-            duration: 1.4,
+            duration: 2.0,
             ease: "sine.inOut",
           },
         ],
@@ -110,30 +110,30 @@ const AboutBanner: React.FC = () => {
 
       gsap.to(".card-1 .orb-highlight", {
         keyframes: [
-          { x: -60, y: 48, scale: 1.14, duration: 1.25, ease: "sine.inOut" },
-          { x: -24, y: 20, scale: 0.94, duration: 1.2, ease: "sine.inOut" },
-          { x: -72, y: 58, scale: 1.12, duration: 1.25, ease: "sine.inOut" },
-          { x: 0, y: 0, scale: 1, duration: 1.2, ease: "sine.inOut" },
+          { x: -60, y: 48, scale: 1.14, duration: 1.85, ease: "sine.inOut" },
+          { x: -24, y: 20, scale: 0.94, duration: 1.8, ease: "sine.inOut" },
+          { x: -72, y: 58, scale: 1.12, duration: 1.85, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.8, ease: "sine.inOut" },
         ],
         repeat: -1,
       });
 
       gsap.to(".card-1 .orb-accent", {
         keyframes: [
-          { x: -68, y: 52, scale: 1.12, duration: 1.35, ease: "sine.inOut" },
-          { x: -16, y: 36, scale: 0.96, duration: 1.3, ease: "sine.inOut" },
-          { x: -60, y: 62, scale: 1.1, duration: 1.35, ease: "sine.inOut" },
-          { x: 0, y: 0, scale: 1, duration: 1.3, ease: "sine.inOut" },
+          { x: -68, y: 52, scale: 1.12, duration: 2.0, ease: "sine.inOut" },
+          { x: -16, y: 36, scale: 0.96, duration: 1.9, ease: "sine.inOut" },
+          { x: -60, y: 62, scale: 1.1, duration: 2.0, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.9, ease: "sine.inOut" },
         ],
         repeat: -1,
       });
 
       gsap.to(".card-1 .orb-void", {
         keyframes: [
-          { x: -54, y: 44, scale: 0.88, duration: 1.3, ease: "sine.inOut" },
-          { x: -18, y: 14, scale: 1.12, duration: 1.3, ease: "sine.inOut" },
-          { x: -64, y: 52, scale: 0.92, duration: 1.3, ease: "sine.inOut" },
-          { x: 0, y: 0, scale: 1, duration: 1.3, ease: "sine.inOut" },
+          { x: -54, y: 44, scale: 0.88, duration: 1.9, ease: "sine.inOut" },
+          { x: -18, y: 14, scale: 1.12, duration: 1.9, ease: "sine.inOut" },
+          { x: -64, y: 52, scale: 0.92, duration: 1.9, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.9, ease: "sine.inOut" },
         ],
         repeat: -1,
       });
@@ -146,7 +146,7 @@ const AboutBanner: React.FC = () => {
             y: 20,
             scale: 1.12,
             rotation: -120,
-            duration: 1.45,
+            duration: 2.1,
             ease: "sine.inOut",
           },
           {
@@ -154,7 +154,7 @@ const AboutBanner: React.FC = () => {
             y: 65,
             scale: 0.94,
             rotation: -210,
-            duration: 1.45,
+            duration: 2.1,
             ease: "sine.inOut",
           },
           {
@@ -162,7 +162,7 @@ const AboutBanner: React.FC = () => {
             y: 54,
             scale: 1.1,
             rotation: -300,
-            duration: 1.45,
+            duration: 2.1,
             ease: "sine.inOut",
           },
           {
@@ -170,7 +170,7 @@ const AboutBanner: React.FC = () => {
             y: 0,
             scale: 1,
             rotation: -360,
-            duration: 1.35,
+            duration: 2.0,
             ease: "sine.inOut",
           },
         ],
@@ -179,30 +179,30 @@ const AboutBanner: React.FC = () => {
 
       gsap.to(".card-2 .orb-highlight", {
         keyframes: [
-          { x: -72, y: 16, scale: 0.9, duration: 1.2, ease: "sine.inOut" },
-          { x: -18, y: 58, scale: 1.15, duration: 1.2, ease: "sine.inOut" },
-          { x: -76, y: 50, scale: 0.95, duration: 1.2, ease: "sine.inOut" },
-          { x: 0, y: 0, scale: 1, duration: 1.15, ease: "sine.inOut" },
+          { x: -72, y: 16, scale: 0.9, duration: 1.8, ease: "sine.inOut" },
+          { x: -18, y: 58, scale: 1.15, duration: 1.8, ease: "sine.inOut" },
+          { x: -76, y: 50, scale: 0.95, duration: 1.8, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.75, ease: "sine.inOut" },
         ],
         repeat: -1,
       });
 
       gsap.to(".card-2 .orb-accent", {
         keyframes: [
-          { x: -18, y: 60, scale: 1.12, duration: 1.35, ease: "sine.inOut" },
-          { x: -76, y: 22, scale: 0.92, duration: 1.35, ease: "sine.inOut" },
-          { x: -50, y: 64, scale: 1.1, duration: 1.35, ease: "sine.inOut" },
-          { x: 0, y: 0, scale: 1, duration: 1.25, ease: "sine.inOut" },
+          { x: -18, y: 60, scale: 1.12, duration: 2.0, ease: "sine.inOut" },
+          { x: -76, y: 22, scale: 0.92, duration: 2.0, ease: "sine.inOut" },
+          { x: -50, y: 64, scale: 1.1, duration: 2.0, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.9, ease: "sine.inOut" },
         ],
         repeat: -1,
       });
 
       gsap.to(".card-2 .orb-void", {
         keyframes: [
-          { x: -64, y: 24, scale: 1.12, duration: 1.3, ease: "sine.inOut" },
-          { x: -18, y: 54, scale: 0.86, duration: 1.3, ease: "sine.inOut" },
-          { x: -68, y: 58, scale: 1.08, duration: 1.3, ease: "sine.inOut" },
-          { x: 0, y: 0, scale: 1, duration: 1.25, ease: "sine.inOut" },
+          { x: -64, y: 24, scale: 1.12, duration: 1.9, ease: "sine.inOut" },
+          { x: -18, y: 54, scale: 0.86, duration: 1.9, ease: "sine.inOut" },
+          { x: -68, y: 58, scale: 1.08, duration: 1.9, ease: "sine.inOut" },
+          { x: 0, y: 0, scale: 1, duration: 1.9, ease: "sine.inOut" },
         ],
         repeat: -1,
       });
@@ -220,32 +220,60 @@ const AboutBanner: React.FC = () => {
         {/* Box 1: Editorial Intro Column */}
         <div className="box contents lg:flex lg:flex-col lg:justify-between lg:gap-6 w-full lg:h-[70vh] py-2 lg:py-0">
           <div className="order-1 lg:order-none">
-            <h3 className="text-xs tracking-tight font-mono text-[var(--text-secondary)] mb-3 sm:mb-4">
-              Forward Deployed / Field Engineering
-            </h3>
+            {/* Google-style status eyebrow pill */}
+            <div className="inline-flex items-center gap-2 py-1 mb-3 sm:mb-4">
+              <span className="flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-blue)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-red)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
+              </span>
+              <h3 className="text-[11px] tracking-tight font-mono text-[var(--text-secondary)]">
+                Forward Deployed / Field Engineering
+              </h3>
+            </div>
+
             <h1 className="font-instrument-serif text-3xl sm:text-4xl xl:text-5xl leading-[1.06] tracking-[0.03em] font-extralight text-[var(--text-main)]">
-              <span className="text-[var(--accent-primary)]">Engineering </span>
+              <span className="text-[var(--google-blue)]">Engineering </span>
               the experience behind every{" "}
               <span className="text-[var(--google-yellow)]">interaction</span>.
             </h1>
+
+           
           </div>
 
-          <p className="hidden lg:block text-[13px] leading-[1.45] text-[var(--text-secondary)] max-w-[175px]">
-            Embedded with customers from discovery to scale
-          </p>
+          <div className="hidden lg:flex flex-col gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)] transition-all duration-300 hover:w-10" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+            </div>
+            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
+              Field Engineering · Systems &amp; AI
+            </p>
+          </div>
         </div>
 
         {/* Portrait & CircularText Column */}
         <div className="group box order-2 lg:order-none relative isolate w-full aspect-[4/5] lg:aspect-auto h-[60vh] lg:h-[70vh] [container-type:inline-size]">
-          <div className="absolute inset-0 overflow-hidden rounded-t-[20px] rounded-b-[50%] [border-bottom-left-radius:50%_50cqw] [border-bottom-right-radius:50%_50cqw]">
+          <div className="absolute inset-0 overflow-hidden rounded-t-[20px] rounded-b-[50%] [border-bottom-left-radius:50%_50cqw] [border-bottom-right-radius:50%_50cqw] ring-1 ring-[var(--border-light)]/30 group-hover:ring-[var(--google-blue)]/50 transition-all duration-500">
             <img
-              className="h-full w-full object-cover object-center"
+              className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
               src={me.src}
               alt="Forward deployed engineer portrait"
               loading="lazy"
             />
 
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+          </div>
+
+          {/* Subtle top-right Google-style live status pill */}
+          <div className="pointer-events-none absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-main)]/80 backdrop-blur-md border border-[var(--border-light)]/30 px-2.5 py-1 shadow-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)] animate-pulse" />
+            <span className="text-[10px] font-mono tracking-wide text-[var(--text-main)]">
+              FIELD-READY
+            </span>
           </div>
 
           <div className="pointer-events-auto absolute md:bottom-3 md:-left-10 -bottom-2 -left-2 z-20">
@@ -254,7 +282,7 @@ const AboutBanner: React.FC = () => {
         </div>
 
         {/* Box 2 (/01) */}
-        <div className="group card-1 box hidden lg:flex relative isolate w-full lg:h-[70vh] rounded-[20px] [clip-path:inset(0_round_20px)] bg-[var(--bg-secondary)] text-[var(--text-main)] border border-[var(--border-light)]/30 p-5 sm:p-6 lg:p-4 flex-col justify-between overflow-hidden select-none transition-colors duration-300">
+        <div className="group card-1 box hidden lg:flex relative isolate w-full lg:h-[70vh] rounded-[20px] [clip-path:inset(0_round_20px)] bg-[var(--bg-secondary)] text-[var(--text-main)] p-5 sm:p-6 lg:p-4 flex-col justify-between overflow-hidden select-none transition-colors duration-300">
           <div className="pointer-events-none absolute inset-0 rounded-[20px] overflow-hidden [clip-path:inset(0_round_20px)]">
             <div
               className="absolute inset-0 transition-all duration-300"
@@ -314,9 +342,12 @@ const AboutBanner: React.FC = () => {
             />
           </div>
 
-          <span className="relative z-10 text-xs font-mono tracking-wider text-white/80">
-            /01
-          </span>
+          <div className="relative z-10 inline-flex w-fit items-center gap-1.5 rounded-full bg-black/25 backdrop-blur-md border border-white/15 px-2.5 py-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
+            <span className="text-[11px] font-mono tracking-wider text-white/90">
+              /01 · DISCOVERY
+            </span>
+          </div>
 
           <div className="relative z-10 mt-auto">
             <h2 className="font-instrument-serif text-lg sm:text-xl lg:text-[23px] font-medium leading-[1.2] text-[var(--text-main)] mb-1.5 sm:mb-2.5">
@@ -326,11 +357,15 @@ const AboutBanner: React.FC = () => {
               Work directly with operators, data pipelines, and legacy systems
               to pinpoint bottlenecks, edge cases, and high-leverage workflows.
             </p>
+            <div className="mt-3 pt-2.5 border-t border-[var(--border-light)]/25 flex items-center justify-between text-[10.5px] font-mono text-[var(--text-secondary)]">
+              <span>Audit &amp; Root Cause</span>
+              <span className="text-[var(--google-yellow)]">→</span>
+            </div>
           </div>
         </div>
 
         {/* Box 3 (/02) */}
-        <div className="group card-2 box hidden lg:flex relative isolate w-full lg:h-[70vh] rounded-[20px] [clip-path:inset(0_round_20px)] bg-[var(--bg-main)] text-[var(--text-main)] border border-[var(--border-light)]/30 p-5 sm:p-6 lg:p-4 flex-col justify-between overflow-hidden select-none transition-colors duration-300">
+        <div className="group card-2 box hidden lg:flex relative isolate w-full lg:h-[70vh] rounded-[20px] [clip-path:inset(0_round_20px)] bg-[var(--bg-main)] text-[var(--text-main)] p-5 sm:p-6 lg:p-4 flex-col justify-between overflow-hidden select-none transition-colors duration-300">
           <div className="pointer-events-none absolute inset-0 rounded-[20px] overflow-hidden [clip-path:inset(0_round_20px)]">
             <div
               className="absolute inset-0 transition-all duration-300"
@@ -390,9 +425,12 @@ const AboutBanner: React.FC = () => {
             />
           </div>
 
-          <span className="relative z-10 text-xs font-mono tracking-wider text-white/80">
-            /02
-          </span>
+          <div className="relative z-10 inline-flex w-fit items-center gap-1.5 rounded-full bg-black/25 backdrop-blur-md border border-white/15 px-2.5 py-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
+            <span className="text-[11px] font-mono tracking-wider text-white/90">
+              /02 · DELIVERY
+            </span>
+          </div>
 
           <div className="relative z-10 mt-auto">
             <h2 className="font-instrument-serif text-lg sm:text-xl lg:text-[23px] font-medium leading-[1.2] text-[var(--text-main)] mb-1.5 sm:mb-2.5">
@@ -403,18 +441,31 @@ const AboutBanner: React.FC = () => {
               clear runbooks so teams run reliably and core product learnings
               feed back upstream.
             </p>
+            <div className="mt-3 pt-2.5 border-t border-[var(--border-light)]/25 flex items-center justify-between text-[10.5px] font-mono text-[var(--text-secondary)]">
+              <span>Runbooks &amp; Scale</span>
+              <span className="text-[var(--google-green)]">→</span>
+            </div>
           </div>
         </div>
 
         {/* Mobile-only Texts Below Image */}
         <div className="lg:hidden order-3 md:col-span-2 flex flex-col gap-5 pt-1">
-          <p className="text-[13px] leading-[1.45] text-[var(--text-secondary)]">
-            Embedded with customers from discovery to scale
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] leading-[1.45] text-[var(--text-secondary)]">
+              Embedded with customers from discovery to scale
+            </p>
+            <div className="flex items-center gap-1">
+              <span className="h-1.5 w-4 rounded-full bg-[var(--google-blue)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-red)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
+            </div>
+          </div>
 
-          <div className="border-t border-[var(--border-light)]/30 pt-4">
-            <span className="block text-[11px] font-mono tracking-wider text-[var(--accent-primary)] mb-1">
-              /01
+          <div className="pt-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono tracking-wider text-[var(--google-yellow)] mb-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
+              /01 · DISCOVERY
             </span>
             <h2 className="font-instrument-serif text-xl font-medium leading-[1.2] text-[var(--text-main)] mb-1.5">
               Diagnose on the ground
@@ -425,9 +476,10 @@ const AboutBanner: React.FC = () => {
             </p>
           </div>
 
-          <div className="border-t border-[var(--border-light)]/30 pt-4">
-            <span className="block text-[11px] font-mono tracking-wider text-[var(--google-yellow)] mb-1">
-              /02
+          <div className="pt-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono tracking-wider text-[var(--google-blue)] mb-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
+              /02 · DELIVERY
             </span>
             <h2 className="font-instrument-serif text-xl font-medium leading-[1.2] text-[var(--text-main)] mb-1.5">
               Ship resilient systems that stick
