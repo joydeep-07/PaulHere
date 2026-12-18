@@ -17,11 +17,11 @@ export default function EmptyHeroState() {
       transition={{ duration: 0.28, ease: "easeOut" }}
       className="flex flex-1 flex-col items-center justify-center px-5 text-center select-none"
     >
-      <img src="./ai.png" className="max-h-18" loading="lazy" alt="" />
+      <img src="./ai.png" className="mb-6 h-14" loading="lazy" alt="" />
       <h1 className="max-w-md text-[26px] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-[32px]">
         Let's start a conversation.
       </h1>
-      <p className="mt-2 hidden max-w-sm text-sm text-[var(--text-muted)] sm:block">
+      <p className="mt-2 max-w-sm text-sm text-[var(--text-muted)]">
         {PORTFOLIO_PROFILE.subtitle}
       </p>
     </motion.div>
