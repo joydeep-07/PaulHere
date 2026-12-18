@@ -33,6 +33,13 @@ const BANNER_COMPONENTS: Record<
   database: DatabaseBanner,
 };
 
+const CATEGORY_ACCENTS: Record<CategoryId, string> = {
+  frontend: "var(--google-yellow)",
+  backend: "var(--google-blue)",
+  ai: "var(--google-red)",
+  database: "var(--google-green)",
+};
+
 gsap.registerPlugin(ScrollTrigger);
 
 const slideVariants: Variants = {
@@ -78,6 +85,11 @@ const Featured: React.FC = () => {
 
   const activeItem: PortfolioCategory =
     CATEGORIES[activeIndex] ?? CATEGORIES[0];
+
+  const activeAccent = CATEGORY_ACCENTS[activeItem.id];
+  const selectedAccent = selectedCategory
+    ? CATEGORY_ACCENTS[selectedCategory.id]
+    : "var(--google-blue)";
 
   const ActiveBanner = BANNER_COMPONENTS[activeItem.id];
   const SelectedBanner = selectedCategory
@@ -221,15 +233,20 @@ const Featured: React.FC = () => {
       ref={sectionRef}
       className="relative w-full overflow-hidden px-4 md:px-12"
     >
-      <div className="mx-auto">
+      <div className="mx-auto max-w-[1440px]">
         {/* Header */}
         <div className="mb-10 max-w-3xl lg:mb-16">
-          <div className="mb-4 inline-block overflow-hidden">
-            <span
-              className="feat-label-reveal inline-flex items-center text-xs font-semibold uppercase tracking-[0.18em]"
-              style={{ color: "var(--accent-primary)" }}
-            >
-              Work catalog
+          <div className="inline-flex mb-4 items-center gap-2.5 overflow-hidden">
+            {/* 4-color Google anchor bar */}
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+            </div>
+
+            <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
+              Featured
             </span>
           </div>
 
@@ -245,7 +262,7 @@ const Featured: React.FC = () => {
             <div className="overflow-hidden">
               <span
                 className="feat-heading-line block"
-                style={{ color: "var(--text-secondary)" }}
+                style={{ color: "var(--google-blue)" }}
               >
                 modern products.
               </span>
@@ -260,9 +277,9 @@ const Featured: React.FC = () => {
             <div className="relative">
               <div
                 ref={activeIndicatorRef}
-                className="pointer-events-none absolute left-0 z-0 w-full rounded-l-xl"
+                className="pointer-events-none absolute left-0 z-0 w-full rounded-l-xl transition-colors duration-300"
                 style={{
-                  borderLeft: "3px solid var(--accent-primary)",
+                  borderLeft: `3px solid ${activeAccent}`,
                   background:
                     "linear-gradient(to right, var(--bg-secondary), transparent)",
                 }}
@@ -270,6 +287,7 @@ const Featured: React.FC = () => {
               <div className="relative z-10 flex flex-col">
                 {CATEGORIES.map((category) => {
                   const isActive = activeCategory === category.id;
+                  const itemAccent = CATEGORY_ACCENTS[category.id];
                   return (
                     <div
                       key={category.id}
@@ -289,17 +307,22 @@ const Featured: React.FC = () => {
                       >
                         <div>
                           <h3
-                            className={`text-base transition-all ${
+                            className={`flex items-center gap-2 text-base transition-all ${
                               isActive ? "font-semibold" : "font-normal"
                             }`}
                           >
-                            {category.title}
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: itemAccent }}
+                              aria-hidden="true"
+                            />
+                            <span>{category.title}</span>
                           </h3>
                           <p
-                            className="mt-1 text-[11px]"
+                            className="mt-1 pl-3.5 text-[11px]"
                             style={{
                               color: isActive
-                                ? "var(--accent-primary)"
+                                ? itemAccent
                                 : "var(--text-secondary)",
                             }}
                           >
@@ -313,7 +336,7 @@ const Featured: React.FC = () => {
                               ? "translate-x-1 opacity-100"
                               : "-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
                           }`}
-                          style={{ color: "var(--accent-primary)" }}
+                          style={{ color: itemAccent }}
                         />
                       </div>
                     </div>
@@ -355,7 +378,8 @@ const Featured: React.FC = () => {
                         <div className="mt-4 flex items-center gap-2">
                           <Layers
                             size={15}
-                            className="shrink-0 text-[rgb(26,124,26)]"
+                            className="shrink-0"
+                            style={{ color: activeAccent }}
                           />
                           <span className="text-sm text-white">
                             {activeItem.location}
@@ -371,7 +395,8 @@ const Featured: React.FC = () => {
                           e.stopPropagation();
                           setSelectedCategory(activeItem);
                         }}
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[rgb(26,124,26)] text-[#ffffff] transition-all duration-300 hover:translate-x-1"
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-all duration-300 hover:translate-x-1"
+                        style={{ backgroundColor: activeAccent }}
                         aria-label="View category details"
                       >
                         <FiArrowRight size={18} />
@@ -391,13 +416,16 @@ const Featured: React.FC = () => {
             style={{ backgroundColor: "var(--border-light)" }}
           />
           <div className="flex items-center justify-between gap-6">
-            <p
-              className="max-w-sm text-xs leading-relaxed"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Explore selected projects, architectures, and tools across core
-              software engineering domains.
-            </p>
+            <div className="flex items-center gap-4">
+              
+              <p
+                className="max-w-sm text-xs leading-relaxed"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Explore selected projects, architectures, and tools across core
+                software engineering domains.
+              </p>
+            </div>
             <div className="flex items-center gap-8">
               <div className="flex items-center gap-2">
                 {CATEGORIES.map((category) => (
@@ -411,7 +439,7 @@ const Featured: React.FC = () => {
                       width: activeCategory === category.id ? "36px" : "14px",
                       backgroundColor:
                         activeCategory === category.id
-                          ? "var(--accent-primary)"
+                          ? CATEGORY_ACCENTS[category.id]
                           : "var(--border-light)",
                     }}
                   />
@@ -433,10 +461,11 @@ const Featured: React.FC = () => {
           <div
             role="tablist"
             aria-label="Engineering tracks"
-            className="flex w-full touch-pan-x gap-2.5 overflow-x-auto pb-2 no-scrollbar"
+            className="no-scrollbar flex w-full touch-pan-x gap-2.5 overflow-x-auto pb-2"
           >
             {CATEGORIES.map((category) => {
               const isActive = activeCategory === category.id;
+              const tabAccent = CATEGORY_ACCENTS[category.id];
               return (
                 <button
                   key={category.id}
@@ -449,15 +478,11 @@ const Featured: React.FC = () => {
                   onClick={() => handleCategoryChange(category.id)}
                   className="relative shrink-0 cursor-pointer rounded-full border px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-200 active:scale-95"
                   style={{
-                    borderColor: isActive
-                      ? "var(--accent-primary)"
-                      : "var(--border-light)",
+                    borderColor: isActive ? tabAccent : "var(--border-light)",
                     backgroundColor: isActive
                       ? "transparent"
                       : "var(--bg-secondary)",
-                    color: isActive
-                      ? "var(--bg-main)"
-                      : "var(--text-secondary)",
+                    color: isActive ? "#ffffff" : "var(--text-secondary)",
                   }}
                 >
                   {isActive && (
@@ -469,10 +494,19 @@ const Featured: React.FC = () => {
                         damping: 32,
                       }}
                       className="absolute inset-0 -z-10 rounded-full"
-                      style={{ backgroundColor: "var(--accent-primary)" }}
+                      style={{ backgroundColor: tabAccent }}
                     />
                   )}
-                  <span className="relative z-10">{category.title}</span>
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{
+                        backgroundColor: isActive ? "#ffffff" : tabAccent,
+                      }}
+                      aria-hidden="true"
+                    />
+                    {category.title}
+                  </span>
                 </button>
               );
             })}
@@ -526,7 +560,7 @@ const Featured: React.FC = () => {
 
                 <div className="absolute top-4 right-4 left-4 z-10 flex items-start justify-between">
                   <span
-                    className="inline-flex items-center rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md"
+                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md"
                     style={{
                       backgroundColor:
                         "color-mix(in srgb, var(--bg-main) 78%, transparent)",
@@ -534,6 +568,11 @@ const Featured: React.FC = () => {
                       color: "var(--text-main)",
                     }}
                   >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: activeAccent }}
+                      aria-hidden="true"
+                    />
                     {activeItem.count}
                   </span>
 
@@ -552,7 +591,7 @@ const Featured: React.FC = () => {
                 <div className="absolute right-5 bottom-5 left-5 z-10">
                   <p
                     className="mb-1.5 text-[9px] uppercase tracking-[0.2em]"
-                    style={{ color: "var(--accent-primary)" }}
+                    style={{ color: activeAccent }}
                   >
                     Featured engineering track
                   </p>
@@ -575,11 +614,8 @@ const Featured: React.FC = () => {
                     </div>
 
                     <span
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-                      style={{
-                        backgroundColor: "var(--accent-primary)",
-                        color: "var(--bg-main)",
-                      }}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"
+                      style={{ backgroundColor: activeAccent }}
                     >
                       <ChevronRight size={15} />
                     </span>
@@ -589,13 +625,21 @@ const Featured: React.FC = () => {
             </AnimatePresence>
           </div>
 
-          <p
-            className="px-2 pt-1 text-center text-xs leading-relaxed"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Explore selected projects, architectures, and tools across core
-            software engineering domains.
-          </p>
+          <div className="flex flex-col items-center gap-3 pt-1">
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+            </div>
+            <p
+              className="px-2 text-center text-xs leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Explore selected projects, architectures, and tools across core
+              software engineering domains.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -625,14 +669,30 @@ const Featured: React.FC = () => {
                 borderColor: "var(--border-light)",
               }}
             >
+              {/* 4-color solid top border (no gradient) */}
+              <div
+                aria-hidden="true"
+                className="grid h-[3px] w-full grid-cols-4"
+              >
+                <span className="bg-[var(--google-blue)]" />
+                <span className="bg-[var(--google-red)]" />
+                <span className="bg-[var(--google-yellow)]" />
+                <span className="bg-[var(--google-green)]" />
+              </div>
+
               <div
                 className="flex items-center justify-between border-b p-4"
                 style={{ borderColor: "var(--border-light)" }}
               >
                 <span
-                  className="text-xs font-semibold uppercase tracking-[0.15em]"
-                  style={{ color: "var(--accent-primary)" }}
+                  className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.15em]"
+                  style={{ color: selectedAccent }}
                 >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: selectedAccent }}
+                    aria-hidden="true"
+                  />
                   Track overview
                 </span>
                 <button
@@ -661,7 +721,7 @@ const Featured: React.FC = () => {
                 </div>
                 <p
                   className="mb-2 text-xs uppercase tracking-[0.16em]"
-                  style={{ color: "var(--accent-primary)" }}
+                  style={{ color: selectedAccent }}
                 >
                   {selectedCategory.count}
                 </p>
@@ -672,10 +732,7 @@ const Featured: React.FC = () => {
                   {selectedCategory.title}
                 </h2>
                 <div className="mb-6 flex items-center gap-2">
-                  <FiCode
-                    size={14}
-                    style={{ color: "var(--accent-primary)" }}
-                  />
+                  <FiCode size={14} style={{ color: selectedAccent }} />
                   <span
                     className="text-sm"
                     style={{ color: "var(--text-secondary)" }}
@@ -711,10 +768,9 @@ const Featured: React.FC = () => {
               >
                 <button
                   type="button"
-                  className="w-full rounded-sm py-3.5 text-xs font-semibold uppercase tracking-[0.12em]"
+                  className="w-full rounded-sm py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-white"
                   style={{
-                    backgroundColor: "var(--accent-primary)",
-                    color: "var(--bg-main)",
+                    backgroundColor: selectedAccent,
                   }}
                 >
                   Explore more projects

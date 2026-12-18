@@ -6,6 +6,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { libraries } from "@/data/techExperience";
 import { Card, Button, SECTION_HEADING_CLASSES } from "@/components/ui";
 
+const GOOGLE_PARTNERS = [
+  "var(--google-blue)",
+  "var(--google-green)",
+  "var(--google-yellow)",
+  "var(--google-red)",
+] as const;
+
 const TechExperience: React.FC = () => {
   const [showAll, setShowAll] = useState(false);
   const visibleLibraries = showAll ? libraries : libraries.slice(0, 6);
@@ -16,7 +23,7 @@ const TechExperience: React.FC = () => {
       variant="outline"
       size="sm"
       onClick={() => setShowAll((prev) => !prev)}
-      className="gap-2 rounded-full py-3 px-4"
+      className="gap-2 rounded-sm border-[var(--border-light)]/50 bg-[var(--bg-secondary)]/60 px-4 py-3 hover:border-[var(--google-blue)]/50"
     >
       <span>{showAll ? "Show Less" : "View All Technologies"}</span>
       <motion.span
@@ -31,24 +38,31 @@ const TechExperience: React.FC = () => {
 
   return (
     <section className="w-full py-12 transition-colors duration-300 sm:py-16 md:py-20">
-      <div className="max-w-8xl mx-auto px-4 md:px-12">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16 items-start">
+      <div className="mx-auto max-w-[1440px] px-4">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-16">
           {/* Left Column: sticky only when expanded */}
           <div
-            className={`lg:col-span-5 space-y-4 ${
+            className={`space-y-4 lg:col-span-5 ${
               showAll ? "lg:sticky lg:top-24" : ""
             }`}
           >
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--text-secondary)]">
-                Technical Stack
+            <div className="inline-flex items-center gap-2.5 overflow-hidden">
+              {/* 4-color Google anchor bar */}
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+                <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+                <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+                <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+              </div>
+
+              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
+                Tech Experience
               </span>
-              <span className="h-px w-10 bg-[var(--accent-primary)]" />
             </div>
 
             <h2 className={SECTION_HEADING_CLASSES}>
               Technologies I{" "}
-              <span className="text-[var(--accent-primary)]">build</span> with.
+              <span className="text-[var(--google-blue)]">build</span> with.
             </h2>
 
             <p className="max-w-md text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
@@ -56,15 +70,22 @@ const TechExperience: React.FC = () => {
               use to ship reliable, responsive products.
             </p>
 
-            {showAll == true && (
-              <div className="border border-[var(--border-light)] rounded-sm h-100 items-center justify-center hidden md:flex">
-               <h1 className="uppercase text-xs text-[var(--text-main)]/50 " >Coming Soon</h1>
+            {showAll && (
+              <div className="hidden h-100 items-center justify-center rounded-sm bg-[var(--bg-secondary)]/55 md:flex">
+                <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[var(--text-main)]/55">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
+                  Coming Soon
+                </span>
               </div>
             )}
 
             {/* Desktop Button (lg and up) */}
             {libraries.length > 6 && (
-              <div className="hidden pt-2 lg:block">{toggleButton}</div>
+              <div className="hidden space-y-4 pt-2 lg:block">
+                <div>{toggleButton}</div>
+
+
+              </div>
             )}
           </div>
 
@@ -77,6 +98,10 @@ const TechExperience: React.FC = () => {
               <AnimatePresence mode="popLayout">
                 {visibleLibraries.map((item, index) => {
                   const Icon = item.icon;
+                  const accentStart = item.accentColor || GOOGLE_PARTNERS[0];
+                  const accentEnd =
+                    GOOGLE_PARTNERS[(index + 1) % GOOGLE_PARTNERS.length];
+
                   return (
                     <motion.div
                       layout
@@ -86,60 +111,90 @@ const TechExperience: React.FC = () => {
                       exit={{ opacity: 0, y: -10, scale: 0.96 }}
                       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <Card className="group relative h-full overflow-hidden rounded-sm p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:border-[var(--accent-primary)]/40">
+                      <Card className="group relative flex h-full flex-col justify-between overflow-hidden rounded-sm border-transparent bg-[var(--bg-secondary)]/55 p-4 transition-all duration-300 sm:p-5">
+                        {/* Soft Google-tinted ambient glow on hover */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-12 -right-12 h-28 w-28 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-25"
+                          style={{
+                            background: `radial-gradient(circle, ${accentStart}, transparent 70%)`,
+                          }}
+                        />
+
                         {/* Expanding Top Accent Line */}
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute top-0 left-0 h-[2px] w-0 bg-[var(--accent-primary)] transition-all duration-300 ease-out group-hover:w-full"
+                          className="pointer-events-none absolute top-0 left-0 h-[2px] w-0 transition-all duration-300 ease-out group-hover:w-full"
+                          style={{
+                            background: `linear-gradient(90deg, ${accentStart}, ${accentEnd})`,
+                          }}
                         />
 
                         {/* L-Shaped Corner Borders */}
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 rounded-tl-sm border-t-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                          className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 rounded-tl-sm border-t-2 border-l-2 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5"
+                          style={{ borderColor: accentStart }}
                         />
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-tr-sm border-t-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                          className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-tr-sm border-t-2 border-r-2 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5"
+                          style={{ borderColor: accentEnd }}
                         />
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 rounded-bl-sm border-b-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                          className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 rounded-bl-sm border-b-2 border-l-2 opacity-60 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:opacity-100"
+                          style={{ borderColor: accentStart }}
                         />
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 rounded-br-sm border-b-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                          className="pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 rounded-br-sm border-b-2 border-r-2 opacity-60 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:opacity-100"
+                          style={{ borderColor: accentEnd }}
                         />
 
                         {/* Top Row: Icon + Index */}
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="relative z-10 flex items-start justify-between gap-2">
                           <div
-                            className="flex h-10 w-10 items-center justify-center rounded-sm border border-[var(--border-light)] bg-[var(--bg-main)] transition-transform duration-300 group-hover:scale-105"
-                            style={{ color: item.accentColor }}
+                            className="flex h-10 w-10 items-center justify-center rounded-sm bg-[var(--bg-main)]/85 transition-transform duration-300 group-hover:scale-105"
+                            style={{
+                              color: accentStart,
+                              boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${accentStart} 25%, transparent)`,
+                            }}
                           >
                             <Icon className="text-lg" aria-hidden="true" />
                           </div>
 
-                          <span className="font-mono text-[10px] tracking-wider text-[var(--text-secondary)]/60 transition-colors group-hover:text-[var(--accent-primary)]">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-main)]/75 px-2 py-0.5 font-mono text-[10px] tracking-wider text-[var(--text-secondary)]">
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: accentEnd }}
+                            />
                             {String(index + 1).padStart(2, "0")}
                           </span>
                         </div>
 
-                        {/* Middle Row: Title + Optional Summary */}
-                        <div className="mt-5 space-y-1.5">
-                          <h3 className="text-sm font-semibold text-[var(--text-main)] transition-colors group-hover:text-[var(--accent-primary)]">
+                        {/* Middle Row: Title */}
+                        <div className="relative z-10 mt-5 space-y-1.5">
+                          <h3 className="text-sm font-semibold text-[var(--text-main)]">
                             {item.name}
                           </h3>
                         </div>
 
                         {/* Bottom Row: Category Badge + Subtle Telemetry Cue */}
-                        <div className="mt-4 flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-light)]/50">
-                          <div className="rounded-sm text-[10px]">
-                            {item.category}
+                        <div className="relative z-10 mt-4 flex items-center justify-between gap-2 pt-2.5">
+                          <div className="inline-flex items-center gap-1.5 rounded-sm text-[10px] text-[var(--text-secondary)]">
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: accentStart }}
+                            />
+                            <span>{item.category}</span>
                           </div>
 
-                          <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-secondary)]/50 transition-colors group-hover:text-[var(--text-main)]">
-                            CORE
+                          <span
+                            className="font-mono text-[9px] uppercase tracking-widest transition-transform duration-300 group-hover:translate-x-0.5"
+                            style={{ color: accentStart }}
+                          >
+                            CORE →
                           </span>
                         </div>
                       </Card>
@@ -151,8 +206,14 @@ const TechExperience: React.FC = () => {
 
             {/* Mobile & Tablet Button (below cards, centered) */}
             {libraries.length > 6 && (
-              <div className="mt-8 flex justify-center lg:hidden">
+              <div className="mt-8 flex flex-col items-center gap-4 lg:hidden">
                 {toggleButton}
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+                  <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+                  <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+                  <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+                </div>
               </div>
             )}
           </div>

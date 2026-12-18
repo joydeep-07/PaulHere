@@ -85,6 +85,13 @@ const metaItems: MetaItem[] = [
   { label: "Goal", value: "Fast Setup / Happy Users / Better Product" },
 ];
 
+const capabilityChips = [
+  { label: "Discovery", color: "var(--google-blue)" },
+  { label: "Prototyping", color: "var(--google-yellow)" },
+  { label: "Integration", color: "var(--google-green)" },
+  { label: "Observability", color: "var(--google-red)" },
+];
+
 const DesignProcess: React.FC = () => {
   const containerRef = useRef<HTMLElement>(null);
 
@@ -121,30 +128,36 @@ const DesignProcess: React.FC = () => {
       <div className="max-w-8xl mx-auto px-4 md:px-12">
         {/* MAIN HEADING */}
         <div className="mb-12 max-w-5xl sm:mb-14">
-          <div className="flex items-center gap-3 py-1">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
+          <div className="inline-flex items-center gap-2">
+            <span className="flex items-center gap-1" aria-hidden="true">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-blue)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-red)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
+            </span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
               How I Work
             </span>
-
-            <span className="h-px w-10 bg-[var(--accent-primary)] sm:w-12" />
           </div>
 
           <div className="py-1">
-            <h2 className="font-instrument-serif mt-5 text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl md:text-6xl">
+            <h2 className="font-instrument-serif mt-4 text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl md:text-6xl">
               How I Build &amp; Ship{" "}
-              <span className="text-[var(--accent-primary)]">
+              <span className="text-[var(--google-blue)]">
                 Practical Solutions
               </span>
             </h2>
           </div>
 
           <div className="py-1">
-            <p className="mt-4 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+            <p className="mt-3 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
               I work closely with users to understand their daily problems,
               build quick prototypes, and turn them into reliable tools that fit
               right into their workflow.
             </p>
           </div>
+
+          
         </div>
 
         {/* CONTENT */}
@@ -160,48 +173,71 @@ const DesignProcess: React.FC = () => {
                     key={step.id}
                     className="step-card h-full transform-gpu will-change-[opacity,transform]"
                   >
-                    <Card className="group relative flex h-full flex-col justify-between overflow-hidden rounded-sm p-4 transition-all duration-300 hover:border-[var(--accent-primary)]/40 sm:p-5">
+                    <Card className="group relative flex h-full flex-col justify-between overflow-hidden rounded-sm border-transparent bg-[var(--bg-secondary)]/55 p-4 transition-all duration-300 sm:p-5">
+                      {/* Soft Google-tinted ambient corner glow on hover */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-12 -right-12 h-28 w-28 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-25"
+                        style={{
+                          background: `radial-gradient(circle, ${step.colorStart}, transparent 70%)`,
+                        }}
+                      />
+
                       {/* Expanding Top Accent Line */}
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-0 left-0 h-[2px] w-0 bg-[var(--accent-primary)] transition-all duration-300 ease-out group-hover:w-full"
+                        className="pointer-events-none absolute top-0 left-0 h-[2px] w-0 transition-all duration-300 ease-out group-hover:w-full"
+                        style={{
+                          background: `linear-gradient(90deg, ${step.colorStart}, ${step.colorEnd})`,
+                        }}
                       />
 
                       {/* L-Shaped Corner Borders */}
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 rounded-tl-sm border-t-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                        className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 rounded-tl-sm border-t-2 border-l-2 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5"
+                        style={{ borderColor: step.colorStart }}
                       />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-tr-sm border-t-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                        className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-tr-sm border-t-2 border-r-2 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5"
+                        style={{ borderColor: step.colorEnd }}
                       />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 rounded-bl-sm border-b-2 border-l-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                        className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 rounded-bl-sm border-b-2 border-l-2 opacity-60 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:opacity-100"
+                        style={{ borderColor: step.colorStart }}
                       />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 rounded-br-sm border-b-2 border-r-2 border-[var(--accent-primary)]/50 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:border-[var(--accent-primary)]"
+                        className="pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 rounded-br-sm border-b-2 border-r-2 opacity-60 transition-all duration-300 group-hover:h-3.5 group-hover:w-3.5 group-hover:opacity-100"
+                        style={{ borderColor: step.colorEnd }}
                       />
 
                       {/* Top Row: Icon + Index */}
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="relative z-10 flex items-start justify-between gap-2">
                         <div
-                          className="flex h-10 w-10 items-center justify-center rounded-sm border border-[var(--border-light)] bg-[var(--bg-main)] transition-transform duration-300 group-hover:scale-105"
-                          style={{ color: step.colorStart }}
+                          className="flex h-10 w-10 items-center justify-center rounded-sm bg-[var(--bg-main)]/85 transition-transform duration-300 group-hover:scale-105"
+                          style={{
+                            color: step.colorStart,
+                            boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${step.colorStart} 25%, transparent)`,
+                          }}
                         >
                           <Icon className="text-base" aria-hidden="true" />
                         </div>
 
-                        <span className="font-mono text-[10px] tracking-wider text-[var(--text-secondary)]/60 transition-colors group-hover:text-[var(--accent-primary)]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-main)]/75 px-2 py-0.5 font-mono text-[10px] tracking-wider text-[var(--text-secondary)]">
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: step.colorStart }}
+                          />
                           {step.id}
                         </span>
                       </div>
 
                       {/* Middle Row: Title + Description */}
-                      <div className="mt-5 space-y-1.5">
-                        <h3 className="text-sm font-semibold text-[var(--text-main)] transition-colors group-hover:text-[var(--accent-primary)]">
+                      <div className="relative z-10 mt-5 space-y-1.5">
+                        <h3 className="text-sm font-semibold text-[var(--text-main)] transition-colors">
                           {step.title}
                         </h3>
                         <p className="text-[11px] leading-relaxed text-[var(--text-secondary)] sm:text-xs">
@@ -210,7 +246,7 @@ const DesignProcess: React.FC = () => {
                       </div>
 
                       {/* Bottom Row: Step Label + Subtle Telemetry Cue */}
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-light)]/50 pt-2">
+                      <div className="relative z-10 mt-4 flex items-center justify-between gap-2 pt-2.5">
                         <div className="flex items-center gap-1.5">
                           <span
                             className="h-1.5 w-1.5 rounded-full"
@@ -221,8 +257,11 @@ const DesignProcess: React.FC = () => {
                           </span>
                         </div>
 
-                        <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-secondary)]/50 transition-colors group-hover:text-[var(--text-main)]">
-                          FLOW
+                        <span
+                          className="font-mono text-[9px] uppercase tracking-widest transition-transform duration-300 group-hover:translate-x-0.5"
+                          style={{ color: step.colorStart }}
+                        >
+                          FLOW →
                         </span>
                       </div>
                     </Card>
@@ -234,26 +273,28 @@ const DesignProcess: React.FC = () => {
 
           {/* RIGHT — SUPPORTING CONTENT */}
           <div className="lg:col-span-5">
-            <div className="flex items-center gap-3 py-1">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
+            <div className="inline-flex items-center gap-2 ">
+              <span className="flex items-center gap-1" aria-hidden="true">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
                 My Approach
               </span>
-
-              <span className="h-px w-10 bg-[var(--accent-primary)]" />
             </div>
 
             <div className="py-1">
-              <h3 className="font-instrument-serif mt-5 text-3xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-4xl">
+              <h3 className="font-instrument-serif mt-4 text-3xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-4xl">
                 Close to the user,
                 <br />
-                <span className="text-[var(--accent-primary)]">
+                <span className="text-[var(--google-yellow)]">
                   built to last.
                 </span>
               </h3>
             </div>
 
             <div className="py-1">
-              <p className="mt-5 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
+              <p className="mt-4 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
                 Good software starts by listening to the people who use it every
                 day. Instead of guessing what is needed, I look at real data,
                 spot broken workflows, and build quick demos to test ideas
@@ -262,7 +303,7 @@ const DesignProcess: React.FC = () => {
             </div>
 
             <div className="py-1">
-              <p className="mt-5 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
+              <p className="mt-4 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
                 Once the solution works, I make sure it is clean, easy to
                 maintain, and well-documented so any team can run it smoothly
                 and I share what I learn to help improve the main product.
@@ -270,11 +311,11 @@ const DesignProcess: React.FC = () => {
             </div>
 
             {/* META ITEMS */}
-            <div className="mt-8 border-y border-[var(--border-light)] uppercase">
+            <div className="mt-8 border-y border-[var(--border-light)]/50 uppercase">
               {metaItems.map((meta) => (
                 <div
                   key={meta.label}
-                  className="border-t border-[var(--border-light)] py-1 first:border-t-0"
+                  className="border-t border-[var(--border-light)]/40 py-1 first:border-t-0"
                 >
                   <div className="flex items-center justify-between gap-4 py-3">
                     <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-secondary)]">
@@ -287,6 +328,14 @@ const DesignProcess: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* 4-color Google anchor bar */}
+            <div className="mt-6 flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
             </div>
           </div>
         </div>

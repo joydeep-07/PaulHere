@@ -129,12 +129,18 @@ const Projects: React.FC = () => {
           {/* LHS: Title, Description, Meta */}
           <div className="max-w-4xl">
             {/* LABEL */}
-            <div className="flex items-center gap-3 py-1 overflow-hidden">
-              <span className="projects-text-reveal-top text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs transform-gpu will-change-[transform,opacity]">
-                Portfolio
-              </span>
+            <div className="inline-flex items-center gap-2.5 overflow-hidden">
+              {/* 4-color Google anchor bar */}
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+                <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+                <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+                <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+              </div>
 
-              <span className="projects-accent-line h-px w-10 bg-[var(--accent-primary)] sm:w-12 transform-gpu will-change-[transform]" />
+              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
+              Selected Projects
+              </span>
             </div>
 
             {/* HEADING */}
