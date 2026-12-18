@@ -197,7 +197,7 @@ export default function PortfolioChatbot() {
         onClick={() => setOpenForPathname(pathname)}
         type="button"
         aria-label="Open Portfolio AI Chat"
-        className="group fixed right-5 bottom-20 z-[9997] flex h-14 w-14 cursor-pointer items-center justify-center rounded-full shadow-[var(--accent-primary)]/30 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-[var(--accent-primary)]/40 active:scale-95 md:right-8 md:bottom-8"
+        className="group fixed right-5 bottom-20 z-[9997] flex h-14 w-14 cursor-pointer items-center justify-center rounded-full transition-all duration-300 md:right-8 md:bottom-8"
       >
         <Lottie
           src={meta}
@@ -210,7 +210,7 @@ export default function PortfolioChatbot() {
       {/* BACKDROP */}
       <div
         ref={backdropRef}
-        className="pointer-events-none fixed inset-0 z-[9998] bg-black/55 opacity-0 backdrop-blur-sm"
+        className="pointer-events-none fixed inset-0 z-[9998] bg-black/40 opacity-0 backdrop-blur-xs"
         onClick={handleClose}
         aria-hidden="true"
       />
@@ -231,7 +231,7 @@ export default function PortfolioChatbot() {
           md:top-auto md:right-7 md:bottom-7 md:left-auto
           md:h-[min(740px,calc(100dvh-3.5rem))]
           md:w-[min(720px,calc(100vw-3.5rem))]
-          md:rounded-[28px]
+          md:rounded-xl
           md:border md:border-[var(--border-subtle)]
         "
       >

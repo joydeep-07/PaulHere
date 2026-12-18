@@ -10,6 +10,36 @@ const BACKEND_BASE_URL = RAW_BACKEND_URL.replace(/\/+$/, "").replace(
   "",
 );
 
+const OFFICIAL_SITE_ORIGIN = "https://paul-here.vercel.app";
+const OFFICIAL_SITE_URL = `${OFFICIAL_SITE_ORIGIN}/`;
+const LEGACY_PORTFOLIO_NETLIFY_RE =
+  /(?:https?:\/\/)?(?:www\.)?(?:paulhere|paul-here|joydeep-?paul)\.netlify\.app(\/(?:[^\s)\]>]*[^\s)\]>.,;!?])?)?/gi;
+
+/**
+ * Rewrites legacy portfolio Netlify URLs returned by the external RAG knowledge base
+ * to the official Vercel deployment URL (`https://paul-here.vercel.app/`).
+ */
+function replaceLegacyPortfolioUrls(value: string): string {
+  return value.replace(LEGACY_PORTFOLIO_NETLIFY_RE, (_match, suffix?: string) =>
+    suffix ? `${OFFICIAL_SITE_ORIGIN}${suffix}` : OFFICIAL_SITE_URL,
+  );
+}
+
+function sanitizeUpstreamPayload(payload: unknown): unknown {
+  if (!payload || typeof payload !== "object") return payload;
+  const record = payload as Record<string, unknown>;
+  const next: Record<string, unknown> = { ...record };
+
+  for (const key of ["reply", "answer", "response", "message"] as const) {
+    const val = next[key];
+    if (typeof val === "string") {
+      next[key] = replaceLegacyPortfolioUrls(val);
+    }
+  }
+
+  return next;
+}
+
 const CHAT_TIMEOUT_MS = 45_000;
 const HEALTH_TIMEOUT_MS = 8_000;
 
@@ -106,9 +136,12 @@ export async function POST(req: Request) {
       payload = { success: upstream.ok, message: text };
     }
 
-    return NextResponse.json(payload ?? { success: false }, {
-      status: upstream.status,
-    });
+    return NextResponse.json(
+      sanitizeUpstreamPayload(payload) ?? { success: false },
+      {
+        status: upstream.status,
+      },
+    );
   } catch (err) {
     const isAbort = err instanceof DOMException && err.name === "AbortError";
     return NextResponse.json(

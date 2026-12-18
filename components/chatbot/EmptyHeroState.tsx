@@ -17,7 +17,7 @@ export default function EmptyHeroState() {
       transition={{ duration: 0.28, ease: "easeOut" }}
       className="flex flex-1 flex-col items-center justify-center px-5 text-center select-none"
     >
-      <SparkleIcon size={44} glow className="mb-4 sm:mb-5" />
+      <img src="./ai.png" className="max-h-18" loading="lazy" alt="" />
       <h1 className="max-w-md text-[26px] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-[32px]">
         Let's start a conversation.
       </h1>

@@ -24,6 +24,7 @@ const genos = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://paul-here.vercel.app"),
   title: {
     template: "%s | Paul",
     default: "Paul | Portfolio",

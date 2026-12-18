@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence, easeInOut } from "framer-motion";
+import me from "../../app/assets/images/me.jpeg";
 
 interface BoundingBoxData {
   text: string;
@@ -48,12 +49,12 @@ const MOBILE_AVATAR_CLASSES =
 ============================================================================ */
 function MobileTabletView() {
   return (
-    <section className="block w-full overflow-x-clip pt-10 text-[var(--text-secondary)] selection:bg-[var(--accent-primary)]/20 selection:text-[var(--text-main)] sm:px-10 sm:py-20 lg:hidden">
+    <section className="block w-full overflow-x-clip pt-10 px-3 md:px-0 text-[var(--text-secondary)] selection:bg-[var(--accent-primary)]/20 selection:text-[var(--text-main)] sm:px-10 sm:py-20 lg:hidden">
       <div className="mx-auto w-full max-w-2xl">
         <p className="text-left font-mono text-[1.2rem] font-semibold leading-[1.85] tracking-tight sm:text-2xl sm:leading-[1.8]">
-          Hi, I&apos;m
+          Hi, I&apos;m{" "}
           <img
-            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
+            src={me.src}
             alt="Joydeep Paul"
             className={MOBILE_AVATAR_CLASSES}
           />
@@ -67,7 +68,7 @@ function MobileTabletView() {
             className={MOBILE_AVATAR_CLASSES}
           />
           <span className="font-normal text-[var(--text-main)]">
-            Full Stack &amp;
+            Full Stack
           </span>
           <img
             src="https://m.media-amazon.com/images/I/410aROl18kL.jpg"
@@ -75,7 +76,7 @@ function MobileTabletView() {
             className={MOBILE_AVATAR_CLASSES}
           />
           <span className="font-normal text-[var(--text-main)]">
-            Frontend Engineer
+          {" "}  &amp; Frontend Engineer
           </span>{" "}
           Building{" "}
           <span className="font-normal text-[var(--text-main)]">

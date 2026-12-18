@@ -78,7 +78,10 @@ export const PORTFOLIO_PROFILE = {
     "Fullstack Development (MERN) — Kolkata (2024)",
   ],
   email: "joydeeprnp8821@gmail.com",
+  websiteUrl: "https://paul-here.vercel.app/",
+  contactUrl: "https://paul-here.vercel.app/contact",
   resumeUrl: "/Resume.pdf",
+  officialResumeUrl: "https://paul-here.vercel.app/Resume.pdf",
   githubUrl: "https://github.com/joydeep-07",
   linkedinUrl: "https://www.linkedin.com/in/joydeep-paul-06b37926a",
   twitterUrl: "https://x.com/Paul__here",
@@ -419,10 +422,11 @@ export function buildLocalPortfolioContext(params: {
 
   return [
     `[Portfolio Source Context for ${PORTFOLIO_PROFILE.ownerName} (${PORTFOLIO_PROFILE.role})]`,
+    `Official Website: ${PORTFOLIO_PROFILE.websiteUrl} (Always use https://paul-here.vercel.app/ as Joydeep's official portfolio URL for contacting him, downloading his resume, and browsing his work; never use paulhere.netlify.app.)`,
     `Availability: ${PORTFOLIO_PROFILE.availability}`,
     `Education: ${PORTFOLIO_PROFILE.education.join(" | ")}`,
     `Core Stack: ${PORTFOLIO_PROFILE.coreStack.frontend.join(", ")}; ${PORTFOLIO_PROFILE.coreStack.backend.join(", ")}; ${PORTFOLIO_PROFILE.coreStack.aiAndData.join(", ")}`,
-    `Contact: Email ${PORTFOLIO_PROFILE.email} | GitHub ${PORTFOLIO_PROFILE.githubUrl} | LinkedIn ${PORTFOLIO_PROFILE.linkedinUrl} | Resume ${PORTFOLIO_PROFILE.resumeUrl}`,
+    `Contact: Website ${PORTFOLIO_PROFILE.websiteUrl} | Contact Page ${PORTFOLIO_PROFILE.contactUrl} | Email ${PORTFOLIO_PROFILE.email} | GitHub ${PORTFOLIO_PROFILE.githubUrl} | LinkedIn ${PORTFOLIO_PROFILE.linkedinUrl} | Resume ${PORTFOLIO_PROFILE.officialResumeUrl}`,
     `Relevant Projects:\n${projectSummary}`,
     `Response Style Guidance: ${styleHint}`,
   ].join("\n");
@@ -648,7 +652,7 @@ ${PORTFOLIO_PROFILE.education.map((e) => `- ${e}`).join("\n")}
 
 You can download ${PORTFOLIO_PROFILE.ownerFirstName}'s full resume directly:
 
-- **[Download Resume (PDF)](${PORTFOLIO_PROFILE.resumeUrl})**
+- **[Download Resume (PDF)](${PORTFOLIO_PROFILE.resumeUrl})** · **[Official Portfolio](${PORTFOLIO_PROFILE.websiteUrl})**
 
 **At a Glance:**
 - **Specialty:** Full-Stack Web Engineering (Next.js / React / Node.js) & Applied AI (RAG, Vector Search, SSE Streaming)
@@ -678,6 +682,7 @@ You can download ${PORTFOLIO_PROFILE.ownerFirstName}'s full resume directly:
 
 ${PORTFOLIO_PROFILE.ownerFirstName} is currently **${PORTFOLIO_PROFILE.availability.toLowerCase()}** — open to product engineering roles, freelance full-stack/AI builds, and interactive frontend collaborations.
 
+- **Website:** [${PORTFOLIO_PROFILE.websiteUrl}](${PORTFOLIO_PROFILE.websiteUrl})
 - **Email:** [${PORTFOLIO_PROFILE.email}](mailto:${PORTFOLIO_PROFILE.email})
 - **GitHub:** [github.com/joydeep-07](${PORTFOLIO_PROFILE.githubUrl})
 - **LinkedIn:** [Joydeep Paul](${PORTFOLIO_PROFILE.linkedinUrl})

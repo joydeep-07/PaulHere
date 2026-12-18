@@ -276,11 +276,14 @@ export default function PortfolioChatExperience({
         variant === "fullpage" ? "h-[100dvh] w-full" : "h-full w-full"
       }`}
     >
-      {/* Theme-aware Ambient Bottom / Lower-Right Mesh Glow */}
+      {/* Theme-aware Empty-State Crisp Sky-Blue (Light) / Rich Dark-Blue (Dark) Gradient */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+        className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-500 ${
+          isEmpty ? "opacity-100" : "opacity-0"
+        }`}
       >
+       
         {/* Primary radial wash rising from lower-right / bottom */}
         <div
           className="absolute inset-x-0 bottom-0 h-[62%] transition-all duration-500"
@@ -289,7 +292,7 @@ export default function PortfolioChatExperience({
               "radial-gradient(110% 85% at 72% 108%, var(--mesh-glow-primary) 0%, var(--mesh-glow-secondary) 38%, transparent 78%)",
           }}
         />
-        {/* Secondary muted lavender / violet bloom on lower-left */}
+        {/* Secondary muted bloom on lower-left */}
         <div
           className="absolute -bottom-24 left-[-10%] h-[360px] w-[75%] rounded-full blur-3xl transition-all duration-500"
           style={{

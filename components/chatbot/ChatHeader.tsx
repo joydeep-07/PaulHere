@@ -208,78 +208,7 @@ export default function ChatHeader({
           </Link>
         )}
 
-        <div ref={avatarRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setAvatarOpen((prev) => !prev)}
-            aria-label="Portfolio profile and theme"
-            title={`${PORTFOLIO_PROFILE.ownerName} — ${PORTFOLIO_PROFILE.role}`}
-            className="relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full ring-1 ring-[var(--border-strong)] transition-transform duration-150 hover:scale-105 hover:ring-[var(--chat-accent)] active:scale-95"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={meAvatar.src}
-              alt={PORTFOLIO_PROFILE.ownerName}
-              className="h-full w-full object-cover"
-            />
-          </button>
-
-          <AnimatePresence>
-            {avatarOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-                style={{ boxShadow: "var(--shadow-popover)" }}
-                className="absolute top-full right-0 z-50 mt-2 w-64 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-popover)] p-3.5 backdrop-blur-xl"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={meAvatar.src}
-                      alt={PORTFOLIO_PROFILE.ownerName}
-                      className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[var(--border-subtle)]"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                        {PORTFOLIO_PROFILE.ownerName}
-                      </p>
-                      <p className="truncate text-xs text-[var(--text-muted)]">
-                        {PORTFOLIO_PROFILE.role}
-                      </p>
-                    </div>
-                  </div>
-                  <ThemeToggle className="border border-[var(--border-subtle)]/50 bg-[var(--bg-secondary)]/50" />
-                </div>
-
-                <p className="mt-2.5 rounded-sm border border-[var(--border-subtle)]/50 bg-[var(--bg-secondary)]/50 px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                  {PORTFOLIO_PROFILE.availability}
-                </p>
-
-                <div className="mt-3 grid grid-cols-2 gap-1.5">
-                  <Link
-                    href="/about"
-                    onClick={() => setAvatarOpen(false)}
-                    className="rounded-sm border border-[var(--border-subtle)]/50 bg-[var(--bg-secondary)]/50 px-3 py-1.5 text-center text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]"
-                  >
-                    About
-                  </Link>
-                  <a
-                    href={PORTFOLIO_PROFILE.resumeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setAvatarOpen(false)}
-                    className="rounded-sm bg-[var(--chat-accent-soft)]/50 px-3 py-1.5 text-center text-xs font-medium text-[var(--chat-accent)] transition-opacity hover:opacity-85"
-                  >
-                    Resume
-                  </a>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+      
 
         {onClose && (
           <button
@@ -287,7 +216,7 @@ export default function ChatHeader({
             onClick={onClose}
             aria-label="Close Portfolio AI"
             title="Close"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--icon-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--icon-primary)] active:scale-95"
+            className="flex h-9 w-9 md:hidden cursor-pointer items-center justify-center rounded-full text-[var(--icon-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--icon-primary)] active:scale-95"
           >
             <X size={18} />
           </button>

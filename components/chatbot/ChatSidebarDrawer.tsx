@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  FileText,
+  ChevronLeft,
   FolderKanban,
   Home,
   Mail,
@@ -13,16 +13,13 @@ import {
   Sparkles,
   Trash2,
   User,
-  X,
 } from "lucide-react";
-import ThemeToggle from "@/components/ThemeToggle";
 import {
   MENTION_FILTERS,
   PORTFOLIO_PROFILE,
   type MentionFilterConfig,
   type SavedConversation,
 } from "@/data/portfolioChatbot";
-import SparkleIcon from "./SparkleIcon";
 
 interface ChatSidebarDrawerProps {
   isOpen: boolean;
@@ -83,34 +80,17 @@ export default function ChatSidebarDrawer({
             transition={{ type: "spring", stiffness: 360, damping: 36 }}
             aria-label="Chat history and portfolio navigation"
             style={{ boxShadow: "var(--shadow-popover)" }}
-            className="absolute inset-y-0 left-0 z-50 flex w-[84%] max-w-[312px] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-drawer)] text-[var(--text-primary)] backdrop-blur-2xl"
+            className="absolute inset-y-0 left-0 z-50 flex w-[84%] max-w-[312px] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-main)] text-[var(--text-primary)] backdrop-blur-2xl"
           >
             {/* Drawer Header */}
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3.5">
+            <div className="flex items-center justify-between px-4 py-2">
               <div className="flex items-center gap-2.5">
-                <SparkleIcon size={22} />
+               <img src="./ai.png" className="h-8 w-8" alt="" />
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                     {PORTFOLIO_PROFILE.brandTitle}
                   </span>
-                  <span className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
-                    <span
-                      className="inline-block h-1.5 w-1.5 rounded-full"
-                      style={{
-                        backgroundColor:
-                          backendStatus === "online"
-                            ? "var(--google-green)"
-                            : backendStatus === "waking"
-                              ? "var(--google-yellow)"
-                              : "var(--icon-muted)",
-                      }}
-                    />
-                    {backendStatus === "online"
-                      ? "Live API connected"
-                      : backendStatus === "waking"
-                        ? "Render waking / hybrid fallback"
-                        : "Hybrid AI ready"}
-                  </span>
+                  
                 </div>
               </div>
               <button
@@ -119,7 +99,7 @@ export default function ChatSidebarDrawer({
                 aria-label="Close menu"
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--icon-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--icon-primary)]"
               >
-                <X size={17} />
+               <ChevronLeft size={17} />
               </button>
             </div>
             {/* New Chat CTA */}
@@ -199,6 +179,11 @@ export default function ChatSidebarDrawer({
                 )}
               </div>
 
+              {/* Portfolio Pages */}
+            </div>
+
+            {/* Footer – Portfolio Navigation */}
+            <div className="border-t border-[var(--border-subtle)] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {/* Quick Context Filters */}
               <div>
                 <p className="mb-2 px-2 text-[11px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
@@ -226,42 +211,7 @@ export default function ChatSidebarDrawer({
                   ))}
                 </div>
               </div>
-
-              {/* Portfolio Pages */}
             </div>
-           
-            {/* Footer – Portfolio Navigation */}
-            <div className="border-t border-[var(--border-subtle)] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <div className="mb-3 flex items-center justify-between px-1">
-                <p className="text-[10px] font-semibold tracking-[0.16em] text-[var(--text-muted)] uppercase">
-                  Portfolio Pages
-                </p>
-              </div>
-
-              <nav className="grid grid-cols-2 gap-2">
-                {PORTFOLIO_LINKS.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={onClose}
-                      className="group flex items-center gap-2.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2.5 text-xs font-medium text-[var(--text-secondary)] transition-all duration-200 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-                    >
-                      <Icon
-                        size={14}
-                        strokeWidth={1.8}
-                        className="shrink-0 text-[var(--icon-muted)] transition-colors duration-200 group-hover:text-[var(--text-primary)]"
-                      />
-
-                      <span className="truncate">{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-            
           </motion.aside>
         </>
       )}
