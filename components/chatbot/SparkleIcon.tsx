@@ -1,12 +1,32 @@
-import { Sparkle } from 'lucide-react'
-import React from 'react'
+import React from "react";
 
-const SparkleIcon = () => {
-  return (
-    <div className='flex justify-center items-center rounded-full'>
-     <img src="./ai.png" className='max-h-9' loading='lazy' alt="" />
-    </div>
-  )
+interface SparkleIconProps {
+  size?: number;
+  className?: string;
+  animate?: boolean;
+  glow?: boolean;
 }
 
-export default SparkleIcon
+const SparkleIcon = ({
+  size,
+  className = "",
+  animate = false,
+}: SparkleIconProps) => {
+  return (
+    <div
+      className={`flex items-center justify-center rounded-full ${className}`.trim()}
+      style={size ? { width: size, height: size } : undefined}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/ai.png"
+        alt=""
+        loading="lazy"
+        style={size ? { width: size, height: size } : undefined}
+        className={`object-contain ${size ? "" : "max-h-9"} ${animate ? "animate-pulse" : ""}`.trim()}
+      />
+    </div>
+  );
+};
+
+export default SparkleIcon;
