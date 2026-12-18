@@ -230,7 +230,7 @@ export default function ChatThread({
       >
         <div
           ref={contentRef}
-          className="mx-auto flex w-full max-w-2xl flex-col gap-6 pb-2"
+          className="mx-auto flex w-full max-w-4xl flex-col gap-6 pb-2"
         >
           {messages.map((item, idx) => {
             const isUser = item.type === "user";
