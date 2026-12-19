@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import { ChevronLeft } from "lucide-react";
 import {
+  AccentHeader,
   Badge,
   Button,
   Card,
   SECTION_HEADING_CLASSES,
   SECTION_SUBHEADING_CLASSES,
 } from "@/components/ui";
+
+const GOOGLE_PARTNERS = [
+  "var(--google-blue)",
+  "var(--google-green)",
+  "var(--google-yellow)",
+] as const;
 
 export const metadata: Metadata = {
   title: "MERN Architecture",
@@ -73,8 +80,14 @@ export default function MernArchitecturePage() {
       </div>
 
       <header className="space-y-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="blue">MERN Architecture</Badge>
+        <div className="flex flex-wrap items-center gap-3">
+          <AccentHeader
+            text="MERN Architecture"
+            blueWidth="4px"
+            greenWidth="4px"
+            yellowWidth="4px"
+            redWidth="4px"
+          />
           <span className="font-mono text-xs text-[var(--text-secondary)]">
             Feb 2026 · 8 min read
           </span>
@@ -82,7 +95,7 @@ export default function MernArchitecturePage() {
 
         <h1 className={SECTION_HEADING_CLASSES}>
           Latest Insights on{" "}
-          <span className="text-[var(--accent-primary)]">
+          <span className="text-[var(--google-yellow)]">
             MERN Architecture
           </span>
         </h1>
@@ -112,10 +125,13 @@ export default function MernArchitecturePage() {
       </Card>
 
       <div className="space-y-8">
-        {sections.map((section) => (
+        {sections.map((section, index) => (
           <Card key={section.number} className="p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-3">
-              <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent-primary)]">
+              <span
+                className="font-mono text-xs uppercase tracking-[0.2em]"
+                style={{ color: GOOGLE_PARTNERS[index % GOOGLE_PARTNERS.length] }}
+              >
                 {section.number} / {section.label}
               </span>
             </div>
@@ -131,7 +147,7 @@ export default function MernArchitecturePage() {
         ))}
 
         <Card className="p-6 sm:p-8 space-y-5">
-          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--google-green)]">
+          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--google-blue)]">
             05 / Architecture Best Practices
           </span>
           <h2 className="font-instrument-serif text-2xl sm:text-3xl text-[var(--text-main)]">
@@ -143,7 +159,10 @@ export default function MernArchitecturePage() {
                 key={practice}
                 className="flex items-center gap-3 rounded-xl border border-[var(--border-light)] bg-[var(--bg-main)] px-4 py-3"
               >
-                <span className="font-mono text-xs text-[var(--accent-primary)]">
+                <span
+                  className="font-mono text-xs"
+                  style={{ color: GOOGLE_PARTNERS[index % GOOGLE_PARTNERS.length] }}
+                >
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="text-xs sm:text-sm font-medium text-[var(--text-main)]">

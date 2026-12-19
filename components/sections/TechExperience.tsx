@@ -42,10 +42,7 @@ const TechExperience: React.FC = () => {
           >
             <AccentHeader
               text="Technical Stack"
-              blueWidth="4px"
-              redWidth="4px"
-              yellowWidth="4px"
-              greenWidth="4px"
+             
             />
 
             <h2 className={SECTION_HEADING_CLASSES}>

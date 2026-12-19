@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useMemo } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { FiChevronRight, FiArrowRight, FiCode, FiX } from "react-icons/fi";
 import gsap from "gsap";
@@ -13,6 +14,7 @@ import {
 } from "@/data/featured";
 import { ChevronRight, Layers } from "lucide-react";
 import {
+  AccentHeader,
   SECTION_HEADING_CLASSES,
   SECTION_SUBHEADING_CLASSES,
 } from "@/components/ui";
@@ -236,19 +238,7 @@ const Featured: React.FC = () => {
       <div className="mx-auto max-w-[1440px]">
         {/* Header */}
         <div className="mb-10 max-w-3xl lg:mb-16">
-          <div className="inline-flex mb-4 items-center gap-2.5 overflow-hidden">
-            {/* 4-color Google anchor bar */}
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
-            </div>
-
-            <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
-              Featured
-            </span>
-          </div>
+          <AccentHeader text="Featured" className="mb-4" />
 
           <h2
             className={SECTION_HEADING_CLASSES}
@@ -262,7 +252,7 @@ const Featured: React.FC = () => {
             <div className="overflow-hidden">
               <span
                 className="feat-heading-line block"
-                style={{ color: "var(--google-blue)" }}
+                style={{ color: "var(--google-yellow)" }}
               >
                 modern products.
               </span>
@@ -766,15 +756,16 @@ const Featured: React.FC = () => {
                 className="border-t px-4 py-6"
                 style={{ borderColor: "var(--border-light)" }}
               >
-                <button
-                  type="button"
-                  className="w-full rounded-sm py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-white"
+                <Link
+                  href="/projects"
+                  onClick={() => setSelectedCategory(null)}
+                  className="flex w-full items-center justify-center rounded-sm py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-90"
                   style={{
                     backgroundColor: selectedAccent,
                   }}
                 >
                   Explore more projects
-                </button>
+                </Link>
               </div>
             </motion.div>
           </>

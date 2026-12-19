@@ -140,7 +140,7 @@ const DesignProcess: React.FC = () => {
           <div className="py-1">
             <h2 className="font-instrument-serif mt-4 text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl md:text-6xl">
               How I Build &amp; Ship{" "}
-              <span className="text-[var(--google-blue)]">
+              <span className="text-[var(--google-green)]">
                 Practical Solutions
               </span>
             </h2>
@@ -153,8 +153,6 @@ const DesignProcess: React.FC = () => {
               right into their workflow.
             </p>
           </div>
-
-          
         </div>
 
         {/* CONTENT */}
@@ -214,10 +212,6 @@ const DesignProcess: React.FC = () => {
           {/* RIGHT — SUPPORTING CONTENT */}
           <div className="lg:col-span-5">
             <div className="inline-flex items-center gap-2 ">
-              <span className="flex items-center gap-1" aria-hidden="true">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
-              </span>
               <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
                 My Approach
               </span>
@@ -268,14 +262,6 @@ const DesignProcess: React.FC = () => {
                   </div>
                 </div>
               ))}
-            </div>
-
-            {/* 4-color Google anchor bar */}
-            <div className="mt-6 flex items-center gap-1.5" aria-hidden="true">
-              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
             </div>
           </div>
         </div>

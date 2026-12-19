@@ -26,7 +26,7 @@ const Scale: React.FC = () => {
       className="hidden md:block fixed right-0 top-0 z-50 h-screen w-[2px] pointer-events-none"
     >
       <div
-        className="w-full bg-[var(--accent-primary)] origin-top transition-[height] duration-100"
+        className="w-full bg-[var(--google-blue)] origin-top transition-[height] duration-100"
         style={{ height: `${progress}%` }}
       />
     </div>

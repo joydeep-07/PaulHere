@@ -1,5 +1,5 @@
 import React from "react";
-import Badge from "./Badge";
+import AccentHeader from "./AccentHeader";
 
 /**
  * Standard About-page section heading classes (`InstrumentSerif`).
@@ -33,7 +33,7 @@ export function SectionHeading({
 }
 
 export interface SectionHeaderProps {
-  title: string;
+  title: React.ReactNode;
   description?: string;
   badge?: string;
   className?: string;
@@ -47,7 +47,15 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   return (
     <div className={`space-y-4 mb-12 ${className}`.trim()}>
-      {badge && <Badge variant="green">{badge}</Badge>}
+      {badge && (
+        <AccentHeader
+          text={badge}
+          blueWidth="4px"
+          greenWidth="4px"
+          yellowWidth="4px"
+          redWidth="4px"
+        />
+      )}
       <h1 className={SECTION_HEADING_CLASSES}>{title}</h1>
       {description && (
         <p className="text-xs sm:text-sm leading-[1.9] text-[var(--text-secondary)] max-w-2xl">

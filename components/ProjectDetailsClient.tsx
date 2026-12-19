@@ -4,6 +4,7 @@ import React from "react";
 import { ChevronLeft, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { ProjectItem } from "@/data/projects";
 import {
+  AccentHeader,
   Card,
   CardHeader,
   CardTitle,
@@ -13,6 +14,13 @@ import {
   Button,
   SECTION_HEADING_CLASSES,
 } from "@/components/ui";
+
+const GOOGLE_PARTNERS = [
+  "var(--google-blue)",
+  "var(--google-green)",
+  "var(--google-yellow)",
+  "var(--google-red)",
+] as const;
 
 interface ProjectDetailsClientProps {
   project?: ProjectItem;
@@ -55,12 +63,13 @@ export default function ProjectDetailsClient({
       {/* Hero Header */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
         <div className="lg:col-span-6 space-y-5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Badge variant={project.badgeVariant}>{project.category}</Badge>
-            <span className="font-mono text-xs text-[var(--text-secondary)]">
-              / {project.year}
-            </span>
-          </div>
+          <AccentHeader
+            text={`${project.category} · ${project.year}`}
+            blueWidth="4px"
+            greenWidth="4px"
+            yellowWidth="4px"
+            redWidth="4px"
+          />
 
           <h1 className={SECTION_HEADING_CLASSES}>
             {project.title}
@@ -84,7 +93,7 @@ export default function ProjectDetailsClient({
                 href={project.liveLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-primary)] px-6 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-90"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--google-blue)] px-6 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-90"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Live Preview</span>
@@ -106,7 +115,7 @@ export default function ProjectDetailsClient({
 
       {/* 01 / Overview */}
       <Card className="p-6 sm:p-8 space-y-3">
-        <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent-primary)]">
+        <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--google-blue)]">
           01 / Overview
         </span>
         <p className="text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
@@ -117,7 +126,7 @@ export default function ProjectDetailsClient({
       {/* 02 / Features */}
       <section className="space-y-5">
         <div className="flex items-center gap-3">
-          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--google-blue)]">
+          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--google-green)]">
             02 / Features
           </span>
           <span className="h-px flex-1 bg-[var(--border-light)]" />
@@ -127,7 +136,8 @@ export default function ProjectDetailsClient({
           {project.features.map((feature, index) => (
             <Card key={index} className="p-4 flex items-start gap-3">
               <CheckCircle2
-                className="h-4 w-4 shrink-0 mt-0.5 text-[var(--accent-primary)]"
+                className="h-4 w-4 shrink-0 mt-0.5"
+                style={{ color: GOOGLE_PARTNERS[index % GOOGLE_PARTNERS.length] }}
                 aria-hidden="true"
               />
               <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -171,7 +181,7 @@ export default function ProjectDetailsClient({
       {/* 04 / Takeaways */}
       {project.takeaways && project.takeaways.length > 0 && (
         <Card className="p-6 sm:p-8 space-y-3">
-          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--google-green)]">
+          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--google-blue)]">
             04 / Key Takeaways
           </span>
           <CardContent className="p-0 space-y-3">

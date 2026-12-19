@@ -29,7 +29,7 @@ const HoverWord = React.memo(function HoverWord({
     <span
       onMouseEnter={(e) => onEnter(e, label)}
       onMouseLeave={onLeave}
-      className="cursor-default font-light text-[var(--text-main)] transition-colors duration-200 hover:text-[var(--accent-primary)]"
+      className="cursor-default font-light text-[var(--text-main)] transition-colors duration-200 hover:text-[var(--google-blue)]"
     >
       {children}
     </span>
@@ -49,7 +49,7 @@ const MOBILE_AVATAR_CLASSES =
 ============================================================================ */
 function MobileTabletView() {
   return (
-    <section className="block w-full overflow-x-clip pt-10 px-3 md:px-0 text-[var(--text-secondary)] selection:bg-[var(--accent-primary)]/20 selection:text-[var(--text-main)] sm:px-10 sm:py-20 lg:hidden">
+    <section className="block w-full overflow-x-clip pt-10 px-3 md:px-0 text-[var(--text-secondary)] selection:bg-[var(--google-blue)]/20 selection:text-[var(--text-main)] sm:px-10 sm:py-20 lg:hidden">
       <div className="mx-auto w-full max-w-2xl">
         <p className="text-left font-mono text-[1.2rem] font-semibold leading-[1.85] tracking-tight sm:text-2xl sm:leading-[1.8]">
           Hi, I&apos;m{" "}
@@ -133,7 +133,7 @@ function LaptopDesktopView() {
   }, []);
 
   return (
-    <section className="relative hidden w-full items-center justify-center overflow-x-clip px-6 py-28 text-[var(--text-secondary)] transition-colors duration-300 selection:bg-[var(--accent-primary)]/20 selection:text-[var(--text-main)] sm:px-12 lg:flex lg:px-16">
+    <section className="relative hidden w-full items-center justify-center overflow-x-clip px-6 py-28 text-[var(--text-secondary)] transition-colors duration-300 selection:bg-[var(--google-blue)]/20 selection:text-[var(--text-main)] sm:px-12 lg:flex lg:px-16">
       <div
         ref={containerRef}
         className="relative w-full text-center text-xl font-semibild font-mono leading-[1.45] tracking-tight sm:text-3xl lg:text-[2.55rem]"
@@ -168,13 +168,13 @@ function LaptopDesktopView() {
                 damping: 30,
                 mass: 0.75,
               }}
-              className="pointer-events-none absolute left-0 top-0 z-20 rounded-md border-[1.5px] border-[var(--accent-primary)] bg-[var(--accent-primary)]/[0.08]"
+              className="pointer-events-none absolute left-0 top-0 z-20 rounded-md border-[1.5px] border-[var(--google-blue)] bg-[var(--google-blue)]/[0.08]"
             >
               {/* Crisp Corner Anchor Nodes */}
-              <span className="absolute -left-1 -top-1 h-2 w-2 rounded-[1.5px] border-[1.5px] border-[var(--accent-primary)] bg-[var(--bg-main)] shadow-xs" />
-              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-[1.5px] border-[1.5px] border-[var(--accent-primary)] bg-[var(--bg-main)] shadow-xs" />
-              <span className="absolute -bottom-1 -left-1 h-2 w-2 rounded-[1.5px] border-[1.5px] border-[var(--accent-primary)] bg-[var(--bg-main)] shadow-xs" />
-              <span className="absolute -bottom-1 -right-1 h-2 w-2 rounded-[1.5px] border-[1.5px] border-[var(--accent-primary)] bg-[var(--bg-main)] shadow-xs" />
+              <span className="absolute -left-1 -top-1 h-2 w-2 rounded-[1.5px] border-[1.5px] border-[var(--google-blue)] bg-[var(--bg-main)] shadow-xs" />
+              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-[1.5px] border-[1.5px] border-[var(--google-blue)] bg-[var(--bg-main)] shadow-xs" />
+              <span className="absolute -bottom-1 -left-1 h-2 w-2 rounded-[1.5px] border-[1.5px] border-[var(--google-blue)] bg-[var(--bg-main)] shadow-xs" />
+              <span className="absolute -bottom-1 -right-1 h-2 w-2 rounded-[1.5px] border-[1.5px] border-[var(--google-blue)] bg-[var(--bg-main)] shadow-xs" />
 
               {/* Dimension & Layer Pill Badge */}
               <motion.div
@@ -184,7 +184,7 @@ function LaptopDesktopView() {
                   stiffness: 380,
                   damping: 32,
                 }}
-                className="absolute -bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent-primary)] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-normal text-white shadow-md sm:text-[11px]"
+                className="absolute -bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--google-blue)] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-normal text-white shadow-md sm:text-[11px]"
               >
                 <span>{hoverBox.text}</span>
                 <span className="opacity-65">|</span>

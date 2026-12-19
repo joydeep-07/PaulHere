@@ -1,6 +1,7 @@
 import { Mail, Phone } from "lucide-react";
 import { FaInstagram, FaXTwitter, FaLinkedin, FaGithub } from "react-icons/fa6";
 import { SECTION_HEADING_CLASSES } from "@/components/ui";
+import AccentHeader from "../ui/AccentHeader";
 
 const socials = [
   {
@@ -31,7 +32,7 @@ const socials = [
 ];
 
 const buttonClasses =
-  "flex items-center justify-center gap-2 rounded-sm border border-[var(--border-light)] px-3 py-2.5 text-[var(--text-secondary)]";
+  "flex items-center justify-center gap-2 rounded-sm border border-[var(--border-light)] px-3 py-2.5 text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--google-blue)]/40 hover:bg-[var(--google-blue)]/5 hover:text-[var(--google-blue)]";
 
 const iconClasses = "h-3.5 w-3.5 shrink-0";
 
@@ -44,19 +45,7 @@ const Footer = () => {
       <div className="mx-auto px-3 md:px-12 py-6 pb-22 md:pb-6">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2.5 overflow-hidden">
-              {/* 4-color Google anchor bar */}
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
-                <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-                <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-                <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
-              </div>
-
-              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
-                Get In Touch
-              </span>
-            </div>
+            <AccentHeader text="get in touch"/>
 
             <div className="overflow-hidden">
               <h2 className={`mt-5 ${SECTION_HEADING_CLASSES}`}>
@@ -75,15 +64,7 @@ const Footer = () => {
           </div>
 
           <div className="lg:col-span-5 lg:border-l lg:border-[var(--border-light)]/50 lg:pl-10">
-            <div className="inline-flex items-center gap-2.5">
-              <span className="flex items-center gap-1" aria-hidden="true">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
-              </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
-                Connect
-              </span>
-            </div>
+            <AccentHeader text="Connect" />
 
             <div>
               <p className="mt-4 max-w-sm text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">

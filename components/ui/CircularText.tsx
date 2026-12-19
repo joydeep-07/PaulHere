@@ -111,8 +111,8 @@ const CircularText = ({
           absolute top-1/2 left-1/2 
           -translate-x-1/2 -translate-y-1/2
           text-sm p-6 rounded-full 
-          bg-[var(--accent-primary)]/20 
-          text-[var(--text-main)]
+          bg-[var(--google-blue)]/15 
+          text-[var(--google-blue)]
           z-10 rotate-45 
           flex items-center justify-center
         "

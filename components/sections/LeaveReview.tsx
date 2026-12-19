@@ -262,12 +262,23 @@ export default function LeaveReview() {
               bg-[var(--bg-main)] border-t border-[var(--border-light)]
               shadow-[0_20px_60px_rgba(0,0,0,0.25)] overflow-y-auto rounded-t-4xl md:rounded-none"
             >
+              {/* 4-color Google solid top border */}
+              <div
+                aria-hidden="true"
+                className="grid h-[3px] w-full shrink-0 grid-cols-4"
+              >
+                <span className="bg-[var(--google-blue)]" />
+                <span className="bg-[var(--google-red)]" />
+                <span className="bg-[var(--google-yellow)]" />
+                <span className="bg-[var(--google-green)]" />
+              </div>
+
               {/* Header */}
               <div className="flex justify-between items-center px-6 md:px-8 pt-8 md:pt-6 pb-4">
                 <div className="shrink-0">
                   <h2 className={SECTION_SUBHEADING_CLASSES}>
                     Share Your{" "}
-                    <span className="text-[var(--accent-primary)]">
+                    <span className="text-[var(--google-green)]">
                       Experience
                     </span>
                   </h2>
@@ -293,7 +304,7 @@ export default function LeaveReview() {
                     placeholder="Enter your name"
                     className="w-full border-b border-[var(--border-light)]
                     bg-transparent px-4 py-3 text-sm outline-none
-                    focus:border-[var(--accent-primary)]/50 transition-colors"
+                    focus:border-[var(--google-blue)]/60 transition-colors"
                   />
                   {errors.name && (
                     <p className="text-xs text-red-400 mt-1">
@@ -310,11 +321,11 @@ export default function LeaveReview() {
                     rounded-xl px-6 py-3 flex flex-col items-center justify-center
                     text-center bg-[var(--bg-secondary)]/40
                     hover:bg-[var(--bg-secondary)]/70
-                    hover:border-[var(--accent-primary)]/60
+                    hover:border-[var(--google-blue)]/60
                     transition-all"
                   >
                     {croppedFile ? (
-                      <p className="mt-1 text-sm text-[var(--accent-primary)] font-medium">
+                      <p className="mt-1 text-sm text-[var(--google-blue)] font-medium">
                         {croppedFile.name}
                       </p>
                     ) : (
@@ -347,7 +358,7 @@ export default function LeaveReview() {
                     onFocus={handleFocus}
                     placeholder="Senior Software Developer"
                     className="w-full border-b border-[var(--border-light)]
-                    bg-transparent px-4 py-3 text-sm outline-none focus:border-[var(--accent-primary)]/50"
+                    bg-transparent px-4 py-3 text-sm outline-none focus:border-[var(--google-blue)]/60"
                   />
                   {errors.role && (
                     <p className="text-xs text-red-400 mt-1">
@@ -367,7 +378,7 @@ export default function LeaveReview() {
                     rows={4}
                     placeholder="Write your experience..."
                     className="w-full rounded-xl border border-[var(--border-light)]
-                    bg-transparent px-4 py-3 text-sm resize-none outline-none focus:border-[var(--accent-primary)]/50"
+                    bg-transparent px-4 py-3 text-sm resize-none outline-none focus:border-[var(--google-blue)]/60"
                   />
                   {errors.review && (
                     <p className="text-xs text-red-400 mt-1">
@@ -406,14 +417,25 @@ export default function LeaveReview() {
       {cropModalOpen && imageSrc && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-3 sm:p-4">
           <div
-            className="w-full max-w-xl h-[80vh] sm:h-[85vh] md:h-auto
+            className="relative w-full max-w-xl h-[80vh] sm:h-[85vh] md:h-auto
             flex flex-col overflow-hidden rounded-xl border border-white/10
             bg-[var(--bg-main)]/95 shadow-[0_30px_80px_rgba(0,0,0,0.45)]"
           >
+            {/* 4-color Google solid top border */}
+            <div
+              aria-hidden="true"
+              className="grid h-[3px] w-full shrink-0 grid-cols-4"
+            >
+              <span className="bg-[var(--google-blue)]" />
+              <span className="bg-[var(--google-red)]" />
+              <span className="bg-[var(--google-yellow)]" />
+              <span className="bg-[var(--google-green)]" />
+            </div>
+
             {/* Header */}
             <div className="flex items-center justify-between px-4 sm:px-6 md:px-8 pt-5 sm:pt-6 md:pt-7 pb-4 sm:pb-5 border-b border-[var(--border-light)] shrink-0">
               <div>
-                <h3 className="text-lg sm:text-xl font-instrument-serif text-[var(--accent-primary)] tracking-[0.02em]">
+                <h3 className="text-lg sm:text-xl font-instrument-serif text-[var(--google-blue)] tracking-[0.02em]">
                   Crop Profile Photo
                 </h3>
                 <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)]">
@@ -457,7 +479,7 @@ export default function LeaveReview() {
                 <button
                   type="button"
                   onClick={handleCropSave}
-                  className="w-full sm:w-auto px-7 py-3 sm:py-2.5 rounded-full bg-[var(--accent-primary)] text-white text-sm shadow-lg hover:opacity-90 transition-all"
+                  className="w-full sm:w-auto px-7 py-3 sm:py-2.5 rounded-full bg-[var(--google-blue)] text-white text-sm shadow-lg hover:opacity-90 transition-all"
                 >
                   Save Photo
                 </button>

@@ -11,7 +11,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { supabase } from "./supabaseClient";
 import ContactFaq from "./sections/ContactFaq";
-import { SECTION_HEADING_CLASSES } from "@/components/ui";
+import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -74,7 +74,7 @@ function OutlinedField({
             error
               ? "text-red-500"
               : focused
-                ? "text-[var(--accent-primary)]"
+                ? "text-[var(--google-blue)]"
                 : "text-[var(--text-secondary)]"
           }`}
         >
@@ -97,8 +97,8 @@ function OutlinedField({
               error
                 ? "border-red-500"
                 : focused
-                  ? "border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]"
-                  : "border-[var(--border-light)] hover:border-[var(--accent-primary)]"
+                  ? "border-[var(--google-blue)] ring-1 ring-[var(--google-blue)]"
+                  : "border-[var(--border-light)] hover:border-[var(--google-blue)]"
             }`}
           />
         ) : (
@@ -117,8 +117,8 @@ function OutlinedField({
               error
                 ? "border-red-500"
                 : focused
-                  ? "border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]"
-                  : "border-[var(--border-light)] hover:border-[var(--accent-primary)]"
+                  ? "border-[var(--google-blue)] ring-1 ring-[var(--google-blue)]"
+                  : "border-[var(--border-light)] hover:border-[var(--google-blue)]"
             }`}
           />
         )}
@@ -362,25 +362,13 @@ export default function Contacts() {
             <div className="lg:col-span-5 flex flex-col justify-between">
               <div>
                 {/* HEADER SECTION */}
-                <div className="inline-flex items-center gap-2.5 overflow-hidden">
-                  {/* 4-color Google anchor bar */}
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
-                    <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-                    <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-                    <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
-                  </div>
-
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
-                    Tech Experience
-                  </span>
-                </div>
+                <AccentHeader text="Get In Touch" />
                 <div className="overflow-hidden mt-5">
                   <h1
                     className={`slide-text-left ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,opacity]`}
                   >
                     Let&apos;s start a{" "}
-                    <span className="text-[var(--accent-primary)]">
+                    <span className="text-[var(--google-yellow)]">
                       conversation.
                     </span>
                   </h1>
@@ -467,7 +455,7 @@ export default function Contacts() {
                               : undefined
                           }
                           aria-label={social.name}
-                          className="group flex items-center justify-center gap-2 border border-[var(--border-light)] rounded-[3px] px-3 py-2.5 text-[var(--text-secondary)] transition-all duration-300 hover:border-[var(--accent-primary)]/40 hover:bg-[var(--accent-primary)]/5 hover:text-[var(--accent-primary)]"
+                          className="group flex items-center justify-center gap-2 border border-[var(--border-light)] rounded-[3px] px-3 py-2.5 text-[var(--text-secondary)] transition-all duration-300 hover:border-[var(--google-blue)]/40 hover:bg-[var(--google-blue)]/5 hover:text-[var(--google-blue)]"
                         >
                           <Icon
                             size={14}
@@ -489,12 +477,11 @@ export default function Contacts() {
             <div className="lg:col-span-7">
               <div className="mb-7 flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[var(--accent-primary)]">
-                    Send a Message
-                  </span>
+                  <AccentHeader text="Send a Message" />
 
-                  <h2 className="heading-font mt-2 text-2xl sm:text-3xl">
-                    Tell me about your project.
+                  <h2 className="heading-font mt-3 text-2xl sm:text-3xl">
+                    Tell me about your{" "}
+                    <span className="text-[var(--google-green)]">project.</span>
                   </h2>
                 </div>
 
@@ -545,7 +532,7 @@ export default function Contacts() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="mt-1 w-full cursor-pointer rounded-[2px] bg-[var(--accent-primary)] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-white transition-opacity duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:bg-[var(--border-light)] disabled:text-[var(--text-secondary)]"
+                  className="mt-1 w-full cursor-pointer rounded-[2px] bg-[var(--google-blue)] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-white transition-opacity duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:bg-[var(--border-light)] disabled:text-[var(--text-secondary)]"
                 >
                   {isSubmitting ? "Sending..." : "Send Message"}
                 </button>

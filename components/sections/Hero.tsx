@@ -4,23 +4,21 @@ import { useRef } from "react";
 import { ArrowUp } from "lucide-react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { FaReact, FaJs, FaNodeJs, FaGitAlt } from "react-icons/fa";
 import {
-  SiReact,
   SiNextdotjs,
   SiTypescript,
-  SiJavascript,
   SiTailwindcss,
   SiGreensock,
   SiFramer,
   SiThreedotjs,
-  SiNodedotjs,
   SiExpress,
   SiMongodb,
   SiMysql,
   SiSupabase,
-  SiGit,
 } from "react-icons/si";
 import Button from "../ui/Button";
+import AccentHeader from "../ui/AccentHeader";
 import Slide, { SlideItem } from "../ui/Slide";
 import { DottedGlowBackground } from "../ui/dotted-glow-background";
 import Me from "./Me";
@@ -51,20 +49,20 @@ const socialLinks: SocialLink[] = [
 ];
 
 const techItems: SlideItem[] = [
-  { name: "React", icon: <SiReact /> },
-  { name: "Next.js", icon: <SiNextdotjs /> },
-  { name: "TypeScript", icon: <SiTypescript /> },
-  { name: "JavaScript", icon: <SiJavascript /> },
-  { name: "Tailwind CSS", icon: <SiTailwindcss /> },
-  { name: "GSAP", icon: <SiGreensock /> },
-  { name: "Framer Motion", icon: <SiFramer /> },
-  { name: "Three.js", icon: <SiThreedotjs /> },
-  { name: "Node.js", icon: <SiNodedotjs /> },
-  { name: "Express.js", icon: <SiExpress /> },
-  { name: "MongoDB", icon: <SiMongodb /> },
-  { name: "MySQL", icon: <SiMysql /> },
-  { name: "Supabase", icon: <SiSupabase /> },
-  { name: "Git", icon: <SiGit /> },
+  { name: "React", icon: <FaReact />, color: "var(--google-blue)" },
+  { name: "Next.js", icon: <SiNextdotjs />, color: "var(--text-main)" },
+  { name: "TypeScript", icon: <SiTypescript />, color: "var(--google-blue)" },
+  { name: "JavaScript", icon: <FaJs />, color: "var(--google-yellow)" },
+  { name: "Tailwind CSS", icon: <SiTailwindcss />, color: "var(--google-blue)" },
+  { name: "GSAP", icon: <SiGreensock />, color: "var(--google-green)" },
+  { name: "Framer Motion", icon: <SiFramer />, color: "var(--google-yellow)" },
+  { name: "Three.js", icon: <SiThreedotjs />, color: "var(--text-main)" },
+  { name: "Node.js", icon: <FaNodeJs />, color: "var(--google-green)" },
+  { name: "Express.js", icon: <SiExpress />, color: "var(--text-main)" },
+  { name: "MongoDB", icon: <SiMongodb />, color: "var(--google-green)" },
+  { name: "MySQL", icon: <SiMysql />, color: "var(--google-blue)" },
+  { name: "Supabase", icon: <SiSupabase />, color: "var(--google-green)" },
+  { name: "Git", icon: <FaGitAlt />, color: "var(--google-red)" },
 ];
 
 export default function Hero() {
@@ -201,10 +199,13 @@ export default function Hero() {
         <div className="pt-0 sm:pt-5 mx-auto md:px-12 px-5 md:pt-5">
           {/* Availability */}
           <div className="hero-availability flex items-center gap-3 mb-8 sm:mb-10 md:mb-12 transform-gpu will-change-[transform,opacity]">
-            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              Hey, It&apos;s me Paul
-            </span>
+            <AccentHeader
+              text="Hey, It's me Paul"
+              blueWidth="4px"
+              greenWidth="4px"
+              yellowWidth="4px"
+              redWidth="4px"
+            />
           </div>
 
           {/* Heading */}
@@ -216,7 +217,7 @@ export default function Hero() {
                   Crafting
                 </span>
                 <span
-                  className={`${headingClass} text-[var(--accent-primary)]`}
+                  className={`${headingClass} text-[var(--google-blue)]`}
                 >
                   purpose driven
                 </span>
@@ -227,7 +228,7 @@ export default function Hero() {
             <div className="overflow-hidden">
               <div className="hero-title-line flex flex-wrap items-baseline gap-x-3 md:gap-x-5">
                 <span
-                  className={`${headingClass} text-[var(--accent-primary)]`}
+                  className={`${headingClass} text-[var(--google-blue)]`}
                 >
                   experiences
                 </span>
@@ -270,7 +271,7 @@ export default function Hero() {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="social-btn pointer-events-auto group/item flex items-center gap-1.5 text-[10px] sm:text-xs md:text-sm font-medium uppercase text-[var(--text-main)] opacity-100 transition-[opacity,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-40 hover:!opacity-100 hover:text-[var(--accent-primary)] transform-gpu"
+                  className="social-btn pointer-events-auto group/item flex items-center gap-1.5 text-[10px] sm:text-xs md:text-sm font-medium uppercase text-[var(--text-main)] opacity-100 transition-[opacity,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-40 hover:!opacity-100 hover:text-[var(--google-blue)] transform-gpu"
                 >
                   <ArrowUp className="w-3 h-3 md:w-3.5 md:h-3.5 rotate-45 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/item:translate-x-0.5 group-hover/item:-translate-y-0.5" />
                   <span>{item.name}</span>

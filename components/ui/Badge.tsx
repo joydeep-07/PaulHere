@@ -16,7 +16,7 @@ export function Badge({
     default: "bg-[var(--bg-secondary)] text-[var(--text-main)] border border-[var(--border-light)]",
     secondary: "bg-[var(--border-light)] text-[var(--text-main)]",
     outline: "border border-[var(--border-light)] text-[var(--text-secondary)]",
-    accent: "bg-[var(--accent-primary)] text-white",
+    accent: "bg-[var(--google-blue)] text-white",
     blue: "bg-[var(--google-blue)]/15 text-[var(--google-blue)]",
     green: "bg-[var(--google-green)]/15 text-[var(--google-green)]",
     red: "bg-[var(--google-red)]/15 text-[var(--google-red)]",

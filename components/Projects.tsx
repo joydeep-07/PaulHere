@@ -10,7 +10,7 @@ import MyWorks from "./sections/MyWorks";
 import ProjectFilter from "./sections/ProjectFilter";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { SECTION_HEADING_CLASSES } from "@/components/ui";
+import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
 
 const Projects: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -129,19 +129,7 @@ const Projects: React.FC = () => {
           {/* LHS: Title, Description, Meta */}
           <div className="max-w-4xl">
             {/* LABEL */}
-            <div className="inline-flex items-center gap-2.5 overflow-hidden">
-              {/* 4-color Google anchor bar */}
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
-                <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-                <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-                <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
-              </div>
-
-              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
-              Selected Projects
-              </span>
-            </div>
+            <AccentHeader text="Selected Projects" />
 
             {/* HEADING */}
             <div className="overflow-hidden py-1">
@@ -149,7 +137,7 @@ const Projects: React.FC = () => {
                 className={`projects-text-reveal mt-5 ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,opacity]`}
               >
                 Selected{" "}
-                <span className="text-[var(--accent-primary)]">projects</span>{" "}
+                <span className="text-[var(--google-yellow)]">projects</span>{" "}
                 &amp; digital experiences
               </h1>
             </div>
@@ -169,7 +157,7 @@ const Projects: React.FC = () => {
                 {projects.length} Featured Projects
               </span>
 
-              <span className="projects-meta-reveal h-1 w-1 rounded-full bg-[var(--accent-primary)] transform-gpu will-change-[transform,opacity]" />
+              <span className="projects-meta-reveal h-1 w-1 rounded-full bg-[var(--google-blue)] transform-gpu will-change-[transform,opacity]" />
 
               <span className="projects-meta-reveal text-[10px] font-medium uppercase tracking-[0.15em] text-[var(--text-secondary)]/60 sm:text-xs transform-gpu will-change-[transform,opacity]">
                 Selected Work

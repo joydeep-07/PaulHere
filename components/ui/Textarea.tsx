@@ -33,7 +33,7 @@ export function Textarea({
         className={`w-full px-4 py-2.5 rounded-lg border bg-[var(--bg-main)] text-[var(--text-main)] placeholder:text-[var(--text-secondary)]/50 focus:outline-none focus:ring-2 transition-colors resize-none ${
           error
             ? "border-[var(--google-red)] focus:ring-[var(--google-red)]"
-            : "border-[var(--border-light)] focus:ring-[var(--accent-primary)]"
+            : "border-[var(--border-light)] focus:ring-[var(--google-blue)]"
         } ${className}`.trim()}
         {...props}
       />

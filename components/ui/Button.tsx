@@ -26,13 +26,13 @@ export function Button({
 
   const variantStyles = {
     primary:
-      "bg-[var(--accent-primary)] text-black border border-[var(--accent-primary)] hover:opacity-90",
+      "bg-[var(--google-blue)] text-white border border-[var(--google-blue)] hover:opacity-90",
     secondary:
-      "bg-[var(--bg-secondary)] text-[var(--text-main)] border border-[var(--border-light)] hover:border-[var(--accent-primary)]/40 hover:text-[var(--accent-primary)]",
+      "bg-[var(--bg-secondary)] text-[var(--text-main)] border border-[var(--border-light)] hover:border-[var(--google-blue)]/40 hover:text-[var(--google-blue)]",
     outline:
-      "border border-[var(--border-light)] text-[var(--text-main)] hover:border-[var(--accent-primary)]/40 hover:text-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/5",
+      "border border-[var(--border-light)] text-[var(--text-main)] hover:border-[var(--google-blue)]/40 hover:text-[var(--google-blue)] hover:bg-[var(--google-blue)]/5",
     ghost:
-      "text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/5",
+      "text-[var(--text-secondary)] hover:text-[var(--google-blue)] hover:bg-[var(--google-blue)]/5",
   };
 
   const combinedClasses =

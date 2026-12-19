@@ -12,10 +12,10 @@ interface AccentHeaderProps {
 
 const AccentHeader: React.FC<AccentHeaderProps> = ({
   text,
-  blueWidth = "2rem",
-  greenWidth = "0.75rem",
-  yellowWidth = "0.75rem",
-  redWidth = "0.75rem",
+  blueWidth = "4px",
+  greenWidth = "4px",
+  yellowWidth = "4px",
+  redWidth = "4px",
   fontSize,
   className = "",
 }) => {

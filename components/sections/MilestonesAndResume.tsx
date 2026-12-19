@@ -5,6 +5,7 @@ import { DownloadCloud, ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { awards } from "@/data/awards";
 import { Card, Button, SECTION_HEADING_CLASSES } from "@/components/ui";
+import AccentHeader from "../ui/AccentHeader";
 
 const GOOGLE_PARTNERS = [
   "var(--google-blue)",
@@ -27,23 +28,11 @@ const MilestonesAndResume: React.FC = () => {
   return (
     <>
       <section className="w-full py-16 transition-colors duration-300 sm:py-20">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-0">
           <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-20">
             {/* Left Column */}
-            <div className="space-y-4 lg:col-span-5 lg:sticky lg:top-24">
-              <div className="inline-flex items-center gap-2.5 overflow-hidden">
-                {/* 4-color Google anchor bar */}
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
-                  <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-                  <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-                  <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
-                </div>
-
-                <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
-                  Qualifications
-                </span>
-              </div>
+            <div className="space-y-4 lg:col-span-5 lg:top-24">
+              <AccentHeader text="qualification"/>
 
               <h2 className={SECTION_HEADING_CLASSES}>
                 Academic &amp;{" "}

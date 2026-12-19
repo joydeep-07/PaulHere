@@ -6,7 +6,7 @@ import { easeInOut, motion, PanInfo } from "framer-motion";
 import ReviewSkeleton from "./ReviewSkeleton";
 import LeaveReview from "./LeaveReview";
 import { supabase } from "../supabaseClient";
-import { SECTION_HEADING_CLASSES } from "@/components/ui";
+import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -245,32 +245,20 @@ const Reviews: React.FC = () => {
       <div className="w-full flex flex-col lg:flex-row gap-8 lg:gap-12">
         {/* LEFT */}
         <div className="w-full lg:w-1/3 px-2 sm:px-4">
-          <div className="inline-flex mb-4 items-center gap-2.5 overflow-hidden">
-            {/* 4-color Google anchor bar */}
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
-            </div>
-
-            <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
-              Testimonials
-            </span>
-          </div>
+          <AccentHeader text="Testimonials" className="mb-4" />
 
           <div className="overflow-hidden">
             <h1
               className={`slide-text-left ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,clip-path,opacity]`}
             >
               What others{" "}
-              <span className="text-[var(--accent-primary)]">say</span>
+              <span className="text-[var(--google-blue)]">say</span>
             </h1>
           </div>
 
           <div className="overflow-hidden">
             <p className="slide-text-left mt-4 max-w-md text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm transform-gpu will-change-[transform,clip-path,opacity]">
-              I've worked with some amazing people over the years. Here's what
+              I&apos;ve worked with some amazing people over the years. Here&apos;s what
               they have to say about working with me.
             </p>
           </div>
@@ -347,7 +335,7 @@ const Reviews: React.FC = () => {
                                 cy="44"
                                 r={RADIUS}
                                 fill="none"
-                                stroke="var(--accent-primary)"
+                                stroke="var(--google-blue)"
                                 strokeWidth="3"
                                 strokeLinecap="round"
                                 strokeDasharray={CIRCUMFERENCE}
@@ -372,7 +360,7 @@ const Reviews: React.FC = () => {
                           card.id !== undefined ? (
                             <div className="h-16 w-16 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                               {!loadedImages[card.id] && (
-                                <div className="absolute inset-0 rounded-full p-1 bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-2 border-[var(--accent-primary)] animate-pulse flex justify-center items-center">
+                                <div className="absolute inset-0 rounded-full p-1 bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-2 border-[var(--google-blue)] animate-pulse flex justify-center items-center">
                                   <User />
                                 </div>
                               )}
@@ -394,7 +382,7 @@ const Reviews: React.FC = () => {
                             <div className="h-16 w-16 flex items-center justify-center rounded-full border border-[var(--border-light)] absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                               <User
                                 size={26}
-                                className="text-[var(--accent-primary)]"
+                                className="text-[var(--google-blue)]"
                               />
                             </div>
                           )}
@@ -416,7 +404,7 @@ const Reviews: React.FC = () => {
                               e.stopPropagation();
                               toggleReadMore(card.id);
                             }}
-                            className="cursor-pointer text-[var(--accent-primary)] font-medium ml-1"
+                            className="cursor-pointer text-[var(--google-blue)] font-medium ml-1"
                           >
                             {isExpanded ? " read less" : " ...read more"}
                           </span>
@@ -435,7 +423,7 @@ const Reviews: React.FC = () => {
                       "_blank",
                     )
                   }
-                  className="flex items-center gap-2 border-b pb-1 text-sm hover:text-[var(--accent-primary)] text-[var(--text-secondary)]/70 whitespace-nowrap"
+                  className="flex items-center gap-2 border-b pb-1 text-sm hover:text-[var(--google-blue)] text-[var(--text-secondary)]/70 whitespace-nowrap"
                 >
                   Check it out on LinkedIn
                   <ArrowUp className="w-4 h-4 rotate-45" />

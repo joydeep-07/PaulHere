@@ -24,11 +24,11 @@ export default function Button({
 
   const variants = {
     primary:
-      "bg-[var(--accent-primary)] text-black hover:opacity-90",
+      "bg-[var(--google-blue)] text-white hover:opacity-90",
     outline:
-      "border border-[var(--border-light)] text-[var(--text-main)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]",
+      "border border-[var(--border-light)] text-[var(--text-main)] hover:border-[var(--google-blue)] hover:text-[var(--google-blue)]",
     ghost:
-      "text-[var(--text-main)] hover:text-[var(--accent-primary)]",
+      "text-[var(--text-main)] hover:text-[var(--google-blue)]",
   };
 
   const sizes = {

@@ -37,8 +37,8 @@ const ProjectFilter: React.FC<ProjectFilterProps> = ({
             onClick={() => onChange(category)}
             className={`relative inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-medium tracking-[0.06em] transition-colors duration-200 sm:px-4 sm:py-2 sm:text-xs ${
               isActive
-                ? "border-transparent text-[var(--bg-main)]"
-                : "border-[var(--border-light)] bg-[var(--bg-secondary)]/70 text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/40 hover:text-[var(--text-main)]"
+                ? "border-transparent text-white"
+                : "border-[var(--border-light)] bg-[var(--bg-secondary)]/70 text-[var(--text-secondary)] hover:border-[var(--google-blue)]/40 hover:text-[var(--text-main)]"
             }`}
           >
             {isActive && (
@@ -46,7 +46,7 @@ const ProjectFilter: React.FC<ProjectFilterProps> = ({
                 layoutId="projectFilterActivePill"
                 transition={{ type: "spring", stiffness: 420, damping: 34 }}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-full bg-[var(--text-main)]"
+                className="absolute inset-0 rounded-full bg-[var(--google-blue)]"
               />
             )}
 

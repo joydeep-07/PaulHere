@@ -1,5 +1,6 @@
 export { Button } from "./Button";
 export type { ButtonProps } from "./Button";
+export { default as AccentHeader } from "./AccentHeader";
 export * from "./Badge";
 export * from "./Card";
 export * from "./Input";

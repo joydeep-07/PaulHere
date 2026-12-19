@@ -6,7 +6,7 @@ import { IoChevronUp } from "react-icons/io5";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { SECTION_HEADING_CLASSES } from "@/components/ui";
+import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -106,19 +106,8 @@ const ContactFaq: React.FC = () => {
           <div className="lg:col-span-4">
             <div>
               {/* LABEL */}
-              <div className="faq-label-wrapper flex transform-gpu items-center gap-2.5 will-change-[transform,opacity]">
-                <span className="flex items-center gap-1" aria-hidden="true">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-blue)]" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-red)]" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
-                </span>
-
-                <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
-                  Questions
-                </span>
-
-                <span className="faq-accent-line h-px w-8 origin-left transform-gpu bg-[var(--google-blue)] will-change-transform" />
+              <div className="faq-label-wrapper transform-gpu will-change-[transform,opacity]">
+                <AccentHeader text="Questions" />
               </div>
 
               {/* HEADING */}

@@ -6,6 +6,7 @@ import { motion } from "framer-motion"; // or "motion/react" if using the newer 
 export interface SlideItem {
   name: string;
   icon: React.ReactNode;
+  color?: string;
 }
 
 export interface SlideProps {
@@ -44,10 +45,14 @@ const Slide: React.FC<SlideProps> = ({
         {trackItems.map((item, index) => (
           <div
             key={`${item.name}-${index}`}
-            className="group px-6 sm:px-8 flex items-center gap-3 shrink-0 whitespace-nowrap text-xs sm:text-sm md:text-base font-medium tracking-wide text-[var(--text-main)] transition-colors duration-300 hover:text-[var(--accent-primary)]"
+            className="group px-6 sm:px-8 flex items-center gap-3 shrink-0 whitespace-nowrap text-xs sm:text-sm md:text-base font-medium tracking-wide text-[var(--text-main)] transition-colors duration-300 hover:text-[var(--google-blue)]"
           >
             {/* Icon */}
-            <span className="text-lg sm:text-xl text-[var(--accent-primary)] transition-transform duration-300 group-hover:scale-110">
+            <span
+              className="inline-flex items-center justify-center text-lg leading-none transition-transform duration-300 group-hover:scale-110"
+              style={{ color: item.color ?? "var(--text-main)" }}
+              aria-hidden="true"
+            >
               {item.icon}
             </span>
 
