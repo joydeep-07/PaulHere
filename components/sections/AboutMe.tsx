@@ -49,52 +49,19 @@ const AboutMe: React.FC = () => {
   return (
     <section className="w-full flex justify-center py-16 sm:py-20 overflow-hidden transition-colors duration-300">
       <div className="max-w-8xl px-4 sm:px-6 md:px-12 w-full">
-        {/* HEADERS */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 mb-10">
-          {/* ABOUT HEADER */}
-          <div className="lg:col-span-7">
-            <div className="flex items-start gap-4 sm:gap-6">
-              {/* ABOUT HEADING */}
-              <div className="min-w-0 flex-1">
-                <AccentHeader text="About Me" className="mb-6" />
-
-                <div>
-                  <p className="md:max-w-md max-w-[270px] text-xs sm:text-sm text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 leading-relaxed">
-                    A quick overview of who I am, what I do, and how I create
-                    meaningful digital experiences.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* QUICK INFO HEADER */}
-          <div className="lg:col-span-5 hidden md:flex flex-col lg:border-l lg:border-[var(--border-light)] dark:lg:border-[var(--border-light)]/70 lg:pl-10">
-            <div>
-              <h2
-                className={`${SECTION_SUBHEADING_CLASSES} text-3xl sm:text-4xl dark:text-[var(--text-main)]/85`}
-              >
-                Quick{" "}
-                <span className="text-[var(--google-green)] dark:opacity-90">
-                  info
-                </span>
-              </h2>
-            </div>
-
-            <div>
-              <p className="mt-2 text-xs text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 leading-relaxed">
-                Education, experience, technical skills, and professional
-                development background.
+        {/* SINGLE GRID FOR A CONTINUOUS VERTICAL DIVIDER */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-0">
+          {/* LEFT COLUMN: ABOUT ME */}
+          <div className="lg:col-span-7 lg:pr-12 xl:pr-16 flex flex-col">
+            <div className="mb-10">
+              <AccentHeader text="About Me" className="mb-6" />
+              <p className="md:max-w-md max-w-[270px] text-xs sm:text-sm text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 leading-relaxed">
+                A quick overview of who I am, what I do, and how I create
+                meaningful digital experiences.
               </p>
             </div>
-          </div>
-        </div>
 
-        {/* MAIN CONTENT */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
-          {/* ABOUT CONTENT */}
-          <div className="lg:col-span-7 space-y-6">
-            <div>
+            <div className="space-y-6">
               <p className="text-sm text-justify text-[var(--text-main)] dark:text-[var(--text-main)]/80 leading-[1.9]">
                 I&apos;m{" "}
                 <span className="font-medium text-[var(--google-blue)] dark:opacity-90">
@@ -111,9 +78,7 @@ const AboutMe: React.FC = () => {
                 , bridging the gap between technology, AI, and practical
                 business solutions.
               </p>
-            </div>
 
-            <div>
               <p className="text-sm text-justify text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/75 leading-[1.9]">
                 When I&apos;m away from the screen, I enjoy the little things
                 that make life interesting. You&apos;ll probably find me
@@ -130,63 +95,58 @@ const AboutMe: React.FC = () => {
             </div>
           </div>
 
-          {/* QUICK INFO CONTENT */}
-          <div className="lg:col-span-5 lg:border-l lg:border-[var(--border-light)] dark:lg:border-[var(--border-light)]/70 lg:pl-10">
-            {/* QUICK INFO HEADER - MOBILE */}
-            <div className="md:hidden flex flex-col mb-8">
-              <div>
-                <h2
-                  className={`${SECTION_SUBHEADING_CLASSES} text-3xl sm:text-4xl dark:text-[var(--text-main)]/85`}
-                >
-                  Quick{" "}
-                  <span className="text-[var(--google-green)] dark:opacity-90">
-                    info
-                  </span>
-                </h2>
-              </div>
+          {/* RIGHT COLUMN: QUICK INFO */}
+          <div className="lg:col-span-5 relative lg:pl-12 xl:pl-16 flex flex-col">
+            {/* CLEAN VERTICAL DIVIDER WITH SUBTLE FADE (Desktop) */}
+            <div
+              className="hidden lg:block absolute left-0 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-[var(--border-light)] to-transparent dark:via-[var(--border-light)]/60"
+              aria-hidden="true"
+            />
 
-              <div>
-                <p className="mt-2 text-xs text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 leading-relaxed">
-                  Education, experience, technical skills, and professional
-                  development background.
-                </p>
-              </div>
+            {/* QUICK INFO HEADER */}
+            <div className="mb-8 lg:mb-10">
+              <h2
+                className={`${SECTION_SUBHEADING_CLASSES} text-3xl sm:text-4xl dark:text-[var(--text-main)]/85`}
+              >
+                Quick{" "}
+                <span className="text-[var(--google-green)] dark:opacity-90">
+                  info
+                </span>
+              </h2>
+              <p className="mt-2 text-xs text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 leading-relaxed">
+                Education, experience, technical skills, and professional
+                development background.
+              </p>
             </div>
 
-            {/* QUICK INFO LIST */}
-            <div className="relative">
-              {/* TOP BORDER */}
-              <div className="h-px w-full bg-[var(--border-light)] dark:opacity-70" />
-
+            {/* QUICK INFO LIST WITH CLEAN HAIRLINE DIVIDERS */}
+            <div className="border-y border-[var(--border-subtle)]/80 dark:border-[var(--border-subtle)]/50 divide-y divide-[var(--border-subtle)]/80 dark:divide-[var(--border-subtle)]/50">
               {INFO_ITEMS.map(({ title, period, logo }, index) => {
                 const accent = GOOGLE_PARTNERS[index % GOOGLE_PARTNERS.length];
                 return (
-                  <div key={index} className="relative">
-                    {/* INFO ROW */}
-                    <div className="group flex items-center justify-between gap-4 sm:gap-6 py-3 sm:py-3 transition-colors duration-300">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={logo}
-                          alt={title}
-                          className="w-9 h-9 rounded-full object-cover shrink-0 bg-white/90 p-0.5 border border-[var(--border-light)]"
-                        />
-                        <span className="truncate text-xs sm:text-sm text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 transition-colors duration-300 group-hover:text-[var(--text-main)] dark:group-hover:text-[var(--text-main)]/95">
-                          {title}
-                        </span>
-                      </div>
-
-                      <span className="inline-flex items-center gap-1.5 shrink-0 text-[10px] sm:text-xs font-medium text-[var(--text-main)] dark:text-[var(--text-main)]/80 uppercase tracking-wider transition-colors duration-300 group-hover:text-[var(--google-blue)]">
-                        <span
-                          className="h-1.5 w-1.5 rounded-full"
-                          style={{ backgroundColor: accent }}
-                          aria-hidden="true"
-                        />
-                        {period}
+                  <div
+                    key={index}
+                    className="group flex items-center justify-between gap-4 sm:gap-6 py-3.5 transition-colors duration-300"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={logo}
+                        alt={title}
+                        className="w-9 h-9 rounded-full object-cover shrink-0 bg-white/90 p-0.5 border border-[var(--border-subtle)]"
+                      />
+                      <span className="truncate text-xs sm:text-sm text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/80 transition-colors duration-300 group-hover:text-[var(--text-main)] dark:group-hover:text-[var(--text-main)]/95">
+                        {title}
                       </span>
                     </div>
 
-                    {/* DIVIDER */}
-                    <div className="h-px w-full bg-[var(--border-light)] dark:opacity-70" />
+                    <span className="inline-flex items-center gap-1.5 shrink-0 text-[10px] sm:text-xs font-medium text-[var(--text-main)] dark:text-[var(--text-main)]/80 uppercase tracking-wider transition-colors duration-300 group-hover:text-[var(--google-blue)]">
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: accent }}
+                        aria-hidden="true"
+                      />
+                      {period}
+                    </span>
                   </div>
                 );
               })}

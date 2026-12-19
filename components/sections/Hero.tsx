@@ -217,7 +217,7 @@ export default function Hero() {
                   Crafting
                 </span>
                 <span
-                  className={`${headingClass} text-[var(--google-blue)]`}
+                  className={`${headingClass} text-[var(--google-green)]`}
                 >
                   purpose driven
                 </span>
@@ -228,7 +228,7 @@ export default function Hero() {
             <div className="overflow-hidden">
               <div className="hero-title-line flex flex-wrap items-baseline gap-x-3 md:gap-x-5">
                 <span
-                  className={`${headingClass} text-[var(--google-blue)]`}
+                  className={`${headingClass} text-[var(--google-green)]`}
                 >
                   experiences
                 </span>

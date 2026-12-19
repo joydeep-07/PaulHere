@@ -252,7 +252,7 @@ const Reviews: React.FC = () => {
               className={`slide-text-left ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,clip-path,opacity]`}
             >
               What others{" "}
-              <span className="text-[var(--google-blue)]">say</span>
+              <span className="text-[var(--google-green)]">say</span>
             </h1>
           </div>
 
@@ -335,7 +335,7 @@ const Reviews: React.FC = () => {
                                 cy="44"
                                 r={RADIUS}
                                 fill="none"
-                                stroke="var(--google-blue)"
+                                stroke="var(--google-green)"
                                 strokeWidth="3"
                                 strokeLinecap="round"
                                 strokeDasharray={CIRCUMFERENCE}
