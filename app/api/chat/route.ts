@@ -1,4 +1,5 @@
 import { connection, NextResponse } from "next/server";
+import { normalizeMarkdownResponse } from "@/lib/chatMarkdown";
 
 const RAW_BACKEND_URL =
   process.env.NEXT_PUBLIC_CHAT_API_URL ||
@@ -10,21 +11,6 @@ const BACKEND_BASE_URL = RAW_BACKEND_URL.replace(/\/+$/, "").replace(
   "",
 );
 
-const OFFICIAL_SITE_ORIGIN = "https://paul-here.vercel.app";
-const OFFICIAL_SITE_URL = `${OFFICIAL_SITE_ORIGIN}/`;
-const LEGACY_PORTFOLIO_NETLIFY_RE =
-  /(?:https?:\/\/)?(?:www\.)?(?:paulhere|paul-here|joydeep-?paul)\.netlify\.app(\/(?:[^\s)\]>]*[^\s)\]>.,;!?])?)?/gi;
-
-/**
- * Rewrites legacy portfolio Netlify URLs returned by the external RAG knowledge base
- * to the official Vercel deployment URL (`https://paul-here.vercel.app/`).
- */
-function replaceLegacyPortfolioUrls(value: string): string {
-  return value.replace(LEGACY_PORTFOLIO_NETLIFY_RE, (_match, suffix?: string) =>
-    suffix ? `${OFFICIAL_SITE_ORIGIN}${suffix}` : OFFICIAL_SITE_URL,
-  );
-}
-
 function sanitizeUpstreamPayload(payload: unknown): unknown {
   if (!payload || typeof payload !== "object") return payload;
   const record = payload as Record<string, unknown>;
@@ -33,7 +19,7 @@ function sanitizeUpstreamPayload(payload: unknown): unknown {
   for (const key of ["reply", "answer", "response", "message"] as const) {
     const val = next[key];
     if (typeof val === "string") {
-      next[key] = replaceLegacyPortfolioUrls(val);
+      next[key] = normalizeMarkdownResponse(val);
     }
   }
 

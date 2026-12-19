@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { cleanMarkdownForSpeech } from "@/lib/chatMarkdown";
 import ChatHeader from "./ChatHeader";
 import ChatInputCapsule from "./ChatInputCapsule";
 import ChatSidebarDrawer from "./ChatSidebarDrawer";
@@ -46,14 +47,7 @@ interface SpeechRecognitionLike {
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
 function cleanTextForSpeech(text: string): string {
-  if (!text) return "";
-  return text
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/[#*_~>-]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return cleanMarkdownForSpeech(text);
 }
 
 export interface PortfolioChatExperienceProps {

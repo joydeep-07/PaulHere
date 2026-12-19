@@ -138,7 +138,7 @@ export default function Navbar() {
                       transition-transform
                       duration-500
                       ease-out
-                      ${isActive ? "text-[var(--google-blue)]" : ""}
+                      ${isActive ? "text-[var(--google-green)]" : ""}
                     `}
                   >
                     <span
@@ -161,7 +161,7 @@ export default function Navbar() {
                         group-hover:translate-y-0
                         transition-transform
                         duration-500
-                        text-[var(--google-blue)]
+                        text-[var(--google-green)]
                       "
                       aria-hidden="true"
                     >
@@ -224,7 +224,7 @@ export default function Navbar() {
                   text-[var(--text-main)]
                   transition-colors
                   duration-300
-                  ${isActive ? "text-[var(--google-blue)]" : "opacity-55"}
+                  ${isActive ? "text-[var(--google-green)]" : "opacity-55"}
                 `}
               >
                 <span
@@ -232,7 +232,7 @@ export default function Navbar() {
                     text-[20px]
                     transition-transform
                     duration-300
-                    ${isActive ? "text-[var(--google-blue)]" : "scale-100"}
+                    ${isActive ? "text-[var(--google-green)]" : "scale-100"}
                   `}
                 >
                   {link.icon}

@@ -428,6 +428,7 @@ export function buildLocalPortfolioContext(params: {
     `Core Stack: ${PORTFOLIO_PROFILE.coreStack.frontend.join(", ")}; ${PORTFOLIO_PROFILE.coreStack.backend.join(", ")}; ${PORTFOLIO_PROFILE.coreStack.aiAndData.join(", ")}`,
     `Contact: Website ${PORTFOLIO_PROFILE.websiteUrl} | Contact Page ${PORTFOLIO_PROFILE.contactUrl} | Email ${PORTFOLIO_PROFILE.email} | GitHub ${PORTFOLIO_PROFILE.githubUrl} | LinkedIn ${PORTFOLIO_PROFILE.linkedinUrl} | Resume ${PORTFOLIO_PROFILE.officialResumeUrl}`,
     `Relevant Projects:\n${projectSummary}`,
+    `Markdown Formatting Rules: Always reply in clean, valid GitHub-Flavored Markdown. Leave blank lines around headings, lists, tables, blockquotes, and fenced code blocks. Always specify a language on fenced code blocks (e.g. \`\`\`ts). Format URLs and emails as clickable Markdown links ([Label](https://...) and [email](mailto:email)) with no space between ] and (. Always use ${PORTFOLIO_PROFILE.websiteUrl} for Joydeep's portfolio links, ${PORTFOLIO_PROFILE.contactUrl} for contact, and ${PORTFOLIO_PROFILE.officialResumeUrl} for his resume. Never emit raw HTML tags or legacy netlify.app URLs.`,
     `Response Style Guidance: ${styleHint}`,
   ].join("\n");
 }
