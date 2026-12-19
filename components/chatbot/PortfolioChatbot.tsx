@@ -210,7 +210,7 @@ export default function PortfolioChatbot() {
       {/* BACKDROP */}
       <div
         ref={backdropRef}
-        className="pointer-events-none fixed inset-0 z-[9998] bg-black/40 opacity-0 backdrop-blur-xs"
+        className="pointer-events-none fixed inset-0 z-[9998] bg-black/10 opacity-0 backdrop-blur-[2px] "
         onClick={handleClose}
         aria-hidden="true"
       />

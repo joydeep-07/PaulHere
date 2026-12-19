@@ -85,7 +85,7 @@ export default function ChatSidebarDrawer({
             {/* Drawer Header */}
             <div className="flex items-center justify-between px-4 py-2">
               <div className="flex items-center gap-2.5">
-               <img src="./ai.png" className="h-8 w-8" alt="" />
+               <img src="./ai.png" className=" h-5 " alt="" />
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                     {PORTFOLIO_PROFILE.brandTitle}
