@@ -48,12 +48,18 @@ const AboutMe: React.FC = () => {
             <div className="flex items-start gap-4 sm:gap-6">
               {/* ABOUT HEADING */}
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/85">
-                    About Me
-                  </span>
+                <div className="inline-flex items-center gap-2.5 mb-6 overflow-hidden">
+                  {/* 4-color Google anchor bar */}
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
+                    <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+                    <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+                    <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+                    <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+                  </div>
 
-                  <span className="h-px w-12 bg-[var(--accent-primary)] dark:opacity-80" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
+                   About me
+                  </span>
                 </div>
 
                 <div>

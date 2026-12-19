@@ -11,7 +11,7 @@ export const awards: AwardItem[] = [
     id: 1,
     title: "Masters of Computer Application",
     institution: "Amity University",
-    year: "2026 – 2028",
+    year: "2026 / 2028",
     badgeVariant: "green",
   },
   {
@@ -25,7 +25,7 @@ export const awards: AwardItem[] = [
     id: 3,
     title: "Bachelor of Computer Application",
     institution: "Kazi Nazrul University",
-    year: "2022 – 2025",
+    year: "2022 / 2025",
     badgeVariant: "yellow",
   },
   {

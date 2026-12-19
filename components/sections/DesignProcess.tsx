@@ -86,6 +86,13 @@ const metaItems: MetaItem[] = [
   { label: "Goal", value: "Fast Setup / Happy Users / Better Product" },
 ];
 
+const capabilityChips = [
+  { label: "Discovery", color: "var(--google-blue)" },
+  { label: "Prototyping", color: "var(--google-yellow)" },
+  { label: "Integration", color: "var(--google-green)" },
+  { label: "Observability", color: "var(--google-red)" },
+];
+
 const DesignProcess: React.FC = () => {
   const containerRef = useRef<HTMLElement>(null);
 
@@ -123,7 +130,7 @@ const DesignProcess: React.FC = () => {
         {/* MAIN HEADING */}
         <div className="mb-12 max-w-5xl sm:mb-14">
           <AccentHeader
-            text="How i work"
+            text="How I Work"
             blueWidth="4px"
             greenWidth="4px"
             yellowWidth="4px"
@@ -131,21 +138,23 @@ const DesignProcess: React.FC = () => {
           />
 
           <div className="py-1">
-            <h2 className="font-instrument-serif mt-5 text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl md:text-6xl">
+            <h2 className="font-instrument-serif mt-4 text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl md:text-6xl">
               How I Build &amp; Ship{" "}
-              <span className="text-[var(--accent-primary)]">
+              <span className="text-[var(--google-blue)]">
                 Practical Solutions
               </span>
             </h2>
           </div>
 
           <div className="py-1">
-            <p className="mt-4 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+            <p className="mt-3 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
               I work closely with users to understand their daily problems,
               build quick prototypes, and turn them into reliable tools that fit
               right into their workflow.
             </p>
           </div>
+
+          
         </div>
 
         {/* CONTENT */}
@@ -204,16 +213,18 @@ const DesignProcess: React.FC = () => {
 
           {/* RIGHT — SUPPORTING CONTENT */}
           <div className="lg:col-span-5">
-            <div className="flex items-center gap-3 py-1">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
+            <div className="inline-flex items-center gap-2 ">
+              <span className="flex items-center gap-1" aria-hidden="true">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
                 My Approach
               </span>
-
-              <span className="h-px w-10 bg-[var(--accent-primary)]" />
             </div>
 
             <div className="py-1">
-              <h3 className="font-instrument-serif mt-5 text-3xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-4xl">
+              <h3 className="font-instrument-serif mt-4 text-3xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-4xl">
                 Close to the user,
                 <br />
                 <span className="text-[var(--google-yellow)]">
@@ -223,7 +234,7 @@ const DesignProcess: React.FC = () => {
             </div>
 
             <div className="py-1">
-              <p className="mt-5 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
+              <p className="mt-4 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
                 Good software starts by listening to the people who use it every
                 day. Instead of guessing what is needed, I look at real data,
                 spot broken workflows, and build quick demos to test ideas
@@ -232,7 +243,7 @@ const DesignProcess: React.FC = () => {
             </div>
 
             <div className="py-1">
-              <p className="mt-5 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
+              <p className="mt-4 max-w-full text-justify text-xs leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
                 Once the solution works, I make sure it is clean, easy to
                 maintain, and well-documented so any team can run it smoothly
                 and I share what I learn to help improve the main product.
@@ -257,6 +268,14 @@ const DesignProcess: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* 4-color Google anchor bar */}
+            <div className="mt-6 flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
             </div>
           </div>
         </div>

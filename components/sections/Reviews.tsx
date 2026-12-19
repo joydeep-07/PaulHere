@@ -245,12 +245,18 @@ const Reviews: React.FC = () => {
       <div className="w-full flex flex-col lg:flex-row gap-8 lg:gap-12">
         {/* LEFT */}
         <div className="w-full lg:w-1/3 px-2 sm:px-4">
-          <div className="reviews-label-wrapper mb-5 flex items-center gap-3 transform-gpu will-change-[transform,opacity]">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
+          <div className="inline-flex mb-4 items-center gap-2.5 overflow-hidden">
+            {/* 4-color Google anchor bar */}
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+              <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+            </div>
+
+            <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
               Testimonials
             </span>
-
-            <span className="reviews-accent-line h-px w-10 bg-[var(--accent-primary)] sm:w-12 transform-gpu will-change-transform" />
           </div>
 
           <div className="overflow-hidden">
@@ -301,7 +307,7 @@ const Reviews: React.FC = () => {
                     : {
                         type: "tween",
                         duration: TRANSITION_DURATION,
-                        ease: easeInOut , 
+                        ease: easeInOut,
                       }
                 }
                 onAnimationComplete={handleSlideComplete}

@@ -26,15 +26,14 @@ const socials = [
   {
     name: "Email",
     icon: Mail,
-    href: "mailto:your-email@example.com", // Updated from GitHub URL
+    href: "mailto:joydeeprnp8821@gmail.com",
   },
 ];
 
 const buttonClasses =
-  "group flex items-center justify-center gap-2 rounded-sm border border-[var(--border-light)] px-3 py-2.5 text-[var(--text-secondary)] transition-all duration-300 hover:border-[var(--accent-primary)]/40 hover:bg-[var(--accent-primary)]/5 hover:text-[var(--accent-primary)]";
+  "flex items-center justify-center gap-2 rounded-sm border border-[var(--border-light)] px-3 py-2.5 text-[var(--text-secondary)]";
 
-const iconClasses =
-  "h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5";
+const iconClasses = "h-3.5 w-3.5 shrink-0";
 
 const Footer = () => {
   return (
@@ -42,23 +41,27 @@ const Footer = () => {
       id="footer"
       className="w-full overflow-hidden text-[var(--text-main)] transition-colors duration-300"
     >
-      <div className="mx-auto max-w-8xl px-4 py-6 pb-22 md:px-12 md:pb-6">
+      <div className="mx-auto px-3 md:px-12 py-6 pb-22 md:pb-6">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-7">
-            <div className="flex items-center gap-3 overflow-hidden">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
+            <div className="inline-flex items-center gap-2.5 overflow-hidden">
+              {/* 4-color Google anchor bar */}
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+                <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+                <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+                <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+              </div>
+
+              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
                 Get In Touch
               </span>
-
-              <span className="h-px w-10 bg-[var(--accent-primary)] sm:w-12" />
             </div>
 
             <div className="overflow-hidden">
               <h2 className={`mt-5 ${SECTION_HEADING_CLASSES}`}>
                 Let&apos;s build something{" "}
-                <span className="text-[var(--accent-primary)]">
-                  meaningful.
-                </span>
+                <span className="text-[var(--google-green)]">meaningful.</span>
               </h2>
             </div>
 
@@ -71,13 +74,15 @@ const Footer = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-5 lg:border-l lg:border-[var(--border-light)] lg:pl-10">
-            <div className="flex items-center gap-3">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
+          <div className="lg:col-span-5 lg:border-l lg:border-[var(--border-light)]/50 lg:pl-10">
+            <div className="inline-flex items-center gap-2.5">
+              <span className="flex items-center gap-1" aria-hidden="true">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
                 Connect
               </span>
-
-              <span className="h-px w-8 bg-[var(--accent-primary)]" />
             </div>
 
             <div>
@@ -95,8 +100,14 @@ const Footer = () => {
                   <a
                     key={social.name}
                     href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    target={
+                      social.href.startsWith("http") ? "_blank" : undefined
+                    }
+                    rel={
+                      social.href.startsWith("http")
+                        ? "noopener noreferrer"
+                        : undefined
+                    }
                     aria-label={social.name}
                     className={buttonClasses}
                   >
@@ -120,7 +131,7 @@ const Footer = () => {
           </div>
         </div>
 
-        <div className="mt-8 overflow-hidden border-t border-[var(--border-light)] pt-4 sm:mt-10 sm:pt-5">
+        <div className="mt-8 overflow-hidden border-t border-[var(--border-light)]/50 pt-4 sm:mt-10 sm:pt-5">
           <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
             <p className="text-[10px] text-[var(--text-secondary)] sm:text-xs">
               © 2026 Joydeep Paul. All rights reserved.

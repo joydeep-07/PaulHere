@@ -362,14 +362,19 @@ export default function Contacts() {
             <div className="lg:col-span-5 flex flex-col justify-between">
               <div>
                 {/* HEADER SECTION */}
-                <div className="contact-label-wrapper flex items-center gap-3 transform-gpu will-change-[transform,opacity]">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--text-secondary)] sm:text-xs">
-                    Get In Touch
+                <div className="inline-flex items-center gap-2.5 overflow-hidden">
+                  {/* 4-color Google anchor bar */}
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
+                    <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
+                    <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
+                    <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
+                    <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
+                  </div>
+
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--text-secondary)] sm:text-xs">
+                    Tech Experience
                   </span>
-
-                  <span className="contact-accent-line h-px w-10 bg-[var(--accent-primary)] sm:w-12 transform-gpu will-change-transform" />
                 </div>
-
                 <div className="overflow-hidden mt-5">
                   <h1
                     className={`slide-text-left ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,opacity]`}
@@ -423,7 +428,7 @@ export default function Contacts() {
                     </div>
 
                     <div>
-                      <h2 className="font-instrument-serif text-xl leading-tight tracking-[0.01em] text-[var(--text-main)] sm:text-2xl">
+                      <h2 className="font-instrument-serif text-xl leading-tight tracking-wider text-[var(--text-main)] sm:text-2xl">
                         Joydeep Paul
                       </h2>
 
