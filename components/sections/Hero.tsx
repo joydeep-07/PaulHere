@@ -69,7 +69,7 @@ export default function Hero() {
   const containerRef = useRef<HTMLElement>(null);
 
   const headingClass =
-    "text-[9vw] md:text-[4.5vw] leading-[1.2] font-marcellus font-light block transform-gpu will-change-transform";
+    "text-[8vw] md:text-[4.5vw] leading-[1.2] font-marcellus font-light block transform-gpu will-change-transform";
 
   useGSAP(
     () => {
