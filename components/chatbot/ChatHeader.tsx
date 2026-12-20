@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, Maximize2, TextPen, X } from "lucide-react";
+import { Check, ChevronDown, Maximize2, Minus, TextPen, X } from "lucide-react";
 import meAvatar from "@/app/assets/images/me.jpeg";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
@@ -218,7 +218,7 @@ export default function ChatHeader({
             title="Close"
             className="flex h-9 w-9 md:hidden cursor-pointer items-center justify-center rounded-full text-[var(--icon-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--icon-primary)] active:scale-95"
           >
-            <X size={18} />
+            <Minus size={18} />
           </button>
         )}
       </div>
