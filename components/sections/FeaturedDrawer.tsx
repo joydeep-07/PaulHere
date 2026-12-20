@@ -14,6 +14,7 @@ import {
   Copy,
   ExternalLink,
   Mail,
+  Minus,
   Sparkles,
 } from "lucide-react";
 import { FiCode, FiX } from "react-icons/fi";
@@ -41,14 +42,7 @@ const FeaturedDrawerContent: React.FC<{
   Banner: React.ComponentType<{ className?: string }>;
   onClose: () => void;
   onSelectCategory: (category: PortfolioCategory) => void;
-}> = ({
-  category,
-  accent,
-  categories,
-  Banner,
-  onClose,
-  onSelectCategory,
-}) => {
+}> = ({ category, accent, categories, Banner, onClose, onSelectCategory }) => {
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
   const buildsSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -623,7 +617,9 @@ const FeaturedDrawerContent: React.FC<{
                           className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium transition-colors hover:opacity-80"
                           style={{ color: "var(--text-secondary)" }}
                         >
-                          <span>{isExpanded ? "Hide details" : "Highlights"}</span>
+                          <span>
+                            {isExpanded ? "Hide details" : "Highlights"}
+                          </span>
                           <ChevronDown
                             size={13}
                             className={`transition-transform duration-200 ${
@@ -706,7 +702,9 @@ const FeaturedDrawerContent: React.FC<{
 
           {/* Related Resource Card */}
           <Link
-            href={relatedBlog ? `/blog/${relatedBlog.slug}` : category.resource.href}
+            href={
+              relatedBlog ? `/blog/${relatedBlog.slug}` : category.resource.href
+            }
             onClick={onClose}
             className="group block rounded-sm border p-4 transition-colors hover:bg-[var(--bg-secondary)]"
             style={{ borderColor: "var(--border-light)" }}
@@ -782,7 +780,9 @@ const FeaturedDrawerContent: React.FC<{
               style={{ color: "var(--text-secondary)" }}
             >
               <ArrowLeft size={13} className="shrink-0" aria-hidden="true" />
-              <span className="truncate">{prevCategory.title.split(" ")[0]}</span>
+              <span className="truncate">
+                {prevCategory.title.split(" ")[0]}
+              </span>
             </button>
 
             <Link
@@ -800,7 +800,9 @@ const FeaturedDrawerContent: React.FC<{
               className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 text-[11px] font-medium transition-opacity hover:opacity-75"
               style={{ color: "var(--text-secondary)" }}
             >
-              <span className="truncate">{nextCategory.title.split(" ")[0]}</span>
+              <span className="truncate">
+                {nextCategory.title.split(" ")[0]}
+              </span>
               <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
             </button>
           </div>
@@ -899,7 +901,6 @@ const FeaturedDrawer: React.FC<FeaturedDrawerProps> = ({
             onClick={onClose}
             aria-hidden="true"
             className="fixed inset-0 z-50 backdrop-blur-[3px] bg-black/10 "
-           
           />
 
           <motion.div
@@ -957,24 +958,17 @@ const FeaturedDrawer: React.FC<FeaturedDrawerProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close track overview drawer"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors hover:bg-[var(--bg-secondary)]"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full + transition-colors hover:bg-[var(--bg-secondary)]"
                 style={{
-                  borderColor: "var(--border-light)",
                   color: "var(--text-main)",
                 }}
               >
-                <FiX size={16} />
+                <Minus size={16} />
               </button>
             </div>
 
             {/* Track Switcher Tabs (stays mounted for smooth layoutId slide) */}
-            <div
-              className="shrink-0 border-b px-4 py-2.5 sm:px-5"
-              style={{
-                borderColor: "var(--border-light)",
-                backgroundColor: "var(--bg-secondary)",
-              }}
-            >
+            <div className="shrink-0 px-4 py-2.5 sm:px-5">
               <div
                 role="tablist"
                 aria-label="Switch engineering track"
