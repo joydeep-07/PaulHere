@@ -92,12 +92,214 @@ export function decodeHtmlEntities(text: string): string {
   );
 }
 
+export type TableAlignment = "left" | "center" | "right";
+
+/**
+ * Splits a Markdown table row on unescaped `|` delimiters outside inline code spans.
+ */
+export function splitTableCells(line: string): string[] {
+  let trimmed = line.trim();
+  if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith("|") && !trimmed.endsWith("\\|")) {
+    trimmed = trimmed.slice(0, -1);
+  }
+
+  const cells: string[] = [];
+  let current = "";
+  let i = 0;
+
+  while (i < trimmed.length) {
+    const ch = trimmed[i];
+    if (ch === "\\" && trimmed[i + 1] === "|") {
+      current += "|";
+      i += 2;
+      continue;
+    }
+    if (ch === "`") {
+      let tickLen = 0;
+      while (i + tickLen < trimmed.length && trimmed[i + tickLen] === "`") {
+        tickLen++;
+      }
+      const fence = "`".repeat(tickLen);
+      const close = trimmed.indexOf(fence, i + tickLen);
+      if (close !== -1) {
+        current += trimmed.slice(i, close + tickLen);
+        i = close + tickLen;
+        continue;
+      }
+      current += fence;
+      i += tickLen;
+      continue;
+    }
+    if (ch === "|") {
+      cells.push(current.trim());
+      current = "";
+      i++;
+      continue;
+    }
+    current += ch;
+    i++;
+  }
+
+  cells.push(current.trim());
+  return cells;
+}
+
+/**
+ * Parses a Markdown table separator line into column alignments, or null if not a separator.
+ */
+export function parseTableSeparatorCells(line: string): TableAlignment[] | null {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|") || !trimmed.includes("-")) {
+    return null;
+  }
+  const cells = splitTableCells(trimmed);
+  if (cells.length === 0) return null;
+
+  const alignments: TableAlignment[] = [];
+  for (const cell of cells) {
+    if (!/^:?-{1,}:?$/.test(cell)) return null;
+    if (cell.startsWith(":") && cell.endsWith(":")) {
+      alignments.push("center");
+    } else if (cell.endsWith(":")) {
+      alignments.push("right");
+    } else {
+      alignments.push("left");
+    }
+  }
+  return alignments;
+}
+
+function formatBoldLabel(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  if (
+    (trimmed.startsWith("**") && trimmed.endsWith("**")) ||
+    (trimmed.startsWith("__") && trimmed.endsWith("__"))
+  ) {
+    return trimmed;
+  }
+  return `**${trimmed}**`;
+}
+
+function ensureSentencePunctuation(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+/**
+ * Enforces the maximum 2-column table rule on prose Markdown chunks.
+ * Any table with 3+ columns is converted into clean, readable paragraph format
+ * without losing any cell data, links, or inline formatting.
+ */
+function convertWideTablesToParagraphs(chunk: string): string {
+  const lines = chunk.split("\n");
+  const output: string[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (trimmed.includes("|") && i + 1 < lines.length) {
+      const alignments = parseTableSeparatorCells(lines[i + 1]);
+      if (alignments) {
+        const headers = splitTableCells(line);
+        const colCount = Math.max(headers.length, alignments.length);
+        const headerHasOuterPipes =
+          trimmed.startsWith("|") || trimmed.endsWith("|");
+
+        let end = i + 2;
+        const rows: string[][] = [];
+        while (end < lines.length) {
+          const rowTrimmed = lines[end].trim();
+          if (!rowTrimmed || !rowTrimmed.includes("|")) break;
+          if (
+            headerHasOuterPipes &&
+            !rowTrimmed.startsWith("|") &&
+            !rowTrimmed.endsWith("|")
+          ) {
+            break;
+          }
+          if (/^(#{1,6})\s+/.test(rowTrimmed) || /^>\s?/.test(rowTrimmed)) {
+            break;
+          }
+          const rawCells = splitTableCells(lines[end]);
+          if (rawCells.length === 1 && colCount > 1) break;
+          rows.push(rawCells);
+          end++;
+        }
+
+        // Preserve 1- or 2-column tables as-is; convert 3+ column tables to paragraphs
+        if (colCount > 2) {
+          const paragraphs: string[] = [];
+          for (const row of rows) {
+            const first = (row[0] ?? "").trim();
+            const details: string[] = [];
+
+            for (let cIdx = 1; cIdx < colCount; cIdx++) {
+              const value = (row[cIdx] ?? "").trim();
+              if (!value) continue;
+              const header = (headers[cIdx] ?? "").trim();
+              const cleanHeader = header.replace(/^\*\*|\*\*$/g, "").trim();
+              details.push(
+                cleanHeader
+                  ? `${formatBoldLabel(`${cleanHeader}:`)} ${value}`
+                  : value,
+              );
+            }
+
+            if (first && details.length > 0) {
+              paragraphs.push(
+                ensureSentencePunctuation(
+                  `${formatBoldLabel(first)} — ${details.join(". ")}`,
+                ),
+              );
+            } else if (first) {
+              paragraphs.push(ensureSentencePunctuation(formatBoldLabel(first)));
+            } else if (details.length > 0) {
+              paragraphs.push(ensureSentencePunctuation(details.join(". ")));
+            }
+          }
+
+          if (paragraphs.length > 0) {
+            if (output.length > 0 && output[output.length - 1].trim() !== "") {
+              output.push("");
+            }
+            output.push(paragraphs.join("\n\n"));
+            if (end < lines.length && lines[end].trim() !== "") {
+              output.push("");
+            }
+          }
+
+          i = end;
+          continue;
+        }
+
+        // Keep 1-2 column table intact
+        for (let k = i; k < end; k++) {
+          output.push(lines[k]);
+        }
+        i = end;
+        continue;
+      }
+    }
+
+    output.push(line);
+    i++;
+  }
+
+  return output.join("\n");
+}
+
 /**
  * Normalizes LLM-generated Markdown without altering code blocks or intent:
  * - normalizes CRLF/CR line endings
  * - decodes double-escaped literal "\n" sequences only when response has no real newlines
  * - rewrites legacy Netlify portfolio URLs
  * - fixes accidental spaces between link brackets and parentheses: `[label] (url)`
+ * - converts any 3+ column table into paragraph format (enforcing max 2 columns)
  * - collapses excessive consecutive blank lines
  * - ensures fenced code blocks start on their own line when glued to trailing punctuation
  */
@@ -173,6 +375,8 @@ export function normalizeMarkdownResponse(raw: string): string {
       /(\[[^\]\n]+\])[ \t]+(\((?:https?:\/\/|mailto:|tel:|\/|#|www\.))/gi,
       "$1$2",
     );
+    // Enforce max 2-column table rule by reshaping 3+ column tables into paragraphs
+    chunk = convertWideTablesToParagraphs(chunk);
     // Collapse 3+ consecutive blank lines down to a single blank line
     chunk = chunk.replace(/\n{3,}/g, "\n\n");
     segments.push(chunk);

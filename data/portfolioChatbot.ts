@@ -281,12 +281,9 @@ export const INITIAL_SAVED_CONVERSATIONS: readonly SavedConversation[] = [
         type: "ai",
         text: `### Lens LM — Hybrid RAG & Real-Time Streaming
 
-**Lens LM** grounds LLM answers in verified private documents using a multi-stage retrieval pipeline:
+**Lens LM** grounds LLM answers in verified private documents using a multi-stage retrieval pipeline. It begins by ingesting PDFs, Markdown files, and web URLs, splitting them into recursive overlapping chunks to preserve context.
 
-1. **Ingestion & Chunking:** Parses PDFs, Markdown, and web URLs with recursive overlapping chunks.
-2. **Hybrid Retrieval:** Combines dense vector similarity with sparse BM25 keyword matching.
-3. **Cross-Encoder Re-Ranking:** Filters top candidates before injecting inline citations into the prompt.
-4. **SSE Streaming:** Streams tokens incrementally to the React workspace for low perceived latency.`,
+For every query, it runs hybrid retrieval that combines dense vector similarity with sparse BM25 keyword matching. A cross-encoder re-ranker then filters the top candidates before injecting inline citations into the prompt, and tokens stream incrementally to the React workspace via Server-Sent Events (SSE) for low perceived latency.`,
         projectCards: [toProjectCard(projects[0])],
       },
     ],
@@ -306,11 +303,7 @@ export const INITIAL_SAVED_CONVERSATIONS: readonly SavedConversation[] = [
       {
         id: "seed-a-2",
         type: "ai",
-        text: `**${PORTFOLIO_PROFILE.ownerName}** is a **${PORTFOLIO_PROFILE.role}** specializing in high-craft React/Next.js interfaces, scalable Node.js backends, and applied AI / RAG systems.
-
-- **Frontend & Motion:** React 19, Next.js 16, TypeScript, Tailwind CSS, GSAP, Framer Motion, WebGL/Three.js
-- **Backend & AI:** Node.js, Express, MongoDB, Supabase, Hybrid RAG, SSE streaming
-- **Availability:** ${PORTFOLIO_PROFILE.availability}`,
+        text: `**${PORTFOLIO_PROFILE.ownerName}** is a **${PORTFOLIO_PROFILE.role}** specializing in high-craft React 19, Next.js 16, TypeScript, Tailwind CSS, GSAP, Framer Motion, and WebGL/Three.js interfaces paired with scalable Node.js, Express, MongoDB, and Supabase backends. He also builds applied AI workflows using hybrid RAG and SSE streaming, and is currently **${PORTFOLIO_PROFILE.availability.toLowerCase()}**.`,
       },
     ],
   },
@@ -411,14 +404,14 @@ export function buildLocalPortfolioContext(params: {
 
   const styleHint =
     modelMode === "fast"
-      ? "Keep the response concise and scannable with bullet points."
+      ? "Keep the response concise and easy to read in 1–2 short paragraphs."
       : modelMode === "deep"
-        ? "Provide an in-depth technical breakdown with architecture details and code snippets if helpful."
+        ? "Provide an in-depth technical breakdown written in clear paragraphs, with code snippets if helpful."
         : contextMode === "resume"
-          ? "Focus on resume highlights, education, skills, and engineering background."
+          ? "Focus on resume highlights, education, skills, and engineering background in natural paragraph format."
           : contextMode === "projects"
-            ? "Focus on shipped projects, architecture, and technical implementation details."
-            : "Be conversational, clear, and accurate.";
+            ? "Focus on shipped projects, architecture, and technical implementation details in natural paragraph format."
+            : "Be conversational, clear, and accurate in natural paragraph format.";
 
   return [
     `[Portfolio Source Context for ${PORTFOLIO_PROFILE.ownerName} (${PORTFOLIO_PROFILE.role})]`,
@@ -428,7 +421,7 @@ export function buildLocalPortfolioContext(params: {
     `Core Stack: ${PORTFOLIO_PROFILE.coreStack.frontend.join(", ")}; ${PORTFOLIO_PROFILE.coreStack.backend.join(", ")}; ${PORTFOLIO_PROFILE.coreStack.aiAndData.join(", ")}`,
     `Contact: Website ${PORTFOLIO_PROFILE.websiteUrl} | Contact Page ${PORTFOLIO_PROFILE.contactUrl} | Email ${PORTFOLIO_PROFILE.email} | GitHub ${PORTFOLIO_PROFILE.githubUrl} | LinkedIn ${PORTFOLIO_PROFILE.linkedinUrl} | Resume ${PORTFOLIO_PROFILE.officialResumeUrl}`,
     `Relevant Projects:\n${projectSummary}`,
-    `Markdown Formatting Rules: Always reply in clean, valid GitHub-Flavored Markdown. Leave blank lines around headings, lists, tables, blockquotes, and fenced code blocks. Always specify a language on fenced code blocks (e.g. \`\`\`ts). Format URLs and emails as clickable Markdown links ([Label](https://...) and [email](mailto:email)) with no space between ] and (. Always use ${PORTFOLIO_PROFILE.websiteUrl} for Joydeep's portfolio links, ${PORTFOLIO_PROFILE.contactUrl} for contact, and ${PORTFOLIO_PROFILE.officialResumeUrl} for his resume. Never emit raw HTML tags or legacy netlify.app URLs.`,
+    `Markdown Formatting Rules: Always try to answer in clear, natural paragraph format rather than heavy bullet lists or tables. Use Markdown tables very rarely—only when strictly necessary for a simple comparison or key-value pair—and if you do use a table, include a maximum of 2 columns (never 3 or more columns). Leave blank lines around headings, paragraphs, blockquotes, and fenced code blocks. Always specify a language on fenced code blocks (e.g. \`\`\`ts). Format URLs and emails as clickable Markdown links ([Label](https://...) and [email](mailto:email)) with no space between ] and (. Always use ${PORTFOLIO_PROFILE.websiteUrl} for Joydeep's portfolio links, ${PORTFOLIO_PROFILE.contactUrl} for contact, and ${PORTFOLIO_PROFILE.officialResumeUrl} for his resume. Never emit raw HTML tags or legacy netlify.app URLs.`,
     `Response Style Guidance: ${styleHint}`,
   ].join("\n");
 }
@@ -454,17 +447,15 @@ export function generatePortfolioReply(params: {
     return {
       text: isFast
         ? `### ${lens.title} (${lens.year})
-- **What it is:** ${lens.category} eliminating hallucinations via Hybrid RAG.
-- **Pipeline:** Multi-format ingestion → overlapping chunking → Vector + BM25 search → Cross-encoder re-ranking → SSE token streaming.
-- **Stack:** ${lens.techStack.slice(0, 6).join(" · ")}`
+
+**${lens.title}** is an ${lens.category.toLowerCase()} designed to eliminate hallucinations via hybrid RAG. Its pipeline flows from multi-format ingestion and overlapping chunking into combined vector and BM25 search, followed by cross-encoder re-ranking and SSE token streaming, built with ${lens.techStack.slice(0, 6).join(", ")}.`
         : `### ${lens.title} — ${lens.category}
 
 ${lens.description}
 
 #### Key Engineering Highlights
-- **Hybrid Search:** Pairs dense semantic embeddings with BM25 lexical scoring so both conceptual queries and exact identifiers hit.
-- **Inline Source Grounding:** Cross-encoder re-ranking prunes noisy chunks before prompt synthesis and attaches clickable source citations.
-- **Streaming UX:** Real-time Server-Sent Events (SSE) deliver tokens smoothly without blocking the UI.
+
+Under the hood, **hybrid search** pairs dense semantic embeddings with BM25 lexical scoring so both conceptual queries and exact identifiers hit reliably. A cross-encoder re-ranker then prunes noisy chunks before prompt synthesis and attaches clickable inline source citations, while real-time **Server-Sent Events (SSE)** stream tokens smoothly without blocking the UI.
 
 \`\`\`ts
 // Simplified hybrid retrieval & SSE stream loop
@@ -493,8 +484,7 @@ async function streamGroundedAnswer(query: string, sendToken: (t: string) => voi
 
 ${palette.description}
 
-- **Rendering Engine:** Separates document layer state from the HTML5 Canvas pipeline for smooth brush strokes, shapes, selection transforms, and undo/redo history.
-- **Export Pipeline:** Composites layers onto a flattened export canvas for **PNG**, **JPEG**, and **WebP** downloads.`,
+Its rendering engine separates document layer state from the HTML5 Canvas pipeline so brush strokes, shapes, selection transforms, and undo/redo history stay responsive. When saving artwork, an export pipeline composites layers onto a flattened export canvas for **PNG**, **JPEG**, and **WebP** downloads.`,
       projectCards: [toProjectCard(palette)],
       followUps: [
         "Tell me about LightLoom WebGL",
@@ -511,9 +501,7 @@ ${palette.description}
 
 ${neuro.description}
 
-- **AI Symptom Triage:** Analyzes patient symptoms with Groq LLM workflows and grounds specialist recommendations in verified platform doctor profiles.
-- **Auth & Roles:** Email OTP + Google OAuth + JWT role separation across Patient, Doctor, and Admin portals.
-- **Documents & PDFs:** Cloudinary medical report uploads and downloadable A4 digital prescriptions via React PDF.`,
+For patient workflows, **AI symptom triage** analyzes input with Groq LLM workflows and grounds specialist recommendations in verified platform doctor profiles. Access is secured with Email OTP, Google OAuth, and JWT role separation across Patient, Doctor, and Admin portals, alongside Cloudinary medical report uploads and downloadable A4 digital prescriptions generated via React PDF.`,
       projectCards: [toProjectCard(neuro)],
       followUps: [
         "Explore Lens LM RAG platform",
@@ -531,7 +519,7 @@ ${neuro.description}
 
 ${light.description}
 
-- **Tech Stack:** ${light.techStack.join(" · ")}`,
+It is built using ${light.techStack.join(", ")}.`,
         projectCards: [toProjectCard(light)],
         followUps: [
           "What motion libraries does Joydeep use?",
@@ -552,16 +540,12 @@ ${light.description}
     const featured = projects.slice(0, isDeep ? 4 : 3).map(toProjectCard);
     return {
       text: isFast
-        ? `Here are **${PORTFOLIO_PROFILE.ownerFirstName}'s** standout builds spanning **AI/RAG**, **Full-Stack MERN**, and **Interactive Canvas/WebGL** engineering:`
+        ? `Here are **${PORTFOLIO_PROFILE.ownerFirstName}'s** standout builds spanning **AI/RAG**, **Full-Stack MERN**, and **Interactive Canvas/WebGL** engineering.`
         : `### Featured Web & AI Builds
 
 ${PORTFOLIO_PROFILE.ownerFirstName} focuses on shipping production-grade products that blend **crisp motion & UI craft** with **resilient backend & AI architecture**.
 
-- **Lens LM:** Enterprise RAG knowledge engine with hybrid vector + BM25 search and SSE token streaming.
-- **Palette X:** Browser-native HTML5 Canvas & vector painting studio with multi-format export.
-- **NeuroCare:** AI-powered healthcare platform with symptom triage, RBAC portals, and A4 PDF prescriptions.
-
-Select any card below to inspect architecture notes, features, and live demos:`,
+Highlights include **Lens LM**, an enterprise RAG knowledge engine with hybrid vector and BM25 search plus SSE token streaming; **Palette X**, a browser-native HTML5 Canvas and vector painting studio with multi-format export; and **NeuroCare**, an AI-powered healthcare platform with symptom triage, RBAC portals, and A4 PDF prescriptions. Select any card below to inspect architecture notes, features, and live demos.`,
       projectCards: featured,
       followUps: [
         "Tell me about Lens LM's RAG architecture",
@@ -584,18 +568,13 @@ Select any card below to inspect architecture notes, features, and live demos:`,
     return {
       text: isFast
         ? `### Core Stack
-- **Frontend:** ${frontend.join(", ")}
-- **Backend:** ${backend.join(", ")}
-- **AI & Data:** ${aiAndData.join(", ")}`
+
+On the **frontend**, ${PORTFOLIO_PROFILE.ownerFirstName} works with ${frontend.join(", ")}. On the **backend**, he uses ${backend.join(", ")}, and for **AI & data**, he builds with ${aiAndData.join(", ")}.`
         : `### Technical Stack & Engineering Toolkit
 
 ${PORTFOLIO_PROFILE.ownerName} builds end-to-end digital products with a strong emphasis on **type safety**, **60fps motion**, and **applied AI workflows**.
 
-| Domain | Technologies |
-| :--- | :--- |
-| **Frontend & Motion** | ${frontend.join(" · ")} |
-| **Backend & Realtime** | ${backend.join(" · ")} |
-| **AI & Databases** | ${aiAndData.join(" · ")} |
+For **frontend & motion**, he works primarily with ${frontend.join(", ")}. His **backend & realtime** toolkit includes ${backend.join(", ")}, while his **AI & database** stack spans ${aiAndData.join(", ")}.
 
 ${
   isDeep
@@ -628,16 +607,9 @@ ${
     return {
       text: `### About ${PORTFOLIO_PROFILE.ownerName}
 
-**Role:** ${PORTFOLIO_PROFILE.role}  
-**Availability:** ${PORTFOLIO_PROFILE.availability}
+${PORTFOLIO_PROFILE.ownerName} is a **${PORTFOLIO_PROFILE.role}** currently **${PORTFOLIO_PROFILE.availability.toLowerCase()}**. His academic and training milestones include a ${PORTFOLIO_PROFILE.education.join(", ")}.
 
-#### Academic & Training Milestones
-${PORTFOLIO_PROFILE.education.map((e) => `- ${e}`).join("\n")}
-
-#### Engineering Focus
-- Designing **minimalist, high-contrast interfaces** with GSAP, Framer Motion, and Tailwind CSS.
-- Building **full-stack MERN & Next.js platforms** with role-based auth, real-time sockets, and cloud storage.
-- Engineering **RAG assistants and LLM workflows** grounded in private data with transparent citations.`,
+In his engineering work, he focuses on designing **minimalist, high-contrast interfaces** with GSAP, Framer Motion, and Tailwind CSS, building **full-stack MERN & Next.js platforms** with role-based auth, real-time sockets, and cloud storage, and engineering **RAG assistants and LLM workflows** grounded in private data with transparent citations.`,
       followUps: [
         "@projects See real projects",
         "@skills View technical stack",
@@ -651,14 +623,9 @@ ${PORTFOLIO_PROFILE.education.map((e) => `- ${e}`).join("\n")}
     return {
       text: `### Resume & Quick Summary
 
-You can download ${PORTFOLIO_PROFILE.ownerFirstName}'s full resume directly:
+You can access ${PORTFOLIO_PROFILE.ownerFirstName}'s full background via his **[Download Resume (PDF)](${PORTFOLIO_PROFILE.resumeUrl})** or browse his **[Official Portfolio](${PORTFOLIO_PROFILE.websiteUrl})**.
 
-- **[Download Resume (PDF)](${PORTFOLIO_PROFILE.resumeUrl})** · **[Official Portfolio](${PORTFOLIO_PROFILE.websiteUrl})**
-
-**At a Glance:**
-- **Specialty:** Full-Stack Web Engineering (Next.js / React / Node.js) & Applied AI (RAG, Vector Search, SSE Streaming)
-- **Education:** MCA @ Amity University (2026–2028) · BCA @ Kazi Nazrul University (2022–2025)
-- **Status:** ${PORTFOLIO_PROFILE.availability}`,
+At a glance, he specializes in full-stack web engineering (Next.js, React, Node.js) and applied AI (RAG, vector search, SSE streaming). He is pursuing an MCA at Amity University (2026–2028) after completing his BCA at Kazi Nazrul University (2022–2025), and is currently **${PORTFOLIO_PROFILE.availability.toLowerCase()}**.`,
       followUps: [
         "@contact Get email & social links",
         "@projects Explore featured projects",
@@ -683,12 +650,7 @@ You can download ${PORTFOLIO_PROFILE.ownerFirstName}'s full resume directly:
 
 ${PORTFOLIO_PROFILE.ownerFirstName} is currently **${PORTFOLIO_PROFILE.availability.toLowerCase()}** — open to product engineering roles, freelance full-stack/AI builds, and interactive frontend collaborations.
 
-- **Website:** [${PORTFOLIO_PROFILE.websiteUrl}](${PORTFOLIO_PROFILE.websiteUrl})
-- **Email:** [${PORTFOLIO_PROFILE.email}](mailto:${PORTFOLIO_PROFILE.email})
-- **GitHub:** [github.com/joydeep-07](${PORTFOLIO_PROFILE.githubUrl})
-- **LinkedIn:** [Joydeep Paul](${PORTFOLIO_PROFILE.linkedinUrl})
-- **X / Twitter:** [@Paul__here](${PORTFOLIO_PROFILE.twitterUrl})
-- **Contact Page:** [Open Contact Form](/contact) · [Download Resume](${PORTFOLIO_PROFILE.resumeUrl})`,
+You can reach him directly by email at [${PORTFOLIO_PROFILE.email}](mailto:${PORTFOLIO_PROFILE.email}) or through the [Contact Page](/contact), and browse his work on his [Official Website](${PORTFOLIO_PROFILE.websiteUrl}) or [Resume PDF](${PORTFOLIO_PROFILE.resumeUrl}). He is also active on [GitHub](${PORTFOLIO_PROFILE.githubUrl}), [LinkedIn](${PORTFOLIO_PROFILE.linkedinUrl}), and [X / Twitter](${PORTFOLIO_PROFILE.twitterUrl}).`,
       followUps: [
         "@projects Explore featured builds",
         "@skills Summarize tech stack",
@@ -736,11 +698,7 @@ Want to see how this connects with **Lens LM** or the **Portfolio AI UI**?`,
   return {
     text: `Hey there! I'm **${PORTFOLIO_PROFILE.brandTitle}**, trained on **${PORTFOLIO_PROFILE.ownerName}'s** portfolio, engineering case studies, and technical stack.
 
-Here is what I can help you explore right away:
-- **Projects (\`@projects\`):** Deep dives into **Lens LM** (RAG), **Palette X** (Canvas), and **NeuroCare** (AI Healthcare).
-- **Skills (\`@skills\`):** React 19, Next.js 16, TypeScript, Node.js, GSAP, WebGL, and LLM/RAG systems.
-- **Experience (\`@experience\`):** Education, full-stack milestones, and system design approach.
-- **Hire / Contact (\`@contact\`):** Direct email, LinkedIn, GitHub, and [Resume PDF](${PORTFOLIO_PROFILE.resumeUrl}).`,
+Ask me about **projects** (\`@projects\`) like **Lens LM**, **Palette X**, and **NeuroCare**, explore his **skills** (\`@skills\`) across React 19, Next.js 16, TypeScript, Node.js, GSAP, WebGL, and RAG systems, or dive into his **experience** (\`@experience\`). If you'd like to collaborate or hire him (\`@contact\`), I can also share his email, social links, and [Resume PDF](${PORTFOLIO_PROFILE.resumeUrl}).`,
     followUps: [...DEFAULT_FOLLOW_UPS].slice(0, 3),
   };
 }

@@ -6,7 +6,10 @@ import { Check, Copy } from "lucide-react";
 import {
   decodeHtmlEntities,
   normalizeMarkdownResponse,
+  parseTableSeparatorCells,
   resolveSafeLink,
+  splitTableCells,
+  type TableAlignment,
 } from "@/lib/chatMarkdown";
 
 function CodeBlockCard({ language, code }: { language: string; code: string }) {
@@ -49,8 +52,6 @@ function CodeBlockCard({ language, code }: { language: string; code: string }) {
     </div>
   );
 }
-
-type TableAlignment = "left" | "center" | "right";
 
 type InlineNode =
   | { type: "text"; value: string }
@@ -757,77 +758,12 @@ function isHorizontalRule(line: string): boolean {
   return /^([-*_])(?:\s*\1){2,}\s*$/.test(trimmed);
 }
 
-/**
- * Splits a Markdown table row on unescaped `|` delimiters outside inline code spans.
- */
 function parseTableRow(line: string): string[] {
-  let trimmed = line.trim();
-  if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
-  if (trimmed.endsWith("|") && !trimmed.endsWith("\\|")) {
-    trimmed = trimmed.slice(0, -1);
-  }
-
-  const cells: string[] = [];
-  let current = "";
-  let i = 0;
-
-  while (i < trimmed.length) {
-    const ch = trimmed[i];
-    if (ch === "\\" && trimmed[i + 1] === "|") {
-      current += "|";
-      i += 2;
-      continue;
-    }
-    if (ch === "`") {
-      let tickLen = 0;
-      while (i + tickLen < trimmed.length && trimmed[i + tickLen] === "`") {
-        tickLen++;
-      }
-      const fence = "`".repeat(tickLen);
-      const close = trimmed.indexOf(fence, i + tickLen);
-      if (close !== -1) {
-        current += trimmed.slice(i, close + tickLen);
-        i = close + tickLen;
-        continue;
-      }
-      current += fence;
-      i += tickLen;
-      continue;
-    }
-    if (ch === "|") {
-      cells.push(current.trim());
-      current = "";
-      i++;
-      continue;
-    }
-    current += ch;
-    i++;
-  }
-
-  cells.push(current.trim());
-  return cells;
+  return splitTableCells(line);
 }
 
 function parseTableSeparator(line: string): TableAlignment[] | null {
-  const trimmed = line.trim();
-  if (!trimmed.includes("|") || !trimmed.includes("-")) {
-    return null;
-  }
-  const cells = parseTableRow(trimmed);
-  if (cells.length === 0) return null;
-
-  const alignments: TableAlignment[] = [];
-  for (const cell of cells) {
-    if (!/^:?-{1,}:?$/.test(cell)) return null;
-    if (cell.startsWith(":") && cell.endsWith(":")) {
-      alignments.push("center");
-    } else if (cell.endsWith(":")) {
-      alignments.push("right");
-    } else {
-      alignments.push("left");
-    }
-  }
-  return alignments;
+  return parseTableSeparatorCells(line);
 }
 
 function matchListMarker(
