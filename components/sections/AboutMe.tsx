@@ -64,7 +64,7 @@ const AboutMe: React.FC = () => {
             <div className="space-y-6">
               <p className="text-sm text-justify text-[var(--text-main)] dark:text-[var(--text-main)]/80 leading-[1.9]">
                 I&apos;m{" "}
-                <span className="font-medium text-[var(--google-blue)] dark:opacity-90">
+                <span className="font-medium text-[var(--google-green)] dark:opacity-90">
                   Joydeep Paul
                 </span>
                 , Software Developer focused on building intelligent, scalable
@@ -72,14 +72,14 @@ const AboutMe: React.FC = () => {
                 engineering. Experienced in full-stack development with{" "}
                 <span>React, Next.js, Node.js, and AI integration</span>, with a
                 strong interest in{" "}
-                <span className="font-medium text-[var(--google-yellow)] dark:opacity-85">
+                <span className="font-medium text-[var(--google-green)] dark:opacity-85">
                   Forward Deployed Engineering
                 </span>
                 , bridging the gap between technology, AI, and practical
                 business solutions.
               </p>
 
-              <p className="text-sm text-justify text-[var(--text-secondary)] dark:text-[var(--text-secondary)]/75 leading-[1.9]">
+              <p className="text-sm text-justify text-[var(--text-secondary)] dark:text-[var(--text-secondary)] leading-[1.9]">
                 When I&apos;m away from the screen, I enjoy the little things
                 that make life interesting. You&apos;ll probably find me
                 exploring new places, discovering hidden cafés, enjoying a good
