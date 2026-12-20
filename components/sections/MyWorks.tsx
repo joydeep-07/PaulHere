@@ -248,12 +248,7 @@ const MyWorks: React.FC<MyWorksProps> = ({
 
         {/* FOOTER NOTE */}
         <div className="mt-14 flex flex-col items-center gap-3 border-t border-[var(--border-light)]/50 pt-8 pb-8 text-center sm:mt-16">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
-            <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-            <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-            <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
-          </div>
+         
           <p className="text-xs text-[var(--text-secondary)] opacity-80 sm:text-sm">
             Interested in collaboration?{" "}
             <Link
