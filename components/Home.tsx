@@ -9,7 +9,7 @@ export default function Home() {
     <>
       <div className="pt-24">
         <Hero />
-        <AboutMe />
+        {/* <AboutMe /> */}
         <Featured />
         <Reviews />
       </div>
