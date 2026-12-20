@@ -407,7 +407,6 @@ const Featured: React.FC = () => {
           />
           <div className="flex items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              
               <p
                 className="max-w-sm text-xs leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
@@ -616,14 +615,17 @@ const Featured: React.FC = () => {
           </div>
 
           <div className="flex flex-col items-center gap-3 pt-1">
-            <div className="flex items-center gap-1.5" aria-hidden="true">
+            <div
+              className="md:flex hidden items-center gap-1.5"
+              aria-hidden="true"
+            >
               <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
               <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
               <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
               <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
             </div>
             <p
-              className="px-2 text-center text-xs leading-relaxed"
+              className="px-2 text-center text-[10px] md:text-xs leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
               Explore selected projects, architectures, and tools across core

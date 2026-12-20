@@ -136,12 +136,7 @@ const TechExperience: React.FC = () => {
             {libraries.length > 6 && (
               <div className="mt-8 flex flex-col items-center gap-4 lg:hidden">
                 {toggleButton}
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="h-1.5 w-8 rounded-full bg-[var(--google-blue)]" />
-                  <span className="h-1.5 w-3 rounded-full bg-[var(--google-green)]" />
-                  <span className="h-1.5 w-3 rounded-full bg-[var(--google-yellow)]" />
-                  <span className="h-1.5 w-3 rounded-full bg-[var(--google-red)]" />
-                </div>
+               
               </div>
             )}
           </div>

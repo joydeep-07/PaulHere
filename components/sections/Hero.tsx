@@ -292,7 +292,7 @@ export default function Hero() {
         </div>
 
         {/* Tech Stack Marquee */}
-        <div className="hero-marquee bg-[var(--bg-main)] w-screen mt-12 sm:mt-16 md:mt-20 py-6 border-t border-b border-[var(--border-light)]/50">
+        <div className="hero-marquee bg-[var(--bg-main)] w-screen mt-12 sm:mt-16 md:mt-20 py-6 border-t border-b border-[var(--border-subtle)]/50">
           <Slide items={techItems} speed={30} />
         </div>
         <Me />

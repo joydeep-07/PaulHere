@@ -87,7 +87,7 @@ export default function Navbar() {
             md:px-10
             rounded-full
             border
-            border-[var(--border-light)]
+            border-[var(--border-subtle)]/50
             bg-[var(--bg-main)]/85
             backdrop-blur-xl
             shadow-lg
@@ -98,9 +98,9 @@ export default function Navbar() {
             <h1
               className="
                 text-[12px]
-                md:text-base
-                font-semibold
-                tracking-[0.14em]
+                md:text-sm
+                font-medium
+                tracking-[0.10em]
                 leading-none
                 text-[var(--text-main)]
               "
