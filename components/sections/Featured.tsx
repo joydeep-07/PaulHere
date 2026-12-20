@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
-import { FiChevronRight, FiArrowRight, FiCode, FiX } from "react-icons/fi";
+import { FiChevronRight, FiArrowRight } from "react-icons/fi";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -22,6 +21,7 @@ import FrontendBanner from "@/components/banner/FrontendBanner";
 import BackendBanner from "@/components/banner/BackendBanner";
 import AiBanner from "@/components/banner/AiBanner";
 import DatabaseBanner from "@/components/banner/DatabaseBanner";
+import FeaturedDrawer from "./FeaturedDrawer";
 
 export type { PortfolioCategory, CategoryId };
 
@@ -89,14 +89,8 @@ const Featured: React.FC = () => {
     CATEGORIES[activeIndex] ?? CATEGORIES[0];
 
   const activeAccent = CATEGORY_ACCENTS[activeItem.id];
-  const selectedAccent = selectedCategory
-    ? CATEGORY_ACCENTS[selectedCategory.id]
-    : "var(--google-blue)";
 
   const ActiveBanner = BANNER_COMPONENTS[activeItem.id];
-  const SelectedBanner = selectedCategory
-    ? BANNER_COMPONENTS[selectedCategory.id]
-    : null;
 
   const handleCategoryChange = (newId: CategoryId) => {
     if (newId === activeCategory) return;
@@ -628,143 +622,14 @@ const Featured: React.FC = () => {
       </div>
 
       {/* DRAWER */}
-      <AnimatePresence>
-        {selectedCategory && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedCategory(null)}
-              className="fixed inset-0 z-50 backdrop-blur-sm"
-              style={{
-                backgroundColor:
-                  "color-mix(in srgb, var(--bg-main) 65%, rgba(0, 0, 0, 0.5))",
-              }}
-            />
-            <motion.div
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed top-0 right-0 bottom-0 z-50 flex w-full max-w-lg flex-col border-l"
-              style={{
-                backgroundColor: "var(--bg-main)",
-                borderColor: "var(--border-light)",
-              }}
-            >
-              {/* 4-color solid top border (no gradient) */}
-              <div
-                aria-hidden="true"
-                className="grid h-[3px] w-full grid-cols-4"
-              >
-                <span className="bg-[var(--google-blue)]" />
-                <span className="bg-[var(--google-red)]" />
-                <span className="bg-[var(--google-yellow)]" />
-                <span className="bg-[var(--google-green)]" />
-              </div>
-
-              <div
-                className="flex items-center justify-between border-b p-4"
-                style={{ borderColor: "var(--border-light)" }}
-              >
-                <span
-                  className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.15em]"
-                  style={{ color: selectedAccent }}
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: selectedAccent }}
-                    aria-hidden="true"
-                  />
-                  Track overview
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategory(null)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border"
-                  style={{
-                    borderColor: "var(--border-light)",
-                    color: "var(--text-main)",
-                  }}
-                >
-                  <FiX size={16} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto p-4 md:p-6">
-                <div
-                  className="relative mb-7 h-64 overflow-hidden rounded-sm border"
-                  style={{
-                    backgroundColor: "var(--bg-secondary)",
-                    borderColor: "var(--border-light)",
-                  }}
-                >
-                  {SelectedBanner && (
-                    <SelectedBanner className="h-full w-full" />
-                  )}
-                </div>
-                <p
-                  className="mb-2 text-xs uppercase tracking-[0.16em]"
-                  style={{ color: selectedAccent }}
-                >
-                  {selectedCategory.count}
-                </p>
-                <h2
-                  className={`${SECTION_SUBHEADING_CLASSES} mb-4`}
-                  style={{ color: "var(--text-main)" }}
-                >
-                  {selectedCategory.title}
-                </h2>
-                <div className="mb-6 flex items-center gap-2">
-                  <FiCode size={14} style={{ color: selectedAccent }} />
-                  <span
-                    className="text-sm"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {selectedCategory.location}
-                  </span>
-                </div>
-                <p
-                  className="text-sm leading-relaxed"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  {selectedCategory.description}
-                </p>
-                <div className="mt-8 rounded-sm">
-                  <p
-                    className="mb-2 text-xs font-semibold uppercase tracking-[0.15em]"
-                    style={{ color: "var(--text-main)" }}
-                  >
-                    Deep dive into this track
-                  </p>
-                  <p
-                    className="text-xs leading-relaxed"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    Inspect live builds, architecture notes, and source
-                    repositories matching this engineering focus.
-                  </p>
-                </div>
-              </div>
-              <div
-                className="border-t px-4 py-6"
-                style={{ borderColor: "var(--border-light)" }}
-              >
-                <Link
-                  href="/projects"
-                  onClick={() => setSelectedCategory(null)}
-                  className="flex w-full items-center justify-center rounded-sm py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-90"
-                  style={{
-                    backgroundColor: selectedAccent,
-                  }}
-                >
-                  Explore more projects
-                </Link>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <FeaturedDrawer
+        selectedCategory={selectedCategory}
+        categories={CATEGORIES}
+        bannerComponents={BANNER_COMPONENTS}
+        categoryAccents={CATEGORY_ACCENTS}
+        onClose={() => setSelectedCategory(null)}
+        onSelectCategory={setSelectedCategory}
+      />
     </section>
   );
 };
