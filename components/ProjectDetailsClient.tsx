@@ -434,7 +434,7 @@ export default function ProjectDetailsClient({
               {project.title}
             </h1>
 
-            <p className="max-w-4xl text-sm leading-[1.85] sm:leading-[1.9] text-[var(--text-secondary)] sm:text-[15px] lg:text-base">
+            <p className="max-w-4xl text-justify text-sm leading-[1.85] sm:leading-[1.9] text-[var(--text-secondary)] sm:text-[15px] lg:text-base">
               {project.shortDescription}
             </p>
 
@@ -764,7 +764,7 @@ export default function ProjectDetailsClient({
           />
 
           <div className="space-y-7 sm:space-y-9 lg:space-y-10">
-            <p className="w-full text-sm sm:text-base leading-[1.85] sm:leading-[1.9] text-[var(--text-main)] lg:text-[17px]">
+            <p className="w-full text-justify text-sm sm:text-base leading-[1.85] sm:leading-[1.9] text-[var(--text-main)] lg:text-[17px]">
               {project.description}
             </p>
 
@@ -779,7 +779,7 @@ export default function ProjectDetailsClient({
                       />
                       Problem Statement
                     </h3>
-                    <p className="text-sm leading-[1.85] text-[var(--text-secondary)]">
+                    <p className="text-justify text-sm leading-[1.85] text-[var(--text-secondary)]">
                       {project.problemStatement}
                     </p>
                   </div>
@@ -794,7 +794,7 @@ export default function ProjectDetailsClient({
                       />
                       Engineering Motivation
                     </h3>
-                    <p className="text-sm leading-[1.85] text-[var(--text-secondary)]">
+                    <p className="text-justify text-sm leading-[1.85] text-[var(--text-secondary)]">
                       {project.motivation}
                     </p>
                   </div>
@@ -821,7 +821,7 @@ export default function ProjectDetailsClient({
                       >
                         {String(idx + 1).padStart(2, "0")}
                       </span>
-                      <span className="w-full text-[var(--text-main)]">
+                      <span className="w-full text-justify text-[var(--text-main)]">
                         {objective}
                       </span>
                     </li>
@@ -862,7 +862,7 @@ export default function ProjectDetailsClient({
                     >
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    <p className="text-xs sm:text-sm leading-[1.75] text-[var(--text-secondary)]">
+                    <p className="text-justify text-xs sm:text-sm leading-[1.75] text-[var(--text-secondary)]">
                       {feature}
                     </p>
                   </div>
@@ -966,7 +966,7 @@ export default function ProjectDetailsClient({
 
             <div className="space-y-7 sm:space-y-9 lg:space-y-10">
               {project.architecture?.summary && (
-                <p className="w-full text-sm sm:text-base leading-[1.8] sm:leading-[1.85] text-[var(--text-main)]">
+                <p className="w-full text-justify text-sm sm:text-base leading-[1.8] sm:leading-[1.85] text-[var(--text-main)]">
                   {project.architecture.summary}
                 </p>
               )}
@@ -1086,7 +1086,7 @@ export default function ProjectDetailsClient({
                           {layer.items.map((detail) => (
                             <li
                               key={detail}
-                              className="flex items-start gap-2.5 sm:gap-3 text-xs sm:text-sm leading-[1.75] sm:leading-[1.8] text-[var(--text-secondary)]"
+                              className="flex items-start gap-2.5 sm:gap-3 text-justify text-xs sm:text-sm leading-[1.75] sm:leading-[1.8] text-[var(--text-secondary)]"
                             >
                               <span
                                 className="mt-2 sm:mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full"
@@ -1131,7 +1131,7 @@ export default function ProjectDetailsClient({
                               {String(index + 1).padStart(2, "0")}
                             </span>
                           </div>
-                          <p className="text-xs sm:text-[13.5px] leading-[1.75] text-[var(--text-secondary)]">
+                          <p className="text-justify text-xs sm:text-[13.5px] leading-[1.75] text-[var(--text-secondary)]">
                             {strategy.description}
                           </p>
                         </div>
@@ -1181,7 +1181,7 @@ export default function ProjectDetailsClient({
                       <h3 className="text-sm sm:text-base font-semibold leading-snug text-[var(--text-main)]">
                         {step.title}
                       </h3>
-                      <p className="text-xs sm:text-sm leading-[1.75] text-[var(--text-secondary)]">
+                      <p className="text-justify text-xs sm:text-sm leading-[1.75] text-[var(--text-secondary)]">
                         {step.description}
                       </p>
                     </div>
@@ -1299,7 +1299,7 @@ export default function ProjectDetailsClient({
                         />
                         Solution
                       </span>
-                      <p className="text-left sm:text-justify text-xs leading-[1.85] sm:leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
+                      <p className="text-justify text-xs leading-[1.85] sm:leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
                         {item.solution}
                       </p>
                     </div>
@@ -1369,7 +1369,7 @@ export default function ProjectDetailsClient({
                       {project.contributions.map((contribution) => (
                         <li
                           key={contribution}
-                          className="flex items-start gap-2.5 sm:gap-3 text-xs sm:text-sm leading-[1.75] text-[var(--text-secondary)]"
+                          className="flex items-start gap-2.5 sm:gap-3 text-justify text-xs sm:text-sm leading-[1.75] text-[var(--text-secondary)]"
                         >
                           <span
                             className="mt-2 sm:mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--google-blue)]/70"
@@ -1396,7 +1396,7 @@ export default function ProjectDetailsClient({
                         {project.futureImprovements.map((item) => (
                           <li
                             key={item}
-                            className="flex items-start gap-2.5 sm:gap-3 text-xs sm:text-sm leading-[1.75] text-[var(--text-secondary)]"
+                            className="flex items-start gap-2.5 sm:gap-3 text-justify text-xs sm:text-sm leading-[1.75] text-[var(--text-secondary)]"
                           >
                             <span
                               className="mt-2 sm:mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--google-green)]/70"
@@ -1421,7 +1421,7 @@ export default function ProjectDetailsClient({
                   {project.takeaways.map((takeaway) => (
                     <p
                       key={takeaway}
-                      className="max-w-4xl text-sm sm:text-base leading-[1.8] sm:leading-[1.85] text-[var(--text-main)]"
+                      className="max-w-4xl text-justify text-sm sm:text-base leading-[1.8] sm:leading-[1.85] text-[var(--text-main)]"
                     >
                       {takeaway}
                     </p>
