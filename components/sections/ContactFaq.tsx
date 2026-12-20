@@ -144,16 +144,7 @@ const ContactFaq: React.FC = () => {
                     key={index}
                     className="faq-item-reveal relative transform-gpu border-b border-[var(--border-light)]/60 will-change-[transform,opacity]"
                   >
-                    {/* SMOOTH LEFT ACCENT BAR */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-0 bottom-0 left-0 w-[2.5px] origin-center transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                      style={{
-                        backgroundColor: accent,
-                        transform: isOpen ? "scaleY(1)" : "scaleY(0)",
-                        opacity: isOpen ? 1 : 0,
-                      }}
-                    />
+                    
 
                     {/* QUESTION */}
                     <button
