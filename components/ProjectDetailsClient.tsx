@@ -30,6 +30,7 @@ import {
   SECTION_HEADING_CLASSES,
   SECTION_SUBHEADING_CLASSES,
 } from "@/components/ui";
+import { DataFlowCards } from "./ui/DataFlowCards";
 
 const GOOGLE_ACCENTS = [
   "var(--google-blue)",
@@ -532,7 +533,11 @@ export default function ProjectDetailsClient({
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration: 0.45,
+              delay: 0.06,
+              ease: [0.22, 1, 0.36, 1],
+            }}
             className="space-y-4"
           >
             <div className="group relative overflow-hidden rounded-sm bg-[var(--bg-secondary)]/55 p-3 transition-all duration-300 sm:p-4 md:p-6">
@@ -603,7 +608,10 @@ export default function ProjectDetailsClient({
                     aria-label={`Expand ${project.title} screenshot`}
                     className="inline-flex h-8 w-8 sm:h-7 sm:w-7 lg:h-6 lg:w-6 cursor-pointer items-center justify-center rounded-full bg-[var(--bg-main)]/75 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-main)]"
                   >
-                    <Maximize2 className="h-3.5 w-3.5 lg:h-3 lg:w-3" aria-hidden="true" />
+                    <Maximize2
+                      className="h-3.5 w-3.5 lg:h-3 lg:w-3"
+                      aria-hidden="true"
+                    />
                   </button>
                 </div>
               </div>
@@ -712,7 +720,10 @@ export default function ProjectDetailsClient({
           {metaSnapshot.map((meta, idx) => {
             const accent = GOOGLE_ACCENTS[idx % GOOGLE_ACCENTS.length];
             return (
-              <div key={meta.label} className="min-w-0 space-y-1 sm:space-y-1.5">
+              <div
+                key={meta.label}
+                className="min-w-0 space-y-1 sm:space-y-1.5"
+              >
                 <span className="inline-flex items-center gap-1.5 sm:gap-2 font-mono text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[var(--text-secondary)]">
                   <span
                     className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -978,32 +989,7 @@ export default function ProjectDetailsClient({
                     <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
                       Data &amp; Request Flow
                     </h3>
-                    <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3.5 sm:gap-y-3 text-xs sm:text-sm font-medium text-[var(--text-main)]">
-                      {project.architecture.dataFlow.map((step, idx) => (
-                        <React.Fragment key={step}>
-                          <span className="inline-flex items-start sm:items-center gap-2">
-                            <span
-                              className="mt-0.5 sm:mt-0 shrink-0 font-mono text-[10px]"
-                              style={{
-                                color:
-                                  GOOGLE_ACCENTS[idx % GOOGLE_ACCENTS.length],
-                              }}
-                            >
-                              {String(idx + 1).padStart(2, "0")}
-                            </span>
-                            <span>{step}</span>
-                          </span>
-                          {idx <
-                            (project.architecture?.dataFlow?.length ?? 0) -
-                              1 && (
-                            <ArrowRight
-                              className="ml-1.5 h-3 w-3 shrink-0 rotate-90 text-[var(--text-secondary)]/55 sm:ml-0 sm:h-3.5 sm:w-3.5 sm:rotate-0"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </React.Fragment>
-                      ))}
-                    </div>
+                    <DataFlowCards dataFlow={project.architecture.dataFlow} />
                   </div>
                 )}
 
@@ -1114,10 +1100,7 @@ export default function ProjectDetailsClient({
                       const accent =
                         GOOGLE_ACCENTS[index % GOOGLE_ACCENTS.length];
                       return (
-                        <div
-                          key={strategy.title}
-                          className="space-y-2 pt-2"
-                        >
+                        <div key={strategy.title} className="space-y-2 pt-2">
                           <div className="flex items-baseline justify-between gap-3">
                             <h4 className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-main)]">
                               <span
@@ -1192,152 +1175,175 @@ export default function ProjectDetailsClient({
           )}
 
         {/* 06 / CHALLENGES & SOLUTIONS — TWO-COLUMN ACCORDION (MATCHING ContactFaq) */}
-        {project.challenges && project.challenges.length > 0 && (() => {
-          const splitIndex = Math.ceil(project.challenges.length / 2);
-          const leftChallenges = project.challenges
-            .slice(0, splitIndex)
-            .map((item, offset) => ({ item, index: offset }));
-          const rightChallenges = project.challenges
-            .slice(splitIndex)
-            .map((item, offset) => ({ item, index: splitIndex + offset }));
+        {project.challenges &&
+          project.challenges.length > 0 &&
+          (() => {
+            const splitIndex = Math.ceil(project.challenges.length / 2);
+            const leftChallenges = project.challenges
+              .slice(0, splitIndex)
+              .map((item, offset) => ({ item, index: offset }));
+            const rightChallenges = project.challenges
+              .slice(splitIndex)
+              .map((item, offset) => ({ item, index: splitIndex + offset }));
 
-          const renderAccordionItem = ({
-            item,
-            index,
-          }: {
-            item: { challenge: string; solution: string };
-            index: number;
-          }) => {
-            const isOpen = openChallengeIndex === index;
-            const accent = GOOGLE_ACCENTS[index % GOOGLE_ACCENTS.length];
+           const renderAccordionItem = ({
+             item,
+             index,
+           }: {
+             item: { challenge: string; solution: string };
+             index: number;
+           }) => {
+             const isOpen = openChallengeIndex === index;
+             const accent = GOOGLE_ACCENTS[index % GOOGLE_ACCENTS.length];
+             const stepNumber = String(index + 1).padStart(2, "0");
+
+             return (
+               <div
+                 key={item.challenge}
+                 className="
+        group
+        relative
+        border-b
+        border-[var(--border-light)]/70
+        dark:border-white/[0.06]
+        transition-colors
+        duration-300
+      "
+               >
+                 
+
+                 {/* Challenge Trigger */}
+                 <button
+                   type="button"
+                   onClick={() => toggleChallenge(index)}
+                   aria-expanded={isOpen}
+                   className="
+          flex
+          w-full
+          cursor-pointer
+          items-center
+          justify-between
+          gap-4
+          px-3
+          py-4
+          text-left
+          transition-colors
+          duration-300
+          hover:bg-[var(--bg-hover)]
+          sm:px-5
+          sm:py-5
+          focus-visible:outline-2
+          focus-visible:outline-offset-[-2px]
+          focus-visible:outline-[var(--border-strong)]
+        "
+                 >
+                   <div className="flex min-w-0 items-start sm:items-center gap-3.5 sm:gap-4">
+                     {/* Index pill */}
+                     <span
+                       className=" mt-0.5 sm:mt-0 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] font-medium transition-colors duration-300"
+                       style={{
+                         color: isOpen ? accent : "var(--text-muted)",
+                         borderColor: isOpen
+                           ? `color-mix(in srgb, ${accent} 35%, transparent)`
+                           : "var(--border-light)",
+                         backgroundColor: isOpen
+                           ? `color-mix(in srgb, ${accent} 10%, transparent)`
+                           : "transparent",
+                       }}
+                     >
+                       {stepNumber}
+                     </span>
+
+                     <h3
+                       className=" text-xs sm:text-sm font-medium leading-[1.6] transition-colors duration-300"
+                       style={{
+                         color: isOpen ? accent : "var(--text-main)",
+                       }}
+                     >
+                       {item.challenge}
+                     </h3>
+                   </div>
+
+                   {/* Chevron badge */}
+                   <span
+                     className=" flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-transparent transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                     style={{
+                       color: isOpen ? accent : "var(--text-secondary)",
+                       backgroundColor: isOpen
+                         ? `color-mix(in srgb, ${accent} 10%, transparent)`
+                         : "transparent",
+                       transform: isOpen ? "rotate(0deg)" : "rotate(180deg)",
+                     }}
+                   >
+                     <IoChevronUp className="text-xs" aria-hidden="true" />
+                   </span>
+                 </button>
+
+                 {/* Smooth CSS Grid Accordion Solution */}
+                 <div
+                   className="grid transition-[grid-template-rows,opacity] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                   style={{
+                     gridTemplateRows: isOpen ? "1fr" : "0fr",
+                     opacity: isOpen ? 1 : 0,
+                   }}
+                 >
+                   <div className="overflow-hidden">
+                     <div
+                       className=" pb-5 pl-[54px] pr-4 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] sm:pb-6 sm:pl-[68px] sm:pr-14 "
+                       style={{
+                         transform: isOpen
+                           ? "translateY(0)"
+                           : "translateY(-6px)",
+                       }}
+                     >
+                       <div className="">
+                         <span className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                           <span
+                             className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]"
+                             aria-hidden="true"
+                           />
+                           Solution
+                         </span>
+                         <p className="text-xs leading-[1.8] text-[var(--text-secondary)] sm:text-sm sm:leading-[1.85]">
+                           {item.solution}
+                         </p>
+                       </div>
+                     </div>
+                   </div>
+                 </div>
+               </div>
+             );
+           };
 
             return (
-              <div
-                key={item.challenge}
-                className="relative border-b border-[var(--border-light)]/60"
+              <motion.section
+                id="challenges"
+                {...revealProps}
+                className="scroll-mt-20 lg:scroll-mt-24 py-9 space-y-7 sm:py-14 sm:space-y-9 lg:py-20 lg:space-y-10"
               >
-                {/* Smooth Left Accent Bar */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 bottom-0 left-0 w-[2.5px] origin-center transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                  style={{
-                    backgroundColor: accent,
-                    transform: isOpen ? "scaleY(1)" : "scaleY(0)",
-                    opacity: isOpen ? 1 : 0,
-                  }}
+                <SectionHeadingBlock
+                  number={getSectionNumber("challenges")}
+                  label="Challenges & Solutions"
+                  title="Engineering hurdles & implemented fixes"
+                  accent="var(--google-red)"
+                  description="Select any challenge below to inspect how the issue was diagnosed and resolved."
+                  meta={`${project.challenges.length} items`}
                 />
 
-                {/* Challenge Trigger */}
-                <button
-                  type="button"
-                  onClick={() => toggleChallenge(index)}
-                  aria-expanded={isOpen}
-                  className="flex w-full cursor-pointer items-center justify-between gap-3 sm:gap-5 px-2.5 py-4 sm:px-4 sm:py-6 text-left"
-                >
-                  <div className="flex min-w-0 items-start gap-3 sm:gap-5">
-                    <span
-                      className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.15em] transition-colors duration-300 sm:text-xs"
-                      style={{
-                        color: isOpen
-                          ? accent
-                          : "color-mix(in srgb, var(--text-secondary) 60%, transparent)",
-                      }}
-                    >
-                      <span
-                        className="h-1.5 w-1.5 rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                        style={{
-                          backgroundColor: accent,
-                          transform: isOpen ? "scale(1.25)" : "scale(1)",
-                        }}
-                        aria-hidden="true"
-                      />
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-
-                    <h3
-                      className="text-xs sm:text-sm leading-[1.6] transition-colors duration-300"
-                      style={{
-                        color: isOpen ? accent : "var(--text-main)",
-                      }}
-                    >
-                      {item.challenge}
-                    </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 md:gap-10 lg:gap-16 items-start">
+                  <div className="border-t border-[var(--border-light)]/60">
+                    {leftChallenges.map(renderAccordionItem)}
                   </div>
 
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                    style={{
-                      color: isOpen ? accent : "var(--text-secondary)",
-                      transform: isOpen ? "rotate(0deg)" : "rotate(180deg)",
-                    }}
-                  >
-                    <IoChevronUp className="text-xs" aria-hidden="true" />
-                  </span>
-                </button>
-
-                {/* Smooth CSS Grid Accordion Solution */}
-                <div
-                  className="grid transition-[grid-template-rows,opacity] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                  style={{
-                    gridTemplateRows: isOpen ? "1fr" : "0fr",
-                    opacity: isOpen ? 1 : 0,
-                  }}
-                >
-                  <div className="overflow-hidden">
-                    <div
-                      className="pb-5 pr-4 pl-8 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] sm:pb-6 sm:pr-14 sm:pl-12"
-                      style={{
-                        transform: isOpen
-                          ? "translateY(0)"
-                          : "translateY(-6px)",
-                      }}
-                    >
-                      <span className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-[var(--google-green)]"
-                          aria-hidden="true"
-                        />
-                        Solution
-                      </span>
-                      <p className="text-justify text-xs leading-[1.85] sm:leading-[1.9] text-[var(--text-secondary)] sm:text-sm">
-                        {item.solution}
-                      </p>
+                  {rightChallenges.length > 0 && (
+                    <div className="md:border-t md:border-[var(--border-light)]/60">
+                      {rightChallenges.map(renderAccordionItem)}
                     </div>
-                  </div>
+                  )}
                 </div>
-              </div>
+              </motion.section>
             );
-          };
-
-          return (
-            <motion.section
-              id="challenges"
-              {...revealProps}
-              className="scroll-mt-20 lg:scroll-mt-24 py-9 space-y-7 sm:py-14 sm:space-y-9 lg:py-20 lg:space-y-10"
-            >
-              <SectionHeadingBlock
-                number={getSectionNumber("challenges")}
-                label="Challenges & Solutions"
-                title="Engineering hurdles & implemented fixes"
-                accent="var(--google-red)"
-                description="Select any challenge below to inspect how the issue was diagnosed and resolved."
-                meta={`${project.challenges.length} items`}
-              />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 md:gap-10 lg:gap-16 items-start">
-                <div className="border-t border-[var(--border-light)]/60">
-                  {leftChallenges.map(renderAccordionItem)}
-                </div>
-
-                {rightChallenges.length > 0 && (
-                  <div className="md:border-t md:border-[var(--border-light)]/60">
-                    {rightChallenges.map(renderAccordionItem)}
-                  </div>
-                )}
-              </div>
-            </motion.section>
-          );
-        })()}
+          })()}
 
         {/* 07 / ROLE, FUTURE IMPROVEMENTS & TAKEAWAYS — STACKED */}
         {hasMoreInfo && (
@@ -1517,7 +1523,10 @@ export default function ProjectDetailsClient({
 
         {/* RELATED BUILDS */}
         {relatedProjects.length > 0 && (
-          <motion.section {...revealProps} className="pt-2 sm:pt-4 space-y-4 sm:space-y-5">
+          <motion.section
+            {...revealProps}
+            className="pt-2 sm:pt-4 space-y-4 sm:space-y-5"
+          >
             <span className="block font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--text-secondary)]">
               Related Builds
             </span>
@@ -1564,7 +1573,10 @@ export default function ProjectDetailsClient({
                         style={{ color: accent }}
                       >
                         <span className="hidden sm:inline">View</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ArrowRight
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
                       </span>
                     </div>
                   </Link>
