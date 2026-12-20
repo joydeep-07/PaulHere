@@ -248,8 +248,9 @@ export default function LeaveReview() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: [0.4, 0, 0.2, 1] }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-50 bg-black/10 backdrop-blur-md flex justify-start items-end md:items-stretch"
+            className="fixed inset-0 z-50 bg-black/10 backdrop-blur-[3px] flex justify-start items-end md:items-stretch"
           >
             <motion.div
               variants={getDrawerVariants()}

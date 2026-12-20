@@ -120,8 +120,8 @@ export default function PortfolioChatbot() {
 
       gsap.to(backdropRef.current, {
         opacity: 1,
-        duration: 0.28,
-        ease: "power2.out",
+        duration: 0.24,
+        ease: "power2.inOut",
         pointerEvents: "auto",
       });
 
@@ -158,8 +158,8 @@ export default function PortfolioChatbot() {
 
     gsap.to(backdropRef.current, {
       opacity: 0,
-      duration: 0.22,
-      ease: "power2.in",
+      duration: 0.24,
+      ease: "power2.inOut",
       pointerEvents: "none",
     });
 
@@ -210,7 +210,7 @@ export default function PortfolioChatbot() {
       {/* BACKDROP */}
       <div
         ref={backdropRef}
-        className="pointer-events-none fixed inset-0 z-[9998] bg-black/10 opacity-0 backdrop-blur-[2px] "
+        className="pointer-events-none fixed inset-0 z-[9998] bg-black/10 opacity-0 backdrop-blur-[3px]"
         onClick={handleClose}
         aria-hidden="true"
       />

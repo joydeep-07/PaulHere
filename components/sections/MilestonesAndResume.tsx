@@ -136,8 +136,9 @@ const MilestonesAndResume: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: [0.4, 0, 0.2, 1] }}
             onClick={() => setShowModal(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 p-4 backdrop-blur-[3px]"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
