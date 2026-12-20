@@ -7,21 +7,19 @@ export interface ThemeState {
   mode: ThemeMode;
 }
 
-// Load saved theme from localStorage
-const getInitialTheme = (): ThemeMode => {
-  if (typeof window !== "undefined") {
-    const savedTheme = localStorage.getItem("theme");
-
-    if (savedTheme === "light" || savedTheme === "dark") {
-      return savedTheme;
-    }
-  }
-
-  return "light";
+// Start deterministically on SSR & initial client render to avoid hydration mismatch.
+// ThemeSync hydrates the persisted/system theme before first paint.
+const initialState: ThemeState = {
+  mode: "light",
 };
 
-const initialState: ThemeState = {
-  mode: getInitialTheme(),
+const persistTheme = (mode: ThemeMode) => {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem("theme", mode);
+  } catch {
+    // ignore in environments without localStorage
+  }
 };
 
 export const themeSlice = createSlice({
@@ -30,18 +28,12 @@ export const themeSlice = createSlice({
   reducers: {
     toggleTheme: (state) => {
       state.mode = state.mode === "light" ? "dark" : "light";
-
-      if (typeof window !== "undefined") {
-        localStorage.setItem("theme", state.mode);
-      }
+      persistTheme(state.mode);
     },
 
     setTheme: (state, action: PayloadAction<ThemeMode>) => {
       state.mode = action.payload;
-
-      if (typeof window !== "undefined") {
-        localStorage.setItem("theme", state.mode);
-      }
+      persistTheme(state.mode);
     },
   },
 });

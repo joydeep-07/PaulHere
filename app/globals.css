@@ -35,6 +35,10 @@
 }
 
 :root {
+  color-scheme: light;
+  --theme-transition-duration: 240ms;
+  --theme-transition-easing: cubic-bezier(0.4, 0, 0.2, 1);
+
   /* Surfaces */
   --bg-main: #ffffff;
   --bg-secondary: #f7f7f7;
@@ -86,6 +90,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   /* Surfaces */
   --bg-main: #0b0b0b;
   --bg-secondary: #141414;
@@ -184,16 +190,81 @@ body {
   color: var(--text-main);
 }
 
+/* Synchronized View Transition Cross-Fade */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
+  animation-duration: var(--theme-transition-duration);
+  animation-timing-function: var(--theme-transition-easing);
   mix-blend-mode: normal;
 }
 
 ::view-transition-old(root) {
+  animation-name: theme-fade-old;
   z-index: 1;
 }
 
 ::view-transition-new(root) {
-  z-index: 9999;
+  animation-name: theme-fade-new;
+  z-index: 2;
+}
+
+@keyframes theme-fade-old {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes theme-fade-new {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Disable component-level transitions while capturing theme snapshots */
+html.theme-disable-transitions,
+html.theme-disable-transitions *,
+html.theme-disable-transitions *::before,
+html.theme-disable-transitions *::after {
+  transition: none !important;
+}
+
+/* Fallback unified CSS transition when View Transitions API is unavailable */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition-property:
+    background-color,
+    color,
+    border-color,
+    outline-color,
+    text-decoration-color,
+    fill,
+    stroke,
+    box-shadow,
+    caret-color,
+    accent-color !important;
+  transition-duration: var(--theme-transition-duration) !important;
+  transition-timing-function: var(--theme-transition-easing) !important;
+  transition-delay: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0ms;
+  }
+
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition-duration: 0ms !important;
+  }
 }

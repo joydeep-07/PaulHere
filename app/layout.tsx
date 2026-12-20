@@ -49,11 +49,11 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");document.documentElement.setAttribute("data-theme","dark");}}catch(e){}})()`,
+            __html: `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;var m=d?"dark":"light";r.classList.toggle("dark",d);r.setAttribute("data-theme",m);r.style.colorScheme=m;}catch(e){}})()`,
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-200">
+      <body className="min-h-full flex flex-col bg-[var(--bg-main)] text-[var(--text-main)]">
         <StoreProvider>
           <Lenis>
             <LayoutChrome footer={<Footer />}>{children}</LayoutChrome>
