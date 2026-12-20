@@ -416,7 +416,7 @@ export default function Contacts() {
                     </div>
 
                     <div>
-                      <h2 className="font-instrument-serif text-xl leading-tight tracking-wider text-[var(--text-main)] sm:text-2xl">
+                      <h2 className="font-marcellus text-base leading-tight tracking- text-[var(--text-main)] sm:text-xl">
                         Joydeep Paul
                       </h2>
 

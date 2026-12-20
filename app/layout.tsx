@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import StoreProvider from "@/store/StoreProvider";
 import Lenis from "@/components/Lenis";
@@ -7,9 +7,11 @@ import "./globals.css";
 import Footer from "@/components/sections/Footer";
 import LayoutChrome from "@/components/LayoutChrome";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const roboto = localFont({
+  src: "../public/Roboto.ttf",
+  variable: "--font-roboto",
+  weight: "100 900",
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -17,9 +19,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const genos = localFont({
-  src: "../public/genos.ttf",
-  variable: "--font-genos",
+const marcellus = localFont({
+  src: "../public/marcellus.ttf",
+  variable: "--font-marcellus",
+  weight: "400",
   display: "swap",
 });
 
@@ -41,7 +44,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${genos.variable} h-full antialiased`}
+      className={`${roboto.variable} ${geistMono.variable} ${marcellus.variable} h-full antialiased`}
     >
       <head>
         <script

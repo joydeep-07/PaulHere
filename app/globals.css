@@ -4,9 +4,17 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
-  font-family: "Genos";
-  src: url("/genos.ttf") format("truetype");
+  font-family: "Roboto";
+  src: url("/Roboto.ttf") format("truetype");
   font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Marcellus";
+  src: url("/marcellus.ttf") format("truetype");
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
@@ -19,9 +27,9 @@
   font-display: swap;
 }
 
-@theme {
-  --font-heading: var(--font-genos), "Genos", sans-serif;
-  --font-genos: var(--font-genos), "Genos", sans-serif;
+@theme inline {
+  --font-sans: var(--font-roboto), "Roboto", sans-serif;
+  --font-heading: var(--font-marcellus), "Marcellus", sans-serif;
   --font-serif: "InstrumentSerif", serif;
   --font-instrument-serif: "InstrumentSerif", serif;
 }
@@ -146,8 +154,8 @@
 
 .font-heading,
 .heading-font,
-.font-genos {
-  font-family: var(--font-genos), "Genos", sans-serif;
+.font-marcellus {
+  font-family: var(--font-marcellus), "Marcellus", sans-serif;
 }
 
 /* Hide Scrollbars While Preserving Scrollability */
@@ -166,11 +174,11 @@
 
 body {
   font-family:
-    var(--font-geist-sans),
+    var(--font-roboto),
+    "Roboto",
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
-    Roboto,
     sans-serif;
   background-color: var(--bg-main);
   color: var(--text-main);
