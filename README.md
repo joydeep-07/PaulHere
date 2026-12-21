@@ -1,6 +1,6 @@
-<div align="center">
+<div align="left">
 
-# Paul Here — Portfolio & AI Assistant
+# Paul Here : Portfolio & AI Assistant
 
 **Personal portfolio of [Joydeep Paul](https://paul-here.vercel.app) — Full Stack & AI Engineer.**
 
@@ -20,7 +20,7 @@ Built with **Next.js 16**, **React 19**, **TypeScript**, and **Tailwind CSS v4**
 
 ## ✨ Highlights
 
-- **Portfolio AI Assistant (`/chat` + floating modal)** — Context-aware assistant with `Auto`, `Fast`, `Deep`, and `Projects` modes, `@` mention filters, markdown rendering, voice input & speech output, saved local chat history, Render backend wakeup probe, and automatic local fallback replies.
+- **Portfolio AI Assistant (`/chat` + floating modal)** — Context-aware assistant with `Auto`, `Fast`, `Deep`, and `Projects` modes, `@` mention filters, markdown rendering, voice input & speech output, saved local chat history, backend wakeup probe, and automatic local fallback replies.
 - **Project Showcase & Case Studies** — 11 featured and categorized projects (`All Projects`, `Full Stack`, `Frontend`, `RAG`) with dynamic detail pages at `/project/[id]`, interactive galleries, and architecture data-flow cards.
 - **Motion & Interaction System** — Smooth scrolling via **Lenis** synchronized with **GSAP ScrollTrigger**, micro-interactions with **Framer Motion** / **Motion**, and **Lottie** animations.
 - **Theme System** — Persistent Light / Dark mode powered by **Redux Toolkit**, with View Transitions API cross-fade and zero-flash hydration script.
@@ -69,7 +69,7 @@ paulhere/
 │   └── meta.json                  # Floating AI chatbot trigger animation
 ├── app/                           # Next.js App Router pages, layouts & API routes
 │   ├── about/page.tsx
-│   ├── api/chat/route.ts          # Chat proxy & Render backend wakeup endpoint
+│   ├── api/chat/route.ts          # Chat proxy & backend wakeup endpoint
 │   ├── blog/mern-architecture/page.tsx
 │   ├── blogs/page.tsx
 │   ├── chat/page.tsx
@@ -120,7 +120,7 @@ flowchart LR
     UI["PortfolioChatbot / ChatPage"] --> Hook["hooks/usePortfolioChat"]
     Hook --> API["lib/chatApi"]
     API --> Route["app/api/chat/route.ts"]
-    Route -->|POST /api/chat| Backend["Portfolio AI Backend (Render)"]
+    Route -->|POST /api/chat| Backend["Portfolio AI Backend"]
     Route -->|GET /| Backend
     Hook -.->|Offline / Timeout Fallback| Local["data/portfolioChatbot"]
 ```
@@ -156,8 +156,8 @@ cp .env.example .env.local
 ```
 
 ```env
-# Portfolio AI Backend Base URL (Render)
-NEXT_PUBLIC_CHAT_API_URL=https://paulhere-backend.onrender.com
+# Portfolio AI Backend Base URL (optional)
+NEXT_PUBLIC_CHAT_API_URL=
 
 # Optional Supabase credentials (reviews, newsletter, contact form)
 NEXT_PUBLIC_SUPABASE_URL=
