@@ -13,7 +13,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { Card } from "@/components/ui";
-import AccentHeader from "../ui/AccentHeader";
+import AccentHeader from "@/components/ui/AccentHeader";
 
 gsap.registerPlugin(ScrollTrigger);
 

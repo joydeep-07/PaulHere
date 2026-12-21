@@ -2,7 +2,7 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import Navbar from "@/components/Navbar";
+import Navbar from "./Navbar";
 import PortfolioChatbot from "@/components/chatbot/PortfolioChatbot";
 
 interface LayoutChromeProps {

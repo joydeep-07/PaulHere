@@ -14,7 +14,7 @@ import type { PortfolioProjectCardData } from "@/data/portfolioChatbot";
 import ChatMessageContent from "./ChatMessageContent";
 import ProjectCard from "./ProjectCard";
 import SparkleIcon from "./SparkleIcon";
-import type { LoadingStage } from "./usePortfolioChat";
+import type { LoadingStage } from "@/hooks/usePortfolioChat";
 
 export interface ChatThreadMessage {
   id: string;

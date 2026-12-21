@@ -17,7 +17,7 @@ import {
 } from "framer-motion";
 import ReviewSkeleton from "./ReviewSkeleton";
 import LeaveReview from "./LeaveReview";
-import { supabase } from "../supabaseClient";
+import { supabase } from "@/lib/supabaseClient";
 import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
 
 import gsap from "gsap";

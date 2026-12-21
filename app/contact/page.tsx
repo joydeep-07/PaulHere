@@ -1,4 +1,4 @@
-import Contacts from "@/components/Contacts";
+import Contacts from "@/components/pages/Contacts";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {

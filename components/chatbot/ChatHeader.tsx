@@ -4,8 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, Maximize2, Minus, TextPen, X } from "lucide-react";
-import meAvatar from "@/app/assets/images/me.jpeg";
-import ThemeToggle from "@/components/ThemeToggle";
+import meAvatar from "@/assets/images/me.jpeg";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import {
   CHAT_MODEL_OPTIONS,
   PORTFOLIO_PROFILE,

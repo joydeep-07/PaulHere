@@ -17,10 +17,10 @@ import {
   SiMysql,
   SiSupabase,
 } from "react-icons/si";
-import Button from "../ui/Button";
-import AccentHeader from "../ui/AccentHeader";
-import Slide, { SlideItem } from "../ui/Slide";
-import { DottedGlowBackground } from "../ui/dotted-glow-background";
+import Button from "@/components/ui/Button";
+import AccentHeader from "@/components/ui/AccentHeader";
+import Slide, { SlideItem } from "@/components/ui/Slide";
+import { DottedGlowBackground } from "@/components/ui/dotted-glow-background";
 import Me from "./Me";
 import { easeInOut } from "framer-motion";
 

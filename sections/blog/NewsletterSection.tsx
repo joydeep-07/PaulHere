@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { MailCheck } from "lucide-react";
-import { supabase } from "../supabaseClient";
+import { supabase } from "@/lib/supabaseClient";
 import { Card, Input, Button, Badge, SECTION_SUBHEADING_CLASSES } from "@/components/ui";
 
 const NewsletterSection: React.FC = () => {

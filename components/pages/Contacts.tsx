@@ -9,8 +9,8 @@ import { User, ArrowUpRight, CheckCircle2, AlertCircle } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { supabase } from "./supabaseClient";
-import ContactFaq from "./sections/ContactFaq";
+import { supabase } from "@/lib/supabaseClient";
+import ContactFaq from "@/sections/contact/ContactFaq";
 import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
 
 gsap.registerPlugin(ScrollTrigger);

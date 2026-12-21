@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Lottie } from "lottie-react";
 import { libraries } from "@/data/techExperience";
 import { Button, SECTION_HEADING_CLASSES } from "@/components/ui";
-import AccentHeader from "../ui/AccentHeader";
+import AccentHeader from "@/components/ui/AccentHeader";
 
 const TechExperience: React.FC = () => {
   const [showAll, setShowAll] = useState(false);
@@ -59,7 +59,7 @@ const TechExperience: React.FC = () => {
             {showAll && (
               <div className="hidden h-100 items-center justify-start overflow-hidden p-6 md:flex">
                 <Lottie
-                  src="/tech.json"
+                  src="/animations/tech.json"
                   loop
                   autoplay
                   className="h-full w-full"

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { supabase } from "../supabaseClient";
+import { supabase } from "@/lib/supabaseClient";
 import { toast } from "sonner";
 import { useForm, SubmitHandler } from "react-hook-form";
 import Cropper, { Area, Point } from "react-easy-crop";

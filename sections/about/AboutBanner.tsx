@@ -2,10 +2,10 @@
 
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
-import me from "../../app/assets/images/me.jpeg";
-import CircularText from "../ui/CircularText";
-import Circuit from ".././ui/Circuit";
-import AccentHeader from "../ui/AccentHeader";
+import me from "@/assets/images/me.jpeg";
+import CircularText from "@/components/ui/CircularText";
+import Circuit from "@/components/ui/Circuit";
+import AccentHeader from "@/components/ui/AccentHeader";
 
 const AboutBanner: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);

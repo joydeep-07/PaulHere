@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Provider } from "react-redux";
 import { Toaster } from "sonner";
-import Scale from "@/components/Scale";
+import Scale from "@/components/layout/Scale";
 import { makeStore } from "./store";
 import { setTheme, type ThemeMode } from "./themeSlice";
 import { useAppDispatch, useAppSelector } from "./hooks";

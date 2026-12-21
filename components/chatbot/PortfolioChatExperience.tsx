@@ -12,7 +12,7 @@ import ChatThread from "./ChatThread";
 import EmptyHeroState from "./EmptyHeroState";
 import ModeTogglePills from "./ModeTogglePills";
 import StarterPrompts from "./StarterPrompts";
-import { usePortfolioChat } from "./usePortfolioChat";
+import { usePortfolioChat } from "@/hooks/usePortfolioChat";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],

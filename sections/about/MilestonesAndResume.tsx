@@ -5,7 +5,7 @@ import { DownloadCloud, ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { awards } from "@/data/awards";
 import { Card, Button, SECTION_HEADING_CLASSES } from "@/components/ui";
-import AccentHeader from "../ui/AccentHeader";
+import AccentHeader from "@/components/ui/AccentHeader";
 
 const GOOGLE_PARTNERS = [
   "var(--google-blue)",

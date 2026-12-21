@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { projects } from "@/data/projects";
-import ProjectDetailsClient from "@/components/ProjectDetailsClient";
+import ProjectDetailsClient from "@/components/pages/ProjectDetailsClient";
 
 export function generateStaticParams() {
   return projects.map((project) => ({

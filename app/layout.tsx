@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import StoreProvider from "@/store/StoreProvider";
-import Lenis from "@/components/Lenis";
+import Lenis from "@/components/providers/Lenis";
 import "./globals.css";
-import Footer from "@/components/sections/Footer";
-import LayoutChrome from "@/components/LayoutChrome";
+import Footer from "@/components/layout/Footer";
+import LayoutChrome from "@/components/layout/LayoutChrome";
 
 const roboto = localFont({
   src: "../public/Roboto.ttf",

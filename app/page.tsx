@@ -1,4 +1,4 @@
-import Home from "@/components/Home";
+import Home from "@/components/pages/Home";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {

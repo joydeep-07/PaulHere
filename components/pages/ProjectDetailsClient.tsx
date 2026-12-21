@@ -30,7 +30,7 @@ import {
   SECTION_HEADING_CLASSES,
   SECTION_SUBHEADING_CLASSES,
 } from "@/components/ui";
-import { DataFlowCards } from "./ui/DataFlowCards";
+import { DataFlowCards } from "@/components/ui/DataFlowCards";
 
 const GOOGLE_ACCENTS = [
   "var(--google-blue)",

@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence, easeInOut } from "framer-motion";
-import me from "../../app/assets/images/me.jpeg";
+import me from "@/assets/images/me.jpeg";
 
 interface BoundingBoxData {
   text: string;

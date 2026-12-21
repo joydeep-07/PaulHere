@@ -2,7 +2,7 @@
 
 import React from "react";
 import { SECTION_SUBHEADING_CLASSES } from "@/components/ui";
-import AccentHeader from "../ui/AccentHeader";
+import AccentHeader from "@/components/ui/AccentHeader";
 
 const GOOGLE_PARTNERS = [
   "var(--google-blue)",

@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Lottie } from "lottie-react";
 import gsap from "gsap";
-import meta from "./meta.json";
+import meta from "@/animations/meta.json";
 import PortfolioChatExperience from "./PortfolioChatExperience";
 
 const subscribeNoop = () => () => {};

@@ -6,8 +6,8 @@ import {
   projects,
   type ProjectFilterOption,
 } from "@/data/projects";
-import MyWorks from "./sections/MyWorks";
-import ProjectFilter from "./sections/ProjectFilter";
+import MyWorks from "@/sections/projects/MyWorks";
+import ProjectFilter from "@/sections/projects/ProjectFilter";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";

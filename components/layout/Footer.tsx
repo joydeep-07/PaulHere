@@ -1,7 +1,7 @@
 import { Mail, Phone } from "lucide-react";
 import { FaInstagram, FaXTwitter, FaLinkedin, FaGithub } from "react-icons/fa6";
 import { SECTION_HEADING_CLASSES } from "@/components/ui";
-import AccentHeader from "../ui/AccentHeader";
+import AccentHeader from "@/components/ui/AccentHeader";
 
 const socials = [
   {

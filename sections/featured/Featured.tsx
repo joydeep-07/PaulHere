@@ -17,10 +17,10 @@ import {
   SECTION_HEADING_CLASSES,
   SECTION_SUBHEADING_CLASSES,
 } from "@/components/ui";
-import FrontendBanner from "@/components/banner/FrontendBanner";
-import BackendBanner from "@/components/banner/BackendBanner";
-import AiBanner from "@/components/banner/AiBanner";
-import DatabaseBanner from "@/components/banner/DatabaseBanner";
+import FrontendBanner from "@/components/banners/FrontendBanner";
+import BackendBanner from "@/components/banners/BackendBanner";
+import AiBanner from "@/components/banners/AiBanner";
+import DatabaseBanner from "@/components/banners/DatabaseBanner";
 import Circuit from "@/components/ui/Circuit";
 import FeaturedDrawer from "./FeaturedDrawer";
 

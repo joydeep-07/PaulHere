@@ -1,4 +1,4 @@
-import DottedGlowBackgroundDemo from "@/components/dotted-glow-background-demo";
+import DottedGlowBackgroundDemo from "@/components/pages/dotted-glow-background-demo";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
