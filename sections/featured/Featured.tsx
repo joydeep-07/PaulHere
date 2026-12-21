@@ -590,35 +590,7 @@ const Featured: React.FC = () => {
                   }}
                 />
 
-                <div className="absolute top-4 right-4 left-4 z-10 flex items-start justify-between">
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md"
-                    style={{
-                      backgroundColor:
-                        "color-mix(in srgb, var(--bg-main) 78%, transparent)",
-                      borderColor: "var(--border-light)",
-                      color: "var(--text-main)",
-                    }}
-                  >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: activeAccent }}
-                      aria-hidden="true"
-                    />
-                    {activeItem.count}
-                  </span>
-
-                  <span
-                    className="rounded-full px-2 py-0.5 text-xs tracking-widest backdrop-blur-sm"
-                    style={{
-                      backgroundColor:
-                        "color-mix(in srgb, var(--bg-main) 72%, transparent)",
-                      color: "var(--text-secondary)",
-                    }}
-                  >
-                    0{activeIndex + 1}/0{CATEGORIES.length}
-                  </span>
-                </div>
+                
 
                 <div className="absolute right-5 bottom-5 left-5 z-10">
                   <p
@@ -630,12 +602,12 @@ const Featured: React.FC = () => {
 
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
-                      <h3
+                      {/* <h3
                         className={SECTION_SUBHEADING_CLASSES}
                         style={{ color: "var(--text-main)" }}
                       >
                         {activeItem.title}
-                      </h3>
+                      </h3> */}
 
                       <p
                         className="mt-1.5 line-clamp-2 max-w-[95%] text-xs leading-relaxed sm:text-sm"
