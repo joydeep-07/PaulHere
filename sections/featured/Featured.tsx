@@ -1,7 +1,20 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState, useMemo } from "react";
-import { motion, AnimatePresence, type Variants } from "framer-motion";
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  animate,
+  motion,
+  useMotionValue,
+  type AnimationPlaybackControls,
+} from "framer-motion";
 import { FiChevronRight, FiArrowRight } from "react-icons/fi";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -52,29 +65,468 @@ const CATEGORY_CIRCUIT_VARIANTS: Record<CategoryId, string> = {
 
 gsap.registerPlugin(ScrollTrigger);
 
-const slideVariants: Variants = {
-  enter: (dir: number) => ({
-    x: dir > 0 ? "100%" : "-100%",
-    opacity: 1,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (dir: number) => ({
-    x: dir > 0 ? "-100%" : "100%",
-    opacity: 1,
-  }),
+const CARD_GAP = 20; // px gap between connected cards (matches Reviews)
+const TOUCH_LOCK_THRESHOLD = 6; // px before deciding horizontal vs vertical scroll
+const MOUSE_LOCK_THRESHOLD = 4; // px before locking horizontal mouse drag
+const DISTANCE_THRESHOLD_RATIO = 0.2; // 20% of slide width advances on slow drag
+const VELOCITY_THRESHOLD = 280; // px/s flick threshold
+const MIN_FLICK_DISTANCE = 6; // px move past lock threshold for quick flicks
+const VELOCITY_WINDOW_MS = 100; // Rolling sample window for smooth velocity
+const STALE_POINTER_MS = 80; // Zero out velocity if pointer paused before release
+const EDGE_RESISTANCE = 0.26; // Soft rubber-band resistance at first/last card
+
+// Slightly overdamped spring: preserves release momentum with zero bounce (matches Reviews)
+const SETTLE_SPRING = {
+  type: "spring" as const,
+  stiffness: 230,
+  damping: 32,
+  mass: 0.95,
+  restDelta: 0.4,
+  restSpeed: 4,
 };
+
+const TAB_TRANSITION_DURATION = 0.62;
+const TAB_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+interface VelocitySample {
+  x: number;
+  t: number;
+}
+
+interface GestureState {
+  active: boolean;
+  source: "touch" | "pointer";
+  id: number;
+  startX: number;
+  startY: number;
+  startTrackX: number;
+  baseIndex: number;
+  axis: "pending" | "x" | "y";
+  samples: VelocitySample[];
+}
+
+function getReleaseVelocity(samples: VelocitySample[]): number {
+  if (samples.length < 2) return 0;
+  const now = performance.now();
+  const last = samples[samples.length - 1];
+  if (now - last.t > STALE_POINTER_MS) return 0;
+
+  const first = samples[0];
+  const dt = (last.t - first.t) / 1000;
+  if (dt < 0.008) return 0;
+
+  const rawVx = (last.x - first.x) / dt;
+  return Math.max(-3500, Math.min(3500, rawVx));
+}
+
+function applyEdgeResistance(rawX: number, minX: number): number {
+  if (rawX > 0) return rawX * EDGE_RESISTANCE;
+  if (rawX < minX) return minX + (rawX - minX) * EDGE_RESISTANCE;
+  return rawX;
+}
+
+interface TrackDragOptions {
+  trackRef: React.RefObject<HTMLDivElement | null>;
+  count: number;
+  activeIndex: number;
+  onSelectIndex: (index: number) => void;
+}
+
+function useTrackDrag({
+  trackRef,
+  count,
+  activeIndex,
+  onSelectIndex,
+}: TrackDragOptions) {
+  const x = useMotionValue(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const slideStepRef = useRef(0);
+  const activeIndexRef = useRef(activeIndex);
+  const countRef = useRef(count);
+  const onSelectIndexRef = useRef(onSelectIndex);
+  const animationRef = useRef<AnimationPlaybackControls | null>(null);
+  const suppressClickRef = useRef(false);
+  const suppressClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const gestureRef = useRef<GestureState>({
+    active: false,
+    source: "touch",
+    id: -1,
+    startX: 0,
+    startY: 0,
+    startTrackX: 0,
+    baseIndex: 0,
+    axis: "pending",
+    samples: [],
+  });
+
+  useEffect(() => {
+    activeIndexRef.current = activeIndex;
+    countRef.current = count;
+    onSelectIndexRef.current = onSelectIndex;
+  }, [activeIndex, count, onSelectIndex]);
+
+  const stopActiveAnimation = useCallback(() => {
+    if (animationRef.current) {
+      animationRef.current.stop();
+      animationRef.current = null;
+    }
+  }, []);
+
+  const scheduleSuppressClick = useCallback(() => {
+    suppressClickRef.current = true;
+    if (suppressClickTimerRef.current) {
+      clearTimeout(suppressClickTimerRef.current);
+    }
+    suppressClickTimerRef.current = setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 120);
+  }, []);
+
+  const animateToIndex = useCallback(
+    (targetIdx: number, mode: "spring" | "tab", velocityX = 0) => {
+      const step = slideStepRef.current;
+      const total = countRef.current;
+      if (step <= 0 || total === 0) return;
+
+      const clampedIdx = Math.max(0, Math.min(targetIdx, total - 1));
+      const targetX = -clampedIdx * step;
+      const currentX = x.get();
+
+      stopActiveAnimation();
+      activeIndexRef.current = clampedIdx;
+
+      const remaining = targetX - currentX;
+      if (Math.abs(remaining) < 0.5 && Math.abs(velocityX) < 10) {
+        x.set(targetX);
+        return;
+      }
+
+      if (mode === "tab") {
+        animationRef.current = animate(x, targetX, {
+          type: "tween",
+          duration: TAB_TRANSITION_DURATION,
+          ease: TAB_EASE,
+          onComplete: () => {
+            animationRef.current = null;
+          },
+        });
+        return;
+      }
+
+      // Preserve release momentum smoothly while preventing unnatural overshoot
+      let launchVelocity = 0;
+      if (velocityX * remaining > 0) {
+        const maxSpeed = Math.max(400, Math.abs(remaining) * 5.2);
+        launchVelocity =
+          Math.sign(velocityX) * Math.min(Math.abs(velocityX), maxSpeed);
+      } else {
+        launchVelocity = velocityX * 0.4;
+      }
+
+      animationRef.current = animate(x, targetX, {
+        ...SETTLE_SPRING,
+        velocity: launchVelocity,
+        onComplete: () => {
+          animationRef.current = null;
+        },
+      });
+    },
+    [stopActiveAnimation, x],
+  );
+
+  // Measure slide width accurately before paint and on resize / breakpoint changes
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track || count === 0) return;
+
+    const updateMeasure = () => {
+      const width = track.getBoundingClientRect().width;
+      if (width <= 0) return;
+      slideStepRef.current = width + CARD_GAP;
+      if (!gestureRef.current.active && !animationRef.current) {
+        x.set(-activeIndexRef.current * slideStepRef.current);
+      }
+    };
+
+    updateMeasure();
+
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", updateMeasure);
+      return () => window.removeEventListener("resize", updateMeasure);
+    }
+
+    const observer = new ResizeObserver(updateMeasure);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [count, trackRef, x]);
+
+  // Unified native touch & mouse drag lifecycle for zero-lag 1:1 tracking (matches Reviews)
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || count <= 1) return;
+
+    const recordSample = (clientX: number) => {
+      const now = performance.now();
+      const samples = gestureRef.current.samples;
+      samples.push({ x: clientX, t: now });
+      const cutoff = now - VELOCITY_WINDOW_MS;
+      while (samples.length > 2 && samples[0].t < cutoff) {
+        samples.shift();
+      }
+    };
+
+    const beginGesture = (
+      source: "touch" | "pointer",
+      id: number,
+      clientX: number,
+      clientY: number,
+    ) => {
+      if (slideStepRef.current <= 0) {
+        const width = track.getBoundingClientRect().width;
+        if (width > 0) slideStepRef.current = width + CARD_GAP;
+      }
+      if (slideStepRef.current <= 0) return;
+
+      stopActiveAnimation();
+      const currentX = x.get();
+      const baseIndex = Math.max(
+        0,
+        Math.min(Math.round(-currentX / slideStepRef.current), countRef.current - 1),
+      );
+
+      gestureRef.current = {
+        active: true,
+        source,
+        id,
+        startX: clientX,
+        startY: clientY,
+        startTrackX: currentX,
+        baseIndex,
+        axis: "pending",
+        samples: [{ x: clientX, t: performance.now() }],
+      };
+    };
+
+    const moveGesture = (
+      clientX: number,
+      clientY: number,
+      event: TouchEvent | PointerEvent,
+    ) => {
+      const gesture = gestureRef.current;
+      if (!gesture.active) return;
+
+      const dx = clientX - gesture.startX;
+      const dy = clientY - gesture.startY;
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+
+      if (gesture.axis === "pending") {
+        const threshold =
+          gesture.source === "touch"
+            ? TOUCH_LOCK_THRESHOLD
+            : MOUSE_LOCK_THRESHOLD;
+
+        if (absX < threshold && absY < threshold) return;
+
+        // Yield cleanly to vertical page scrolling on touch devices
+        if (gesture.source === "touch" && absY > absX * 1.1) {
+          gesture.axis = "y";
+          return;
+        }
+
+        if (absX >= threshold) {
+          gesture.axis = "x";
+          // Re-anchor visual origin to dead-zone crossing to avoid initial jump
+          // while preserving velocity samples so fast flicks stay responsive
+          gesture.startX = clientX;
+          gesture.startTrackX = x.get();
+          setIsDragging(true);
+          if (gesture.source === "pointer") {
+            window.getSelection()?.removeAllRanges();
+          }
+        } else {
+          return;
+        }
+      }
+
+      if (gesture.axis !== "x") return;
+
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+
+      const step = slideStepRef.current;
+      const minX = -(countRef.current - 1) * step;
+      const deltaFromAnchor = clientX - gesture.startX;
+      const rawNextX = gesture.startTrackX + deltaFromAnchor;
+
+      x.set(applyEdgeResistance(rawNextX, minX));
+      recordSample(clientX);
+    };
+
+    const endGesture = () => {
+      const gesture = gestureRef.current;
+      if (!gesture.active) return;
+
+      const wasHorizontal = gesture.axis === "x";
+      const startTrackX = gesture.startTrackX;
+      const baseIndex = gesture.baseIndex;
+      const samples = gesture.samples;
+
+      gesture.active = false;
+      gesture.axis = "pending";
+
+      if (!wasHorizontal) return;
+
+      scheduleSuppressClick();
+      setIsDragging(false);
+
+      const step = slideStepRef.current;
+      const total = countRef.current;
+      if (step <= 0 || total <= 1) return;
+
+      const vx = getReleaseVelocity(samples);
+      const currentX = x.get();
+      const dragDelta = currentX - startTrackX;
+      const sampleDelta =
+        samples.length >= 2
+          ? samples[samples.length - 1].x - samples[0].x
+          : dragDelta;
+      const effectiveDelta =
+        Math.abs(sampleDelta) > Math.abs(dragDelta) ? sampleDelta : dragDelta;
+      const floatIndex = -currentX / step;
+      const displacement = floatIndex - baseIndex;
+
+      let targetIndex = Math.round(floatIndex);
+
+      if (targetIndex === baseIndex) {
+        if (
+          (displacement > DISTANCE_THRESHOLD_RATIO && vx <= 120) ||
+          (vx < -VELOCITY_THRESHOLD && effectiveDelta < -MIN_FLICK_DISTANCE)
+        ) {
+          targetIndex = baseIndex + 1;
+        } else if (
+          (displacement < -DISTANCE_THRESHOLD_RATIO && vx >= -120) ||
+          (vx > VELOCITY_THRESHOLD && effectiveDelta > MIN_FLICK_DISTANCE)
+        ) {
+          targetIndex = baseIndex - 1;
+        }
+      } else if (targetIndex > baseIndex && vx > VELOCITY_THRESHOLD) {
+        // User flicked back right to cancel forward drag
+        targetIndex = baseIndex;
+      } else if (targetIndex < baseIndex && vx < -VELOCITY_THRESHOLD) {
+        // User flicked back left to cancel backward drag
+        targetIndex = baseIndex;
+      }
+
+      targetIndex = Math.max(0, Math.min(targetIndex, total - 1));
+      animateToIndex(targetIndex, "spring", vx);
+      onSelectIndexRef.current(targetIndex);
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      beginGesture("touch", touch.identifier, touch.clientX, touch.clientY);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const gesture = gestureRef.current;
+      if (!gesture.active || gesture.source !== "touch") return;
+      const touch = Array.from(e.touches).find(
+        (t) => t.identifier === gesture.id,
+      );
+      if (!touch) return;
+      moveGesture(touch.clientX, touch.clientY, e);
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      const gesture = gestureRef.current;
+      if (!gesture.active || gesture.source !== "touch") return;
+      const stillActive = Array.from(e.touches).some(
+        (t) => t.identifier === gesture.id,
+      );
+      if (!stillActive) endGesture();
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      beginGesture("pointer", e.pointerId, e.clientX, e.clientY);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const gesture = gestureRef.current;
+      if (
+        !gesture.active ||
+        gesture.source !== "pointer" ||
+        e.pointerId !== gesture.id
+      ) {
+        return;
+      }
+      moveGesture(e.clientX, e.clientY, e);
+    };
+
+    const onPointerEnd = (e: PointerEvent) => {
+      const gesture = gestureRef.current;
+      if (
+        !gesture.active ||
+        gesture.source !== "pointer" ||
+        e.pointerId !== gesture.id
+      ) {
+        return;
+      }
+      endGesture();
+    };
+
+    track.addEventListener("touchstart", onTouchStart, { passive: true });
+    track.addEventListener("touchmove", onTouchMove, { passive: false });
+    track.addEventListener("touchend", onTouchEnd, { passive: true });
+    track.addEventListener("touchcancel", onTouchEnd, { passive: true });
+
+    track.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove, { passive: false });
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
+    window.addEventListener("blur", endGesture);
+
+    return () => {
+      track.removeEventListener("touchstart", onTouchStart);
+      track.removeEventListener("touchmove", onTouchMove);
+      track.removeEventListener("touchend", onTouchEnd);
+      track.removeEventListener("touchcancel", onTouchEnd);
+
+      track.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerEnd);
+      window.removeEventListener("pointercancel", onPointerEnd);
+      window.removeEventListener("blur", endGesture);
+    };
+  }, [animateToIndex, count, scheduleSuppressClick, stopActiveAnimation, trackRef, x]);
+
+  useEffect(() => {
+    return () => {
+      stopActiveAnimation();
+      if (suppressClickTimerRef.current) {
+        clearTimeout(suppressClickTimerRef.current);
+      }
+    };
+  }, [stopActiveAnimation]);
+
+  return { x, isDragging, animateToIndex, suppressClickRef };
+}
 
 const Featured: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<CategoryId>("frontend");
   const [selectedCategory, setSelectedCategory] =
     useState<PortfolioCategory | null>(null);
-  const [direction, setDirection] = useState<number>(1);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const activeIndicatorRef = useRef<HTMLDivElement | null>(null);
+  const desktopTrackRef = useRef<HTMLDivElement | null>(null);
+  const mobileTrackRef = useRef<HTMLDivElement | null>(null);
   const rawId = useId().replace(/:/g, "");
   const desktopCircuitMaskId = `featured-circuit-desktop-${rawId}`;
   const mobileCircuitMaskId = `featured-circuit-mobile-${rawId}`;
@@ -102,15 +554,8 @@ const Featured: React.FC = () => {
   const activeAccent = CATEGORY_ACCENTS[activeItem.id];
   const activeCircuitVariant = CATEGORY_CIRCUIT_VARIANTS[activeItem.id];
 
-  const ActiveBanner = BANNER_COMPONENTS[activeItem.id];
-
-  const handleCategoryChange = (newId: CategoryId) => {
-    if (newId === activeCategory) return;
-    const newIndex = CATEGORIES.findIndex((item) => item.id === newId);
-    setDirection(newIndex > activeIndex ? 1 : -1);
-    setActiveCategory(newId);
-
-    const tabEl = mobileTabRefs.current[newId];
+  const scrollTabIntoView = useCallback((id: CategoryId) => {
+    const tabEl = mobileTabRefs.current[id];
     if (tabEl) {
       tabEl.scrollIntoView({
         behavior: "smooth",
@@ -118,6 +563,40 @@ const Featured: React.FC = () => {
         block: "nearest",
       });
     }
+  }, []);
+
+  const handleSelectIndexFromDrag = useCallback(
+    (index: number) => {
+      const target = CATEGORIES[index];
+      if (!target) return;
+      setActiveCategory(target.id);
+      scrollTabIntoView(target.id);
+    },
+    [scrollTabIntoView],
+  );
+
+  const desktopDrag = useTrackDrag({
+    trackRef: desktopTrackRef,
+    count: CATEGORIES.length,
+    activeIndex,
+    onSelectIndex: handleSelectIndexFromDrag,
+  });
+
+  const mobileDrag = useTrackDrag({
+    trackRef: mobileTrackRef,
+    count: CATEGORIES.length,
+    activeIndex,
+    onSelectIndex: handleSelectIndexFromDrag,
+  });
+
+  const handleCategoryChange = (newId: CategoryId) => {
+    if (newId === activeCategory) return;
+    const newIndex = CATEGORIES.findIndex((item) => item.id === newId);
+    if (newIndex < 0) return;
+    setActiveCategory(newId);
+    desktopDrag.animateToIndex(newIndex, "tab");
+    mobileDrag.animateToIndex(newIndex, "tab");
+    scrollTabIntoView(newId);
   };
 
   // Active Category Indicator Animation (Desktop)
@@ -376,60 +855,69 @@ const Featured: React.FC = () => {
             className="relative col-span-3 h-[400px] border border-[var(--border-light)]/50 overflow-hidden rounded-sm"
             style={{ backgroundColor: "var(--bg-secondary)" }}
           >
-            <div className="feat-image-wrap group relative h-full w-full overflow-hidden">
-              <AnimatePresence initial={false} custom={direction}>
-                <motion.div
-                  key={activeItem.id}
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{
-                    x: { type: "spring", stiffness: 260, damping: 28 },
-                    opacity: { duration: 0.2 },
-                  }}
-                  className="absolute inset-0 h-full w-full cursor-pointer overflow-hidden"
-                  style={{ backgroundColor: "var(--bg-secondary)" }}
-                  onClick={() => setSelectedCategory(activeItem)}
-                >
-                  <div className="feat-image-inner absolute inset-0 h-full w-full">
-                    <ActiveBanner className="h-full w-full" />
-                  </div>
-
-                  <div className="absolute right-8 bottom-8 left-8 z-10">
-                    <div className="flex items-end justify-between gap-6">
-                      <div className="max-w-2xl">
-                        <div className="mt-4 flex items-center gap-2">
-                          <Layers
-                            size={15}
-                            className="shrink-0"
-                            style={{ color: activeAccent }}
-                          />
-                          <span className="text-sm text-[var(--text-main)]">
-                            {activeItem.location}
-                          </span>
-                        </div>
-                        <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
-                          {activeItem.description}
-                        </p>
+            <div
+              ref={desktopTrackRef}
+              className={`feat-image-wrap group relative h-full w-full overflow-hidden touch-pan-y select-none ${
+                desktopDrag.isDragging ? "cursor-grabbing" : "cursor-grab"
+              }`}
+            >
+              <motion.div
+                style={{ x: desktopDrag.x, gap: `${CARD_GAP}px` }}
+                className="flex h-full w-full will-change-transform"
+              >
+                {CATEGORIES.map((category) => {
+                  const Banner = BANNER_COMPONENTS[category.id];
+                  const cardAccent = CATEGORY_ACCENTS[category.id];
+                  return (
+                    <div
+                      key={category.id}
+                      className="relative h-full w-full min-w-full shrink-0 overflow-hidden"
+                      style={{ backgroundColor: "var(--bg-secondary)" }}
+                      onClick={() => {
+                        if (desktopDrag.suppressClickRef.current) return;
+                        setSelectedCategory(category);
+                      }}
+                    >
+                      <div className="feat-image-inner pointer-events-none absolute inset-0 h-full w-full">
+                        <Banner className="h-full w-full" />
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedCategory(activeItem);
-                        }}
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-all duration-300 hover:translate-x-1"
-                        style={{ backgroundColor: activeAccent }}
-                        aria-label="View category details"
-                      >
-                        <FiArrowRight size={18} />
-                      </button>
+
+                      <div className="absolute right-8 bottom-8 left-8 z-10">
+                        <div className="flex items-end justify-between gap-6">
+                          <div className="max-w-2xl">
+                            <div className="mt-4 flex items-center gap-2">
+                              <Layers
+                                size={15}
+                                className="shrink-0"
+                                style={{ color: cardAccent }}
+                              />
+                              <span className="text-sm text-[var(--text-main)]">
+                                {category.location}
+                              </span>
+                            </div>
+                            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                              {category.description}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (desktopDrag.suppressClickRef.current) return;
+                              setSelectedCategory(category);
+                            }}
+                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-all duration-300 hover:translate-x-1"
+                            style={{ backgroundColor: cardAccent }}
+                            aria-label="View category details"
+                          >
+                            <FiArrowRight size={18} />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+                  );
+                })}
+              </motion.div>
               <div className="pointer-events-none absolute top-0 right-0 aspect-[2/3] h-[100%] overflow-hidden">
                 <Circuit
                   variant={activeCircuitVariant}
@@ -546,87 +1034,78 @@ const Featured: React.FC = () => {
 
           {/* Single Sliding Banner Card for Active Tab */}
           <div
-            className="feat-mobile-card group relative h-[300px] w-full overflow-hidden rounded-sm border sm:h-[340px]"
+            ref={mobileTrackRef}
+            className={`feat-mobile-card group relative h-[300px] w-full overflow-hidden rounded-sm border touch-pan-y select-none sm:h-[340px] ${
+              mobileDrag.isDragging ? "cursor-grabbing" : "cursor-grab"
+            }`}
             style={{ borderColor: "var(--border-light)" }}
           >
-            <AnimatePresence initial={false} custom={direction}>
-              <motion.div
-                key={activeItem.id}
-                custom={direction}
-                variants={slideVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{
-                  x: { type: "spring", stiffness: 260, damping: 28 },
-                  opacity: { duration: 0.2 },
-                }}
-                drag="x"
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={0.2}
-                onDragEnd={(_, info) => {
-                  if (
-                    info.offset.x < -50 &&
-                    activeIndex < CATEGORIES.length - 1
-                  ) {
-                    handleCategoryChange(CATEGORIES[activeIndex + 1].id);
-                  } else if (info.offset.x > 50 && activeIndex > 0) {
-                    handleCategoryChange(CATEGORIES[activeIndex - 1].id);
-                  }
-                }}
-                onClick={() => setSelectedCategory(activeItem)}
-                className="absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm"
-                style={{ backgroundColor: "var(--bg-secondary)" }}
-              >
-                <div className="pointer-events-none h-full w-full">
-                  <ActiveBanner className="h-full w-full" />
-                </div>
-
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(to top, color-mix(in srgb, var(--bg-main) 94%, transparent) 0%, color-mix(in srgb, var(--bg-main) 55%, transparent) 50%, transparent 100%)",
-                  }}
-                />
-
-                
-
-                <div className="absolute right-5 bottom-5 left-5 z-10">
-                  <p
-                    className="mb-1.5 text-[9px] uppercase tracking-[0.2em]"
-                    style={{ color: activeAccent }}
+            <motion.div
+              style={{ x: mobileDrag.x, gap: `${CARD_GAP}px` }}
+              className="flex h-full w-full will-change-transform"
+            >
+              {CATEGORIES.map((category) => {
+                const Banner = BANNER_COMPONENTS[category.id];
+                const cardAccent = CATEGORY_ACCENTS[category.id];
+                return (
+                  <div
+                    key={category.id}
+                    onClick={() => {
+                      if (mobileDrag.suppressClickRef.current) return;
+                      setSelectedCategory(category);
+                    }}
+                    className="relative h-full w-full min-w-full shrink-0 overflow-hidden rounded-sm"
+                    style={{ backgroundColor: "var(--bg-secondary)" }}
                   >
-                    Featured engineering track
-                  </p>
-
-                  <div className="flex items-end justify-between gap-3">
-                    <div className="min-w-0">
-                      {/* <h3
-                        className={SECTION_SUBHEADING_CLASSES}
-                        style={{ color: "var(--text-main)" }}
-                      >
-                        {activeItem.title}
-                      </h3> */}
-
-                      <p
-                        className="mt-1.5 line-clamp-2 max-w-[95%] text-xs leading-relaxed sm:text-sm"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        {activeItem.description}
-                      </p>
+                    <div className="pointer-events-none h-full w-full">
+                      <Banner className="h-full w-full" />
                     </div>
 
-                    <span
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"
-                      style={{ backgroundColor: activeAccent }}
-                    >
-                      <ChevronRight size={15} />
-                    </span>
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          "linear-gradient(to top, color-mix(in srgb, var(--bg-main) 94%, transparent) 0%, color-mix(in srgb, var(--bg-main) 55%, transparent) 50%, transparent 100%)",
+                      }}
+                    />
+
+                    <div className="absolute right-5 bottom-5 left-5 z-10">
+                      <p
+                        className="mb-1.5 text-[9px] uppercase tracking-[0.2em]"
+                        style={{ color: cardAccent }}
+                      >
+                        Featured engineering track
+                      </p>
+
+                      <div className="flex items-end justify-between gap-3">
+                        <div className="min-w-0">
+                          {/* <h3
+                            className={SECTION_SUBHEADING_CLASSES}
+                            style={{ color: "var(--text-main)" }}
+                          >
+                            {category.title}
+                          </h3> */}
+
+                          <p
+                            className="mt-1.5 line-clamp-2 max-w-[95%] text-xs leading-relaxed sm:text-sm"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            {category.description}
+                          </p>
+                        </div>
+
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"
+                          style={{ backgroundColor: cardAccent }}
+                        >
+                          <ChevronRight size={15} />
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                );
+              })}
+            </motion.div>
             <div className="pointer-events-none absolute top-0 right-0 aspect-[2/3] h-[78%] overflow-hidden sm:h-[82%]">
               <Circuit
                 variant={activeCircuitVariant}
