@@ -70,7 +70,7 @@ export default function ChatSidebarDrawer({
             transition={{ duration: 0.2 }}
             onClick={onClose}
             aria-hidden="true"
-            className="absolute inset-0 z-40 bg-black/45 backdrop-blur-[2px]"
+            className="absolute inset-0 z-40 bg-black/10 backdrop-blur-[3px]"
           />
 
           <motion.aside
