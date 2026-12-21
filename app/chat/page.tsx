@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PortfolioChatExperience from "@/components/chatbot/PortfolioChatExperience";
 
 export const metadata: Metadata = {
-  title: "Portfolio AI",
+  title: "Paul's Assistant",
   description:
     "Ask Portfolio AI about Joydeep Paul's projects, tech stack, engineering experience, and collaboration.",
 };

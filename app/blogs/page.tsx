@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "Blogs",
+  title: "Blog",
   description:
     "Explore technical articles on full-stack architecture, modern web engineering, and lessons from building real-world applications.",
 };

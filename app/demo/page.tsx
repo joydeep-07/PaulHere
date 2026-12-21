@@ -2,7 +2,7 @@ import DottedGlowBackgroundDemo from "@/components/pages/dotted-glow-background-
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Dotted Glow Background Demo",
+  title: "Demo",
   description: "Aceternity UI Dotted Glow Background Demo",
 };
 

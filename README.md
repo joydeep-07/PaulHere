@@ -78,7 +78,7 @@ paulhere/
 │   ├── project/[id]/page.tsx
 │   ├── projects/page.tsx
 │   ├── globals.css                # Tailwind v4 theme tokens & view-transition styles
-│   ├── icon.png
+│   ├── icon.svg
 │   ├── layout.tsx                 # Root layout, fonts, theme bootstrap & providers
 │   └── page.tsx
 ├── assets/                        # Bundled static assets imported via ES modules

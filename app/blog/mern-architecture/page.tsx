@@ -16,7 +16,7 @@ const GOOGLE_PARTNERS = [
 ] as const;
 
 export const metadata: Metadata = {
-  title: "MERN Architecture",
+  title: "MERN Stack",
   description:
     "As of 2026, how MERN continues to evolve with AI, edge computing, TypeScript, and modern full-stack patterns.",
 };
