@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Lottie } from "lottie-react";
 import { libraries } from "@/data/techExperience";
 import { Button, SECTION_HEADING_CLASSES } from "@/components/ui";
 import AccentHeader from "../ui/AccentHeader";
@@ -56,11 +57,13 @@ const TechExperience: React.FC = () => {
             </p>
 
             {showAll && (
-              <div className="hidden h-100 items-center justify-center rounded-sm border border-[var(--border-light)] bg-[var(--bg-secondary)]/55 md:flex">
-                <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[var(--text-main)]/55">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--google-yellow)]" />
-                  Coming Soon
-                </span>
+              <div className="hidden h-100 items-center justify-start overflow-hidden p-6 md:flex">
+                <Lottie
+                  src="/tech.json"
+                  loop
+                  autoplay
+                  className="h-full w-full"
+                />
               </div>
             )}
 
