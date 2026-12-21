@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import Link from "next/link";
+import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronLeft,
@@ -40,6 +39,10 @@ const PORTFOLIO_LINKS = [
   { label: "Contact", href: "/contact", icon: Mail },
 ] as const;
 
+const ROW_HEIGHT = 36;
+const ROW_GAP = 4; // matches gap-1
+const SMOOTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 /**
  * Theme-aware slide-over navigation, theme toggle, and chat history drawer.
  */
@@ -54,6 +57,36 @@ export default function ChatSidebarDrawer({
   onQuickPrompt,
   backendStatus,
 }: ChatSidebarDrawerProps) {
+  // Independent hover state for Recent Chats
+  const [hoveredChatIndex, setHoveredChatIndex] = useState<number | null>(null);
+  const [lastChatIndex, setLastChatIndex] = useState<number>(0);
+
+  // Independent hover state for Quick Context
+  const [hoveredContextIndex, setHoveredContextIndex] = useState<number | null>(
+    null,
+  );
+  const [lastContextIndex, setLastContextIndex] = useState<number>(0);
+
+  const isChatIndicatorVisible =
+    hoveredChatIndex !== null &&
+    hoveredChatIndex >= 0 &&
+    hoveredChatIndex < conversations.length;
+
+  const isContextIndicatorVisible =
+    hoveredContextIndex !== null &&
+    hoveredContextIndex >= 0 &&
+    hoveredContextIndex < MENTION_FILTERS.length;
+
+  const handleChatEnter = (index: number) => {
+    setHoveredChatIndex(index);
+    setLastChatIndex(index);
+  };
+
+  const handleContextEnter = (index: number) => {
+    setHoveredContextIndex(index);
+    setLastContextIndex(index);
+  };
+
   const handleMentionClick = (item: MentionFilterConfig) => {
     onQuickPrompt(item.samplePrompt);
     onClose();
@@ -85,12 +118,11 @@ export default function ChatSidebarDrawer({
             {/* Drawer Header */}
             <div className="flex items-center justify-between px-4 py-2">
               <div className="flex items-center gap-2.5">
-               <img src="./ai.png" className=" h-5 " alt="" />
+                <img src="./ai.png" className="h-5" alt="" />
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                     {PORTFOLIO_PROFILE.brandTitle}
                   </span>
-                  
                 </div>
               </div>
               <button
@@ -99,9 +131,10 @@ export default function ChatSidebarDrawer({
                 aria-label="Close menu"
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--icon-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--icon-primary)]"
               >
-               <ChevronLeft size={17} />
+                <ChevronLeft size={17} />
               </button>
             </div>
+
             {/* New Chat CTA */}
             <div className="p-3.5">
               <button
@@ -116,6 +149,7 @@ export default function ChatSidebarDrawer({
                 <span>New Chat</span>
               </button>
             </div>
+
             {/* Scrollable Body */}
             <div
               data-lenis-prevent
@@ -127,29 +161,53 @@ export default function ChatSidebarDrawer({
                   Recent Chats
                 </p>
                 {conversations.length === 0 ? (
-                  <p className="rounded-xl px-2.5 py-2 text-xs text-[var(--text-muted)]">
+                  <p className="rounded-sm px-2.5 py-2 text-xs text-[var(--text-muted)]">
                     No saved conversations yet.
                   </p>
                 ) : (
-                  <ul className="space-y-1">
-                    {conversations.map((conv) => {
+                  <ul
+                    className="relative flex flex-col gap-1"
+                    onMouseLeave={() => setHoveredChatIndex(null)}
+                  >
+                    <motion.div
+                      aria-hidden="true"
+                      initial={false}
+                      animate={{
+                        y: lastChatIndex * (ROW_HEIGHT + ROW_GAP),
+                        opacity: isChatIndicatorVisible ? 1 : 0,
+                      }}
+                      transition={{
+                        y: {
+                          duration: isChatIndicatorVisible ? 0.24 : 0,
+                          ease: SMOOTH_EASE,
+                        },
+                        opacity: { duration: 0.14, ease: "easeOut" },
+                      }}
+                      style={{ height: ROW_HEIGHT }}
+                      className="pointer-events-none absolute inset-x-0 top-0 rounded-sm bg-[var(--bg-hover)] will-change-transform"
+                    />
+
+                    {conversations.map((conv, index) => {
                       const isActive = conv.id === activeConversationId;
                       return (
                         <li
                           key={conv.id}
-                          className={`group flex items-center gap-1 rounded-xl transition-colors ${
+                          onMouseEnter={() => handleChatEnter(index)}
+                          className={`group relative z-10 flex h-[36px] items-center gap-1 rounded-sm transition-colors ${
                             isActive
                               ? "bg-[var(--chat-accent-soft)] text-[var(--text-primary)]"
-                              : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                              : "text-[var(--text-secondary)]"
                           }`}
                         >
                           <button
                             type="button"
+                            onFocus={() => handleChatEnter(index)}
+                            onBlur={() => setHoveredChatIndex(null)}
                             onClick={() => {
                               onSelectConversation(conv.id);
                               onClose();
                             }}
-                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left"
+                            className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-2.5 text-left"
                           >
                             <MessageSquare
                               size={14}
@@ -165,10 +223,12 @@ export default function ChatSidebarDrawer({
                           </button>
                           <button
                             type="button"
+                            onFocus={() => handleChatEnter(index)}
+                            onBlur={() => setHoveredChatIndex(null)}
                             onClick={() => onDeleteConversation(conv.id)}
                             aria-label={`Delete ${conv.title}`}
                             title="Delete chat"
-                            className="mr-1.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--icon-muted)] opacity-75 transition-all hover:bg-[var(--bg-hover)] hover:text-[var(--google-red)] sm:opacity-0 sm:group-hover:opacity-100"
+                            className="mr-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm text-[var(--icon-muted)] opacity-75 transition-all hover:bg-[var(--bg-hover)] hover:text-[var(--google-red)] sm:opacity-0 sm:group-hover:opacity-100"
                           >
                             <Trash2 size={13} />
                           </button>
@@ -178,24 +238,45 @@ export default function ChatSidebarDrawer({
                   </ul>
                 )}
               </div>
-
-              {/* Portfolio Pages */}
             </div>
 
-            {/* Footer – Portfolio Navigation */}
+            {/* Footer – Quick Context Filters */}
             <div className="border-t border-[var(--border-subtle)] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {/* Quick Context Filters */}
               <div>
                 <p className="mb-2 px-2 text-[11px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
                   Quick Context
                 </p>
-                <div className="space-y-1">
-                  {MENTION_FILTERS.map((item) => (
+                <div
+                  className="relative flex flex-col gap-1"
+                  onMouseLeave={() => setHoveredContextIndex(null)}
+                >
+                  <motion.div
+                    aria-hidden="true"
+                    initial={false}
+                    animate={{
+                      y: lastContextIndex * (ROW_HEIGHT + ROW_GAP),
+                      opacity: isContextIndicatorVisible ? 1 : 0,
+                    }}
+                    transition={{
+                      y: {
+                        duration: isContextIndicatorVisible ? 0.24 : 0,
+                        ease: SMOOTH_EASE,
+                      },
+                      opacity: { duration: 0.14, ease: "easeOut" },
+                    }}
+                    style={{ height: ROW_HEIGHT }}
+                    className="pointer-events-none absolute inset-x-0 top-0 rounded-sm bg-[var(--bg-hover)] will-change-transform"
+                  />
+
+                  {MENTION_FILTERS.map((item, index) => (
                     <button
                       key={item.tag}
                       type="button"
+                      onMouseEnter={() => handleContextEnter(index)}
+                      onFocus={() => handleContextEnter(index)}
+                      onBlur={() => setHoveredContextIndex(null)}
                       onClick={() => handleMentionClick(item)}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                      className="group relative z-10 flex h-[36px] w-full cursor-pointer items-center justify-between rounded-sm px-2.5 text-left text-[13px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] active:scale-[0.995]"
                     >
                       <span className="flex items-center gap-2">
                         <Sparkles
