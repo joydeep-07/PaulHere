@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useMemo } from "react";
+import React, { useEffect, useId, useRef, useState, useMemo } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { FiChevronRight, FiArrowRight } from "react-icons/fi";
 import gsap from "gsap";
@@ -21,6 +21,7 @@ import FrontendBanner from "@/components/banner/FrontendBanner";
 import BackendBanner from "@/components/banner/BackendBanner";
 import AiBanner from "@/components/banner/AiBanner";
 import DatabaseBanner from "@/components/banner/DatabaseBanner";
+import Circuit from "@/components/ui/Circuit";
 import FeaturedDrawer from "./FeaturedDrawer";
 
 export type { PortfolioCategory, CategoryId };
@@ -40,6 +41,13 @@ const CATEGORY_ACCENTS: Record<CategoryId, string> = {
   backend: "var(--google-blue)",
   ai: "var(--google-red)",
   database: "var(--google-green)",
+};
+
+const CATEGORY_CIRCUIT_VARIANTS: Record<CategoryId, string> = {
+  frontend: "amber",
+  backend: "blue",
+  ai: "warm",
+  database: "emerald",
 };
 
 gsap.registerPlugin(ScrollTrigger);
@@ -67,6 +75,9 @@ const Featured: React.FC = () => {
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const activeIndicatorRef = useRef<HTMLDivElement | null>(null);
+  const rawId = useId().replace(/:/g, "");
+  const desktopCircuitMaskId = `featured-circuit-desktop-${rawId}`;
+  const mobileCircuitMaskId = `featured-circuit-mobile-${rawId}`;
   const categoryRefs = useRef<Record<CategoryId, HTMLDivElement | null>>({
     frontend: null,
     backend: null,
@@ -89,6 +100,7 @@ const Featured: React.FC = () => {
     CATEGORIES[activeIndex] ?? CATEGORIES[0];
 
   const activeAccent = CATEGORY_ACCENTS[activeItem.id];
+  const activeCircuitVariant = CATEGORY_CIRCUIT_VARIANTS[activeItem.id];
 
   const ActiveBanner = BANNER_COMPONENTS[activeItem.id];
 
@@ -127,6 +139,35 @@ const Featured: React.FC = () => {
     () => {
       const section = sectionRef.current;
       if (!section) return;
+
+      // Circuit signal pulses scoped to the Featured section
+      gsap.fromTo(
+        ".circuit-pulse-1a",
+        { strokeDashoffset: 464 },
+        { strokeDashoffset: 0, duration: 3.4, repeat: -1, ease: "none" },
+      );
+      gsap.fromTo(
+        ".circuit-pulse-1b",
+        { strokeDashoffset: 408 },
+        {
+          strokeDashoffset: 0,
+          duration: 4.1,
+          delay: 0.9,
+          repeat: -1,
+          ease: "none",
+        },
+      );
+      gsap.fromTo(
+        ".circuit-pulse-1c",
+        { strokeDashoffset: 440 },
+        {
+          strokeDashoffset: 0,
+          duration: 3.8,
+          delay: 1.7,
+          repeat: -1,
+          ease: "none",
+        },
+      );
 
       gsap.set(".feat-line-draw", {
         scaleX: 0,
@@ -332,10 +373,10 @@ const Featured: React.FC = () => {
 
           {/* RIGHT FEATURED CATEGORY */}
           <div
-            className="relative col-span-3 h-[400px] overflow-hidden rounded-sm"
+            className="relative col-span-3 h-[400px] border border-[var(--border-light)]/50 overflow-hidden rounded-sm"
             style={{ backgroundColor: "var(--bg-secondary)" }}
           >
-            <div className="feat-image-wrap relative h-full w-full overflow-hidden">
+            <div className="feat-image-wrap group relative h-full w-full overflow-hidden">
               <AnimatePresence initial={false} custom={direction}>
                 <motion.div
                   key={activeItem.id}
@@ -348,7 +389,7 @@ const Featured: React.FC = () => {
                     x: { type: "spring", stiffness: 260, damping: 28 },
                     opacity: { duration: 0.2 },
                   }}
-                  className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden"
+                  className="absolute inset-0 h-full w-full cursor-pointer overflow-hidden"
                   style={{ backgroundColor: "var(--bg-secondary)" }}
                   onClick={() => setSelectedCategory(activeItem)}
                 >
@@ -365,11 +406,11 @@ const Featured: React.FC = () => {
                             className="shrink-0"
                             style={{ color: activeAccent }}
                           />
-                          <span className="text-sm text-white">
+                          <span className="text-sm text-[var(--text-main)]">
                             {activeItem.location}
                           </span>
                         </div>
-                        <p className="mt-4 max-w-xl text-sm leading-relaxed text-white">
+                        <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
                           {activeItem.description}
                         </p>
                       </div>
@@ -389,6 +430,14 @@ const Featured: React.FC = () => {
                   </div>
                 </motion.div>
               </AnimatePresence>
+              <div className="pointer-events-none absolute top-0 right-0 aspect-[2/3] h-[100%] overflow-hidden">
+                <Circuit
+                  variant={activeCircuitVariant}
+                  pulseGroup="card-1"
+                  maskId={desktopCircuitMaskId}
+                  className="z-[5]"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -497,7 +546,7 @@ const Featured: React.FC = () => {
 
           {/* Single Sliding Banner Card for Active Tab */}
           <div
-            className="feat-mobile-card relative h-[300px] w-full overflow-hidden rounded-sm border sm:h-[340px]"
+            className="feat-mobile-card group relative h-[300px] w-full overflow-hidden rounded-sm border sm:h-[340px]"
             style={{ borderColor: "var(--border-light)" }}
           >
             <AnimatePresence initial={false} custom={direction}>
@@ -526,7 +575,7 @@ const Featured: React.FC = () => {
                   }
                 }}
                 onClick={() => setSelectedCategory(activeItem)}
-                className="group absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm"
+                className="absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-sm"
                 style={{ backgroundColor: "var(--bg-secondary)" }}
               >
                 <div className="pointer-events-none h-full w-full">
@@ -606,6 +655,14 @@ const Featured: React.FC = () => {
                 </div>
               </motion.div>
             </AnimatePresence>
+            <div className="pointer-events-none absolute top-0 right-0 aspect-[2/3] h-[78%] overflow-hidden sm:h-[82%]">
+              <Circuit
+                variant={activeCircuitVariant}
+                pulseGroup="card-1"
+                maskId={mobileCircuitMaskId}
+                className="z-[5]"
+              />
+            </div>
           </div>
 
           <div className="flex flex-col items-center gap-3 pt-1">

@@ -15,6 +15,24 @@ const PALETTE = {
     pulse: "#ecfdf5",
     viaFill: "#09090b",
   },
+  blue: {
+    stroke: "#7dd3fc",
+    accent: "#38bdf8",
+    pulse: "#f0f9ff",
+    viaFill: "#09090b",
+  },
+  emerald: {
+    stroke: "#6ee7b7",
+    accent: "#10b981",
+    pulse: "#ecfdf5",
+    viaFill: "#09090b",
+  },
+  amber: {
+    stroke: "#fde68a",
+    accent: "#f59e0b",
+    pulse: "#fefce8",
+    viaFill: "#09090b",
+  },
 };
 
 export default function Circuit({

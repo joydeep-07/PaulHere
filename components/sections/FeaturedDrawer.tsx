@@ -953,13 +953,12 @@ const FeaturedDrawer: React.FC<FeaturedDrawerProps> = ({
                   0{selectedIndex + 1} / 0{categories.length}
                 </span>
               </div>
-
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={onClose}
                 aria-label="Close track overview drawer"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full + transition-colors hover:bg-[var(--bg-secondary)]"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 outline-none ring-0 ring-offset-0 transition-colors hover:bg-[var(--bg-secondary)] focus:outline-none focus-visible:outline-none focus:ring-0 active:outline-none"
                 style={{
                   color: "var(--text-main)",
                 }}

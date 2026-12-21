@@ -19,7 +19,7 @@ export default function EmptyHeroState() {
     >
       <img src="./ai.png" className="mb-6 h-14" loading="lazy" alt="" />
       <h1 className="max-w-md text-[26px] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-[32px]">
-        Let's start a conversation.
+        Let&apos;s start a conversation.
       </h1>
       <p className="mt-2 max-w-sm text-sm text-[var(--text-muted)]">
         {PORTFOLIO_PROFILE.subtitle}

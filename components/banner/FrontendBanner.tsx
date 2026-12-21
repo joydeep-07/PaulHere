@@ -111,16 +111,16 @@ const FrontendBanner: React.FC<BannerProps> = ({ className = "" }) => {
   return (
     <div
       ref={containerRef}
-      className={`relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#080604] px-6 py-5 text-[#faf7f0] select-none sm:px-8 sm:py-6 md:px-10 md:py-7 ${className}`}
+      className={`relative flex h-full w-full flex-col justify-between overflow-hidden bg-[var(--bg-main)] px-6 py-5 text-[var(--text-main)] select-none sm:px-8 sm:py-6 md:px-10 md:py-7 ${className}`}
     >
-      {/* Top-Right to Center Diagonal Glow with Clean Bottom-Left Void */}
+      {/* Top-Right to Center Diagonal Amber & Gold Glow blending into var(--bg-main) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Static base diagonal gradient anchored to #080604 on the bottom-left */}
+        {/* Static base diagonal gradient anchored to var(--bg-main) on the bottom-left */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(225deg, #eab308 0%, #b45309 22%, #451a03 44%, #080604 64%, #080604 100%)",
+              "linear-gradient(225deg, #d97706 0%, #b45309 22%, #78350f 44%, var(--bg-main) 65%, var(--bg-main) 100%)",
           }}
         />
 
@@ -146,47 +146,59 @@ const FrontendBanner: React.FC<BannerProps> = ({ className = "" }) => {
               "radial-gradient(circle at 50% 50%, #fde68a 0%, #f59e0b 48%, transparent 76%)",
           }}
         />
-        <div className="orb-void absolute top-[34%] right-[30%] h-[58%] w-[36%] rounded-full bg-[#080604]/80 blur-[44px] will-change-transform" />
+        <div
+          className="orb-void absolute top-[34%] right-[30%] h-[58%] w-[36%] rounded-full opacity-80 blur-[44px] will-change-transform"
+          style={{ backgroundColor: "var(--bg-main)" }}
+        />
 
-        {/* Radial mask keeping the bottom-left corner completely dark and clean */}
+        {/* Subtle top-left wash preserving contrast behind the stack label */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(circle at 12% 88%, #080604 0%, #080604 34%, rgba(8, 6, 4, 0.72) 52%, transparent 74%)",
+              "radial-gradient(ellipse 65% 45% at 0% 0%, color-mix(in srgb, var(--bg-main) 88%, transparent) 0%, color-mix(in srgb, var(--bg-main) 45%, transparent) 55%, transparent 100%)",
+          }}
+        />
+
+        {/* Radial mask keeping the bottom-left corner clean and anchored to var(--bg-main) */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(circle at 12% 88%, var(--bg-main) 0%, var(--bg-main) 34%, color-mix(in srgb, var(--bg-main) 72%, transparent) 52%, transparent 74%)",
           }}
         />
 
         {/* Bottom gradient scrim for high contrast behind Featured overlay copy */}
         <div
-          className="absolute inset-x-0 bottom-0 h-28"
+          className="absolute inset-x-0 bottom-0 h-28 sm:h-32"
           style={{
             background:
-              "linear-gradient(to top, rgba(8, 6, 4, 0.85) 0%, rgba(8, 6, 4, 0) 100%)",
+              "linear-gradient(to top, color-mix(in srgb, var(--bg-main) 92%, transparent) 0%, transparent 100%)",
           }}
         />
       </div>
 
       {/* Top Row: Stack Label + Timeline Rule */}
       <header
-        className="relative z-10 flex w-full items-center justify-between gap-4 text-[10px] font-medium tracking-[0.12em] text-[#fde68a]/80 uppercase sm:text-[11px]"
+        className="relative z-10 flex w-full items-center justify-between gap-4 text-[10px] font-medium tracking-[0.12em] text-[var(--text-secondary)] uppercase sm:text-[11px]"
         style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
       >
         <p className="truncate">
           NEXT.JS · REACT.JS · TAILWIND CSS · GSAP · FRAMER MOTION
         </p>
 
-        <div className="flex flex-1 items-center justify-end gap-3 sm:max-w-[44%] sm:gap-4">
+        <div className="flex flex-1 items-center justify-end gap-3 text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] sm:max-w-[44%] sm:gap-4">
           <span className="shrink-0">2021</span>
-          <span className="h-[1px] flex-1 bg-amber-200/25" />
-          <span className="shrink-0 text-[#fefce8]">2026</span>
+          <span className="h-[1px] flex-1 bg-white/35" />
+          <span className="shrink-0 text-white">2026</span>
         </div>
       </header>
 
       {/* Center-Left Display Title */}
       <div className="relative z-10 my-auto pb-10 sm:pb-12">
         <h2
-          className="text-3xl font-bold leading-[1.02] tracking-[0.02em] text-white uppercase sm:text-4xl md:text-5xl"
+          className="text-3xl font-bold leading-[1.02] tracking-[0.02em] text-[var(--text-main)] uppercase sm:text-4xl md:text-5xl"
           style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
         >
           <span className="block">FRONTEND</span>
@@ -194,7 +206,7 @@ const FrontendBanner: React.FC<BannerProps> = ({ className = "" }) => {
             <span>STUDIO</span>
             <span className="inline-flex items-center gap-1.5">
               <span className="studio-dot h-2.5 w-2.5 rounded-full bg-[#facc15] shadow-[0_0_12px_rgba(250,204,21,0.9)]" />
-              <span className="studio-dot h-2 w-2 rounded-full bg-amber-100/90" />
+              <span className="studio-dot h-2 w-2 rounded-full bg-[var(--text-main)]/75" />
             </span>
           </span>
         </h2>

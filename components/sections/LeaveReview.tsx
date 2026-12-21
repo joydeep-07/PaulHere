@@ -15,6 +15,11 @@ interface ReviewFormInputs {
   review: string;
 }
 
+const createReviewImageFileName = (originalName: string): string => {
+  const fileExt = originalName.split(".").pop() || "jpg";
+  return `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+};
+
 export default function LeaveReview() {
   const [open, setOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
@@ -62,10 +67,7 @@ export default function LeaveReview() {
     try {
       /* ---------- Upload Image if provided ---------- */
       if (croppedFile) {
-        const fileExt = croppedFile.name.split(".").pop() || "jpg";
-        const fileName = `${Date.now()}-${Math.random()
-          .toString(36)
-          .substring(2)}.${fileExt}`;
+        const fileName = createReviewImageFileName(croppedFile.name);
 
         const { error: uploadError } = await supabase.storage
           .from("review-images")
