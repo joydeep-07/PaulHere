@@ -89,7 +89,7 @@ export const projects: ProjectItem[] = [
     categories: ["RAG", "Full Stack"],
     year: 2026,
     thumbnail: "/thumbnails/lens.png",
-    liveLink: "",
+    liveLink: "https://lens-lm.vercel.app/",
     badgeVariant: "blue",
     role: "Full-Stack & AI Developer",
     status: "Completed",
