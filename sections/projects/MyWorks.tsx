@@ -14,6 +14,15 @@ const GOOGLE_PARTNERS = [
   "var(--google-red)",
 ] as const;
 
+const CARD_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const CARD_EXIT_EASE: [number, number, number, number] = [0.4, 0, 1, 1];
+const LAYOUT_SPRING = {
+  type: "spring" as const,
+  stiffness: 320,
+  damping: 32,
+  mass: 0.9,
+};
+
 export interface MyWorksProps {
   selectedCategory?: ProjectFilterOption;
   onResetFilter?: () => void;
@@ -56,48 +65,88 @@ const MyWorks: React.FC<MyWorksProps> = ({
     <div className="transition-colors duration-300">
       <div className="mx-auto max-w-[1440px] px-4 py-0 sm:px-6 lg:px-8">
         {/* PROJECT GRID */}
-        {visibleProjects.length === 0 ? (
-          <Card className="rounded-sm border-transparent bg-[var(--bg-secondary)]/55 px-6 py-14 text-center">
-            <p className="font-instrument-serif text-2xl text-[var(--text-main)]">
-              No projects found
-            </p>
-            <p className="mt-2 text-xs text-[var(--text-secondary)] sm:text-sm">
-              There are currently no projects matching the &ldquo;
-              {selectedCategory}&rdquo; category.
-            </p>
-            {onResetFilter && (
-              <button
-                type="button"
-                onClick={onResetFilter}
-                className="mt-5 inline-flex cursor-pointer items-center rounded-sm border border-[var(--border-light)]/50 bg-[var(--bg-main)]/80 px-5 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-main)]"
-              >
-                All Projects
-              </button>
-            )}
-          </Card>
-        ) : (
-          <motion.div
-            layout
-            className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2"
-          >
-            <AnimatePresence mode="popLayout">
-              {visibleProjects.map((project, index) => {
-                const accentStart =
-                  GOOGLE_PARTNERS[index % GOOGLE_PARTNERS.length];
-                const accentEnd =
-                  GOOGLE_PARTNERS[(index + 1) % GOOGLE_PARTNERS.length];
-
-                return (
-                  <motion.div
-                    key={project.id}
-                    layout
-                    initial={{ opacity: 0, y: 14, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -10, scale: 0.96 }}
-                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                    onClick={() => router.push(`/project/${project.id}`)}
-                    className="card-item h-full cursor-pointer transform-gpu"
+        <AnimatePresence mode="wait" initial={false}>
+          {visibleProjects.length === 0 ? (
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.98 }}
+              transition={{ duration: 0.28, ease: CARD_EASE }}
+            >
+              <Card className="rounded-sm border-transparent bg-[var(--bg-secondary)]/55 px-6 py-14 text-center">
+                <p className="font-instrument-serif text-2xl text-[var(--text-main)]">
+                  No projects found
+                </p>
+                <p className="mt-2 text-xs text-[var(--text-secondary)] sm:text-sm">
+                  There are currently no projects matching the &ldquo;
+                  {selectedCategory}&rdquo; category.
+                </p>
+                {onResetFilter && (
+                  <button
+                    type="button"
+                    onClick={onResetFilter}
+                    className="mt-5 inline-flex cursor-pointer items-center rounded-sm border border-[var(--border-light)]/50 bg-[var(--bg-main)]/80 px-5 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-main)]"
                   >
+                    All Projects
+                  </button>
+                )}
+              </Card>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="grid"
+              className="relative grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2"
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                {visibleProjects.map((project, index) => {
+                  const accentStart =
+                    GOOGLE_PARTNERS[index % GOOGLE_PARTNERS.length];
+                  const accentEnd =
+                    GOOGLE_PARTNERS[(index + 1) % GOOGLE_PARTNERS.length];
+                  const enterDelay = Math.min(index * 0.045, 0.22);
+
+                  return (
+                    <motion.div
+                      key={project.id}
+                      layout="position"
+                      initial={{ opacity: 0, y: 20, scale: 0.96 }}
+                      animate={{
+                        opacity: 1,
+                        y: 0,
+                        scale: 1,
+                        transition: {
+                          opacity: {
+                            duration: 0.36,
+                            delay: enterDelay,
+                            ease: CARD_EASE,
+                          },
+                          y: {
+                            duration: 0.44,
+                            delay: enterDelay,
+                            ease: CARD_EASE,
+                          },
+                          scale: {
+                            duration: 0.44,
+                            delay: enterDelay,
+                            ease: CARD_EASE,
+                          },
+                          layout: LAYOUT_SPRING,
+                        },
+                      }}
+                      exit={{
+                        opacity: 0,
+                        y: -10,
+                        scale: 0.94,
+                        transition: {
+                          duration: 0.2,
+                          ease: CARD_EXIT_EASE,
+                        },
+                      }}
+                      transition={{ layout: LAYOUT_SPRING }}
+                      onClick={() => router.push(`/project/${project.id}`)}
+                      className="card-item h-full cursor-pointer transform-gpu will-change-[transform,opacity]"
+                    >
                     <Card className="group relative flex h-full flex-col justify-between overflow-hidden rounded-sm border-transparent bg-[var(--bg-secondary)]/55 p-4 transition-all duration-300 sm:p-5">
                       {/* Soft Google-tinted ambient glow on hover */}
                       <span
@@ -216,10 +265,15 @@ const MyWorks: React.FC<MyWorksProps> = ({
             </AnimatePresence>
           </motion.div>
         )}
+        </AnimatePresence>
 
         {/* HOME PAGE → WATCH MORE */}
         {isHomePage && (
-          <div className="mt-10 flex justify-center sm:mt-12">
+          <motion.div
+            layout="position"
+            transition={{ layout: LAYOUT_SPRING }}
+            className="mt-10 flex justify-center sm:mt-12"
+          >
             <button
               type="button"
               onClick={() => router.push("/projects")}
@@ -227,7 +281,7 @@ const MyWorks: React.FC<MyWorksProps> = ({
             >
               Watch More
             </button>
-          </div>
+          </motion.div>
         )}
 
         {/* PROJECTS PAGE → LOAD MORE */}
@@ -235,7 +289,11 @@ const MyWorks: React.FC<MyWorksProps> = ({
           selectedCategory === "All Projects" &&
           filteredProjects.length > 4 &&
           !showAll && (
-            <div className="mt-10 flex justify-center sm:mt-12">
+            <motion.div
+              layout="position"
+              transition={{ layout: LAYOUT_SPRING }}
+              className="mt-10 flex justify-center sm:mt-12"
+            >
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
@@ -243,11 +301,15 @@ const MyWorks: React.FC<MyWorksProps> = ({
               >
                 Load More
               </button>
-            </div>
+            </motion.div>
           )}
 
         {/* FOOTER NOTE */}
-        <div className="mt-14 flex flex-col items-center gap-3 border-t border-[var(--border-light)]/50 pt-8 pb-8 text-center sm:mt-16">
+        <motion.div
+          layout="position"
+          transition={{ layout: LAYOUT_SPRING }}
+          className="mt-14 flex flex-col items-center gap-3 border-t border-[var(--border-light)]/50 pt-8 pb-8 text-center sm:mt-16"
+        >
          
           <p className="text-xs text-[var(--text-secondary)] opacity-80 sm:text-sm">
             Interested in collaboration?{" "}
@@ -258,7 +320,7 @@ const MyWorks: React.FC<MyWorksProps> = ({
               Let&apos;s discuss your next project
             </Link>
           </p>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
