@@ -7,4 +7,6 @@ export * from "./Input";
 export * from "./Textarea";
 export * from "./SectionHeader";
 export * from "./dotted-glow-background";
+export { default as GooeyNav } from "./GooeyNav";
+export type { GooeyNavItem, GooeyNavProps } from "./GooeyNav";
 export { default as ThemeToggle } from "./ThemeToggle";
