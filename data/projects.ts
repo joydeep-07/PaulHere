@@ -81,6 +81,253 @@ export interface ProjectItem {
 }
 
 export const projects: ProjectItem[] = [
+  // ANCESTRAL RECORDS
+  {
+    id: "ancestral-records",
+    title: "Ancestral Records",
+    category: "Interactive Family Tree & Ancestry Explorer",
+    categories: ["Full Stack"],
+    year: 2026,
+    thumbnail: "/thumbnails/anscestral.png",
+    liveLink: "https://ancestral-records.vercel.app/",
+    badgeVariant: "red",
+    role: "Full-Stack Developer",
+    status: "Completed",
+    projectType: "Full-Stack Real-Time Web App",
+    shortDescription:
+      "A full-stack, responsive Family Tree & Ancestry Explorer featuring passwordless Email OTP and Google OAuth 2.0 authentication, real-time Socket.IO collaboration, graph-based BFS/LCA relationship calculation, an interactive zoomable mind-map tree with drag-and-drop sibling reordering, and Compass-friendly MongoDB collections.",
+    description:
+      "Ancestral Records (Family Tree & Ancestry Explorer) is a full-stack JavaScript web application built with React 19, Vite 8, Express 5, Mongoose 8, and Socket.IO—starting with completely empty MongoDB collections and zero hardcoded sample families or seed scripts. It renders an interactive horizontal left-to-right mind-map tree connected by smooth cubic Bézier curves with responsive default zoom (60% on desktop, 40% on mobile), pinch-to-zoom, panning, vertical drag-and-drop sibling reordering persisted via sort_order, and smart paternal-lineage root selection. A graph-based BFS/LCA relationship engine computes exact relationships dynamically from the logged-in user's perspective, paired with a searchable Generation Ledger, shared Research Checklist, living-member privacy rules, email invitations with auto-linking, JSON backup/restore, and dark/light theme transitions.",
+    problemStatement:
+      "Hardcoding static family trees or relationship labels breaks down quickly as lineages grow, multiple relatives try to collaborate, or members view the tree from different perspectives. Traditional tree views also struggle with touch gestures, clean sibling reordering, and protecting the privacy of living family members.",
+    motivation:
+      "I wanted to build a real, empty-start collaborative ancestry workspace where any family can sign in securely, map generations organically with smooth interactive controls, reorder siblings directly on the canvas, and automatically see exact relationships relative to themselves without storing brittle labels in the database.",
+    objectives: [
+      "Render a smooth, horizontal left-to-right mind-map tree with cubic Bézier curves, responsive default zoom, pinch/pan controls, and smart paternal-lineage root selection.",
+      "Compute every relationship dynamically from the authenticated user's perspective using a graph-based BFS/LCA engine with no hardcoded labels in MongoDB.",
+      "Support vertical drag-and-drop sibling reordering constrained to exact parentIds groups with optimistic UI updates, Socket.IO sync, and automatic rollback on failure.",
+      "Deliver passwordless Email + 6-digit OTP and Google OAuth 2.0 authentication with auto-linking via linkedEmail and living-member email privacy.",
+      "Provide a clean, Compass-friendly MongoDB schema with Generation Ledger, shared Research Checklist, role management, and JSON backup/restore with ObjectId remapping.",
+    ],
+    techStack: [
+      "React 19",
+      "JavaScript",
+      "Vite 8",
+      "Tailwind CSS v4",
+      "Redux Toolkit",
+      "Framer Motion",
+      "GSAP",
+      "Lenis",
+      "Node.js",
+      "Express 5",
+      "MongoDB",
+      "Mongoose 8",
+      "Socket.IO",
+      "Nodemailer",
+      "Google OAuth 2.0",
+      "Email OTP",
+      "JWT Cookies",
+      "Helmet",
+    ],
+    techGroups: [
+      {
+        label: "Frontend & Motion",
+        items: [
+          "React 19",
+          "JavaScript",
+          "Vite 8",
+          "Tailwind CSS v4",
+          "Redux Toolkit",
+          "Framer Motion",
+          "GSAP",
+          "Lenis",
+          "Lucide React",
+        ],
+      },
+      {
+        label: "Backend & Real-Time",
+        items: [
+          "Node.js",
+          "Express 5",
+          "Socket.IO",
+          "REST APIs",
+          "Helmet",
+          "Express Rate Limit",
+        ],
+      },
+      {
+        label: "Auth & Mail",
+        items: [
+          "Email OTP",
+          "Google OAuth 2.0",
+          "google-auth-library",
+          "Nodemailer SMTP",
+          "JWT Cookies",
+        ],
+      },
+      {
+        label: "Database & Tools",
+        items: [
+          "MongoDB",
+          "Mongoose 8",
+          "MongoDB Compass",
+          "JSON Backup / Restore",
+        ],
+      },
+    ],
+    features: [
+      "Horizontal left-to-right mind-map tree with smooth cubic Bézier curves and individually clickable inline couple units.",
+      "Smart root selection highlighting the oldest available paternal-lineage ancestor on Full Tree and anchoring on the paternal grandfather by default (findDefaultRootPersonId).",
+      "Responsive default zoom (60% desktop >= 640px, 40% mobile < 640px) with two-finger pinch-to-zoom, single-finger and mouse drag panning, double-tap zoom, and cursor-anchored Ctrl+wheel zoom.",
+      "Drag-and-drop sibling reordering via revealable grip-vertical handles constrained to the Y-axis within identical parentIds groups, with Framer Motion spring reflow and live SVG curve tracking.",
+      "Persisted sequential integer sort_order via PATCH /api/people/reorder with optimistic UI updates, real-time Socket.IO broadcasts, and automatic rollback plus error toast on failure.",
+      "Animated single-instance Framer Motion hover tooltip (AnimatePresence) gliding between nodes while highlighting full ancestor-to-descendant lineages.",
+      "Graph-based BFS/LCA relationship engine (getRelationship, getBranch, computeGenerations) dynamically computing ancestors, descendants, siblings, cousins with removals, aunts/uncles, nieces/nephews, spouses, and in-laws.",
+      "Real-time multi-user collaboration via Socket.IO for person creates, updates, deletes, reorders, checklists, workspace refreshes, and role changes.",
+      "Live search across name, village, birthplace, gotra, and computed relationship labels, plus branch filters in full-tree mode.",
+      "Searchable, sortable Generation Ledger filtered by status (All, Verified, Pending) with quick edit, invite, and focus-as-root actions.",
+      "Shared Research Checklist for tracking archival leads and open family history questions.",
+      "Passwordless 6-digit Email OTP (hashed, rate-limited, 5-attempt cap, 10-minute TTL auto-cleanup) and server-verified Google OAuth 2.0 sign-in.",
+      "Automatic admin assignment for the first signed-in user, email invitation auto-linking via linkedEmail, and living-member email privacy masking.",
+      "JSON backup and restore preserving sort_order with automatic ObjectId remapping, plus Redux-persisted dark/light theme using circular View Transitions API ripple.",
+    ],
+    architecture: {
+      summary:
+        "Full-stack JavaScript architecture separating a Vite 8 + React 19 interactive tree workspace from an Express 5 + Mongoose 8 API and Socket.IO collaboration layer, backed by four Compass-friendly MongoDB collections (users, otps, people, checklists) starting completely empty.",
+      frontend: [
+        "Feature-sliced React 19 client (auth, tree, people, checklist, admin) built with Vite 8 and Tailwind CSS v4, with zero TypeScript overhead.",
+        "Custom tree hooks (useTreeViewport, useSiblingReorder, useTreeFiltering, useTreeAnimations) and layout utilities (treeLayout, layoutGraph, layoutGeometry, rootSelection) orchestrate SVG Bézier curves, viewport locking, and drag-and-drop reordering.",
+        "Framer Motion drives spring-reflow sibling displacement and smooth gliding tooltips, while GSAP handles left-to-right entrance choreography and Lenis provides smooth scrolling.",
+        "Pure-JavaScript relationship engine (relationships/) runs BFS/LCA traversal client-side with isolated unit tests.",
+      ],
+      backend: [
+        "Express 5 server organized cleanly into config, constants, controllers, middleware, models, routes, services, socket, and utils.",
+        "REST endpoints handle auth, people CRUD, batch sibling reordering (PATCH /api/people/reorder), email invitations, checklists, JSON export/import, and admin role management.",
+        "Socket.IO layer broadcasts real-time mutations across connected family members for people, reorders, checklists, workspace refreshes, and role updates.",
+        "Hardened with Helmet, CORS, Express Rate Limit, input sanitization, and centralized error handling.",
+      ],
+      auth: [
+        "Dual passwordless sign-in via 6-digit Email OTP (Nodemailer SMTP, hashed codes, rate limits, 5-attempt cap, 10-minute MongoDB TTL cleanup) and server-verified Google OAuth 2.0 (google-auth-library).",
+        "First registered account automatically receives the admin role; subsequent users default to member.",
+        "JWT sessions stored in HTTP-only cookies / Bearer tokens with server-side permission checks for edits, deletes, and sibling reordering.",
+        "Auto-links incoming emails to existing person nodes via linkedEmail and masks personal emails of other living members for non-admin/non-owner viewers.",
+      ],
+      databaseAndIntegrations: [
+        "Four auto-created, MongoDB Compass-friendly collections: users, otps (with expireAfterSeconds: 0 TTL index), people (with parentIds, spouseIds, sort_order, linkedEmail, vital dates, village, gotra, notes, sources), and checklists.",
+        "Symmetrical parentIds and spouseIds relationship maintenance on person create/update operations.",
+        "Nodemailer SMTP sends formatted OTP verification codes and optional family invitation emails, gracefully logging warnings in development if SMTP is unconfigured.",
+        "JSON export/import preserves sort_order and remaps ObjectIds cleanly on restore.",
+      ],
+      dataFlow: [
+        "Passwordless Sign-In (Email OTP / Google OAuth 2.0)",
+        "Auto-Link by linkedEmail & JWT Cookie Session",
+        "Fetch /api/people with Privacy Masking",
+        "BFS/LCA Relationship Engine & Mind-Map Layout",
+        "Drag Reorder / CRUD Action (Optimistic UI)",
+        "Express 5 Validation + MongoDB Persistence",
+        "Socket.IO Broadcast (Rollback + Toast on Error)",
+      ],
+      stateManagement: [
+        "Redux Toolkit persists dark/light theme preferences alongside circular View Transitions API ripple toggles.",
+        "AuthContext and useWorkspaceData synchronize current user, linked person profile, family graph nodes, and shared checklists.",
+        "useRealtimeSync subscribes to Socket.IO events to reconcile live edits, reorders, and role changes without full-page reloads.",
+      ],
+      performanceAndScalability: [
+        "Separates pure graph layout geometry and relationship calculation modules from React rendering so tooltip motion, curve tracking, and lineage highlighting stay responsive.",
+        "Canvas-locked zoom guards prevent accidental page-level pinch or trackpad zoom while hiding scrollbars without disabling panning.",
+        "Batch PATCH /api/people/reorder updates sibling sort_order atomically within exact parentIds groups while optimistic UI avoids waiting for round-trips.",
+        "MongoDB TTL index on otps automatically purges expired 6-digit codes with zero background cron overhead.",
+      ],
+    },
+    strategies: [
+      {
+        title: "Dynamic Graph Relationship Engine",
+        description:
+          "Avoids storing fragile, user-specific relationship labels in MongoDB by computing exact ancestors, descendants, cousins with removals, spouses, and in-laws via BFS/LCA traversal from the logged-in user's node.",
+      },
+      {
+        title: "Conflict-Free Canvas Interaction",
+        description:
+          "Combines revealable drag handles, strict Y-axis sibling constraints, canvas-locked zoom guards, and responsive default zoom (60% desktop / 40% mobile) so reordering, panning, pinching, and node clicks never collide.",
+      },
+      {
+        title: "Optimistic Real-Time Collaboration",
+        description:
+          "Updates sibling order immediately on drop with spring reflow and real-time SVG curve tracking, persists via PATCH /api/people/reorder, syncs peers over Socket.IO, and rolls back with a toast on failure.",
+      },
+      {
+        title: "Privacy-First Empty-Start Data Model",
+        description:
+          "Initializes completely empty, Compass-friendly collections without seed scripts, auto-promotes the first user to admin, masks living members' emails for non-owners, and preserves full graph fidelity in JSON backups with ObjectId remapping.",
+      },
+    ],
+    developmentProcess: [
+      {
+        phase: "01",
+        title: "MongoDB Schema & Passwordless Auth",
+        description:
+          "Designed the users, otps, people, and checklists collections with TTL auto-cleanup, symmetrical graph links, Nodemailer Email OTP, Google OAuth 2.0, JWT cookies, and living-member privacy rules.",
+      },
+      {
+        phase: "02",
+        title: "BFS / LCA Relationship Engine",
+        description:
+          "Built pure JavaScript graph traversal helpers (getRelationship, getBranch, computeGenerations) verified with isolated unit tests via npm test.",
+      },
+      {
+        phase: "03",
+        title: "Interactive Mind-Map Canvas & Reordering",
+        description:
+          "Implemented the horizontal Bézier tree layout, smart paternal root selection, touch pinch/pan guards, animated Framer Motion tooltip, and Y-axis drag-and-drop sibling reordering with sort_order persistence.",
+      },
+      {
+        phase: "04",
+        title: "Real-Time Sync, Ledger & Admin Tools",
+        description:
+          "Connected Socket.IO live broadcasts, the Generation Ledger, shared Research Checklist, invite emails with auto-linking, role management, JSON backup/restore, and View Transitions theming.",
+      },
+    ],
+    challenges: [
+      {
+        challenge:
+          "Preventing drag-and-drop sibling reordering from colliding with canvas panning, zooming, or node click navigation on both mouse and touch screens.",
+        solution:
+          "Isolated drag initiation behind a revealable grip-vertical handle, locked movement strictly to the Y-axis within identical parentIds sibling groups, and added canvas-locked zoom guards.",
+      },
+      {
+        challenge:
+          "Keeping sibling order consistent across multi-user sessions without losing visual smoothness or leaving stale state when an API request fails.",
+        solution:
+          "Paired optimistic client reordering, Framer Motion spring reflow, and live SVG Bézier updates with PATCH /api/people/reorder persistence, Socket.IO broadcasts, and automatic rollback plus error toast.",
+      },
+      {
+        challenge:
+          "Computing accurate, perspective-aware family relationships including cousin removals and in-laws without hardcoding labels in the database.",
+        solution:
+          "Built a standalone graph-based BFS/LCA relationship engine calculating labels dynamically from the authenticated user's linked node and covered it with isolated unit tests.",
+      },
+      {
+        challenge:
+          "Backing up and restoring interconnected family graphs without breaking parentIds or spouseIds references.",
+        solution:
+          "Implemented JSON export/import preserving sort_order and automatically remapping ObjectIds across restored person nodes and checklists.",
+      },
+    ],
+    contributions: [
+      "Designed and built the complete full-stack JavaScript application across client/ (React 19, Vite 8, Tailwind CSS v4) and server/ (Express 5, Mongoose 8, Socket.IO).",
+      "Engineered the interactive horizontal mind-map canvas with Bézier edge tracking, smart paternal-lineage root selection, pinch/pan viewport guards, animated tooltips, and drag-and-drop sibling reordering.",
+      "Implemented the BFS/LCA relationship engine with isolated unit tests for dynamic perspective-based relationship labeling.",
+      "Built passwordless Email + 6-digit OTP (Nodemailer SMTP), Google OAuth 2.0, JWT sessions, living-member privacy masking, role-based access control, email auto-linking, and JSON backup/restore with ObjectId remapping.",
+    ],
+    futureImprovements: [
+      "Add printable poster and PDF exports of the rendered family tree for archiving and family gatherings.",
+      "Expand automated test coverage across sibling reorder validation, privacy masking, and JSON ObjectId remapping routes.",
+      "Support media attachments (photos and archival documents) linked directly to individual person nodes and sources.",
+    ],
+    takeaways: [
+      "Building Ancestral Records deepened practical expertise in interactive graph visualization, BFS/LCA relationship algorithms, touch-safe viewport and drag-and-drop engineering, real-time Socket.IO synchronization, optimistic UI rollback patterns, and passwordless OTP/OAuth security.",
+    ],
+  },
   // LENS LM
   {
     id: "lens-lm",
@@ -130,15 +377,34 @@ export const projects: ProjectItem[] = [
     techGroups: [
       {
         label: "Frontend & Motion",
-        items: ["React.js", "JavaScript", "Tailwind CSS", "Redux Toolkit", "Framer Motion", "GSAP"],
+        items: [
+          "React.js",
+          "JavaScript",
+          "Tailwind CSS",
+          "Redux Toolkit",
+          "Framer Motion",
+          "GSAP",
+        ],
       },
       {
         label: "Backend & Streaming",
-        items: ["Node.js", "Express.js", "Server-Sent Events (SSE)", "REST APIs"],
+        items: [
+          "Node.js",
+          "Express.js",
+          "Server-Sent Events (SSE)",
+          "REST APIs",
+        ],
       },
       {
         label: "AI & Retrieval Pipeline",
-        items: ["RAG", "@xenova/transformers", "Groq API", "OpenAI API", "LLM Integrations", "Vector Database"],
+        items: [
+          "RAG",
+          "@xenova/transformers",
+          "Groq API",
+          "OpenAI API",
+          "LLM Integrations",
+          "Vector Database",
+        ],
       },
       {
         label: "Database, Auth & Storage",
@@ -355,7 +621,13 @@ export const projects: ProjectItem[] = [
       },
       {
         label: "Graphics & Rendering",
-        items: ["HTML5 Canvas", "Canvas API", "Layer Management", "Vector Graphics", "Image Processing"],
+        items: [
+          "HTML5 Canvas",
+          "Canvas API",
+          "Layer Management",
+          "Vector Graphics",
+          "Image Processing",
+        ],
       },
     ],
     features: [
@@ -525,7 +797,14 @@ export const projects: ProjectItem[] = [
     techGroups: [
       {
         label: "Frontend & UI",
-        items: ["React.js", "TypeScript", "Redux Toolkit", "Tailwind CSS", "GSAP", "React PDF"],
+        items: [
+          "React.js",
+          "TypeScript",
+          "Redux Toolkit",
+          "Tailwind CSS",
+          "GSAP",
+          "React PDF",
+        ],
       },
       {
         label: "Backend & AI",

@@ -351,6 +351,12 @@ export function matchPortfolioProjects(
     if (p.id === "neurocare" && (q.includes("neurocare") || q.includes("healthcare"))) {
       return true;
     }
+    if (
+      p.id === "ancestral-records" &&
+      (q.includes("ancestral") || q.includes("ancestry") || q.includes("family tree"))
+    ) {
+      return true;
+    }
     if (p.id === "lightloom" && (q.includes("lightloom") || q.includes("webgl"))) {
       return true;
     }
