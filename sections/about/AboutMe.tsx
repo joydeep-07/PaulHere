@@ -3,6 +3,7 @@
 import React from "react";
 import { SECTION_SUBHEADING_CLASSES } from "@/components/ui";
 import AccentHeader from "@/components/ui/AccentHeader";
+import BuddySeat from "@/components/buddy/BuddySeat";
 
 const GOOGLE_PARTNERS = [
   "var(--google-blue)",
@@ -92,6 +93,10 @@ const AboutMe: React.FC = () => {
                 you&apos;re not actively looking for them, perhaps over a quiet
                 coffee or during an unplanned adventure.
               </p>
+            </div>
+
+            <div className="mt-8 hidden sm:flex">
+              <BuddySeat id="about" spotSize={82} />
             </div>
           </div>
 

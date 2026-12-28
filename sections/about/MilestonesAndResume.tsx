@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { awards } from "@/data/awards";
 import { Card, Button, SECTION_HEADING_CLASSES } from "@/components/ui";
 import AccentHeader from "@/components/ui/AccentHeader";
+import BuddySeat from "@/components/buddy/BuddySeat";
 
 const GOOGLE_PARTNERS = [
   "var(--google-blue)",
@@ -62,8 +63,10 @@ const MilestonesAndResume: React.FC = () => {
                     aria-hidden="true"
                   />
                 </Button>
+              </div>
 
-               
+              <div className="hidden pt-6 lg:flex">
+                <BuddySeat id="milestones" spotSize={76} />
               </div>
             </div>
 

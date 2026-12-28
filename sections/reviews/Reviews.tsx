@@ -17,6 +17,7 @@ import {
 } from "framer-motion";
 import ReviewSkeleton from "./ReviewSkeleton";
 import LeaveReview from "./LeaveReview";
+import BuddySeat from "@/components/buddy/BuddySeat";
 import { supabase } from "@/lib/supabaseClient";
 import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
 
@@ -758,6 +759,10 @@ const Reviews: React.FC = () => {
 
           <div className="hidden md:flex mt-6">
             <LeaveReview />
+          </div>
+
+          <div className="mt-8 hidden lg:flex">
+            <BuddySeat id="reviews" spotSize={76} />
           </div>
         </div>
 

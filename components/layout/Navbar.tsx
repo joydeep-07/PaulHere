@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import BuddyNavbarControls from "@/components/buddy/BuddyVoiceToggle";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { FiHome, FiUser, FiGrid, FiMail } from "react-icons/fi";
@@ -173,8 +174,9 @@ export default function Navbar() {
             })}
           </ul>
 
-          {/* THEME TOGGLE */}
-          <div className="flex items-center shrink-0">
+          {/* BUDDY PERCH + VOICE + THEME TOGGLE */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <BuddyNavbarControls />
             <ThemeToggle />
           </div>
         </div>

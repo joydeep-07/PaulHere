@@ -6,6 +6,7 @@ import me from "@/assets/images/me.jpeg";
 import CircularText from "@/components/ui/CircularText";
 import Circuit from "@/components/ui/Circuit";
 import AccentHeader from "@/components/ui/AccentHeader";
+import BuddySeat from "@/components/buddy/BuddySeat";
 
 const AboutBanner: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -487,6 +488,11 @@ const AboutBanner: React.FC = () => {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Neat spacious Buddy seat below the intro bento grid */}
+      <div className="mx-auto mt-8 hidden max-w-[1440px] sm:flex">
+        <BuddySeat id="about-banner" spotSize={76} />
       </div>
     </section>
   );

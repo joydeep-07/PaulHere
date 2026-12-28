@@ -7,8 +7,6 @@ import {
   Check,
   Copy,
   RotateCcw,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import type { PortfolioProjectCardData } from "@/data/portfolioChatbot";
 import ChatMessageContent from "./ChatMessageContent";
@@ -32,10 +30,8 @@ interface ChatThreadProps {
   loadingStage: LoadingStage;
   followUps: string[];
   copiedId: string | null;
-  speakingId: string | null;
   onCopy: (id: string, text: string) => void;
   onRegenerate: () => void;
-  onReadAloud: (id: string, text: string) => void;
   onSelectFollowUp: (prompt: string) => void;
   onMarkTyped: (id: string) => void;
 }
@@ -52,10 +48,8 @@ export default function ChatThread({
   loadingStage,
   followUps,
   copiedId,
-  speakingId,
   onCopy,
   onRegenerate,
-  onReadAloud,
   onSelectFollowUp,
   onMarkTyped,
 }: ChatThreadProps) {
@@ -329,33 +323,6 @@ export default function ChatThread({
                             <RotateCcw size={14} />
                           </button>
                         )}
-
-                        <button
-                          type="button"
-                          onClick={() => onReadAloud(item.id, item.text)}
-                          tabIndex={isTyping ? -1 : 0}
-                          aria-label={
-                            speakingId === item.id
-                              ? "Stop reading"
-                              : "Read aloud"
-                          }
-                          title={
-                            speakingId === item.id
-                              ? "Stop reading"
-                              : "Read aloud"
-                          }
-                          className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-hover)] ${
-                            speakingId === item.id
-                              ? "text-[var(--chat-accent)]"
-                              : "text-[var(--icon-muted)] hover:text-[var(--icon-primary)]"
-                          }`}
-                        >
-                          {speakingId === item.id ? (
-                            <VolumeX size={14} />
-                          ) : (
-                            <Volume2 size={14} />
-                          )}
-                        </button>
 
                         {item.source && (
                           <span className="ml-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">

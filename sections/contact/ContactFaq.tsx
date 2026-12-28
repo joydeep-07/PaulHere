@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
+import BuddySeat from "@/components/buddy/BuddySeat";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -128,6 +129,10 @@ const ContactFaq: React.FC = () => {
                   Find answers to common questions about my development process,
                   services, technologies, and project collaboration.
                 </p>
+              </div>
+
+              <div className="mt-8 hidden lg:flex">
+                <BuddySeat id="contact-faq" spotSize={74} />
               </div>
             </div>
           </div>

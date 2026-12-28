@@ -7,6 +7,7 @@ import { Lottie } from "lottie-react";
 import { libraries } from "@/data/techExperience";
 import { Button, SECTION_HEADING_CLASSES } from "@/components/ui";
 import AccentHeader from "@/components/ui/AccentHeader";
+import BuddySeat from "@/components/buddy/BuddySeat";
 
 const TechExperience: React.FC = () => {
   const [showAll, setShowAll] = useState(false);
@@ -56,7 +57,7 @@ const TechExperience: React.FC = () => {
               use to ship reliable, responsive products.
             </p>
 
-            {showAll && (
+            {/* {showAll && (
               <div className="hidden h-100 items-center justify-start overflow-hidden p-6 md:flex">
                 <Lottie
                   src="/animations/tech.json"
@@ -65,16 +66,18 @@ const TechExperience: React.FC = () => {
                   className="h-full w-full"
                 />
               </div>
-            )}
+            )} */}
 
             {/* Desktop Button (lg and up) */}
             {libraries.length > 6 && (
               <div className="hidden space-y-4 pt-2 lg:block">
                 <div>{toggleButton}</div>
-
-
               </div>
             )}
+
+            <div className="hidden pt-4 lg:flex">
+              <BuddySeat id="tech-experience" spotSize={76} />
+            </div>
           </div>
 
           {/* Right Column */}

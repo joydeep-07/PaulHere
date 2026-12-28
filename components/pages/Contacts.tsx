@@ -12,6 +12,7 @@ import { useGSAP } from "@gsap/react";
 import { supabase } from "@/lib/supabaseClient";
 import ContactFaq from "@/sections/contact/ContactFaq";
 import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
+import BuddySeat from "@/components/buddy/BuddySeat";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -469,6 +470,10 @@ export default function Contacts() {
                       );
                     })}
                   </div>
+                </div>
+
+                <div className="mt-8 hidden lg:flex">
+                  <BuddySeat id="contact-form" spotSize={74} />
                 </div>
               </div>
             </div>

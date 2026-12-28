@@ -11,6 +11,7 @@ import {
   CardFooter,
   Badge,
 } from "@/components/ui";
+import BuddySeat from "@/components/buddy/BuddySeat";
 
 export const metadata: Metadata = {
   title: "Blog",
@@ -31,6 +32,10 @@ export default function BlogsPage() {
         badge="Blog"
         description="Explore practical notes on full-stack architecture, modern React and Next.js patterns, and real-world engineering lessons."
       />
+
+      <div className="mb-8 hidden sm:flex">
+        <BuddySeat id="blogs-header" spotSize={74} />
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {blogs.map((blog) => (

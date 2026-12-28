@@ -1,0 +1,914 @@
+import * as THREE from "three";
+import type { BuddyExpression, BuddyOutfit, BuddyProp } from "./buddyConfig";
+
+export interface BuddyController {
+  setExpression: (expr: BuddyExpression) => void;
+  setOutfit: (outfit: BuddyOutfit) => void;
+  setProp: (prop: BuddyProp) => void;
+  setTalking: (talking: boolean) => void;
+  setDarkMode: (isDark: boolean) => void;
+  setFlightLean: (leanX: number, leanY: number) => void;
+  lookToward: (nx: number, ny: number) => void;
+  hop: (strength?: number) => void;
+  dispose: () => void;
+}
+
+// ============================================================================
+// Exact MetallicPaint Liquid-Chrome Shader ported directly to 3D sphere normals
+// (Uses analytical spherical depth + edge contour instead of 2D Poisson pass)
+// ============================================================================
+const CHROME_VERTEX = /* glsl */ `
+  varying vec3 vNormalWorld;
+  varying vec3 vNormalView;
+  varying vec3 vWorldPos;
+  varying vec3 vLocalNormal;
+
+  void main() {
+    vLocalNormal = normalize(normal);
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vNormalWorld = normalize(mat3(modelMatrix) * normal);
+    vNormalView = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const CHROME_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  varying vec3 vNormalWorld;
+  varying vec3 vNormalView;
+  varying vec3 vWorldPos;
+  varying vec3 vLocalNormal;
+
+  uniform float uTime;
+  uniform float uLight;
+  uniform vec2 uTilt;
+  uniform vec4 uColorTint;
+  uniform float uSoftness;
+  uniform float uRepetition;
+  uniform float uShiftRed;
+  uniform float uShiftBlue;
+  uniform float uDistortion;
+  uniform float uContour;
+  uniform float uAngle;
+
+  #define PI 3.14159265358979323846
+
+  vec2 rotate2(vec2 uv, float th) {
+    return mat2(cos(th), sin(th), -sin(th), cos(th)) * uv;
+  }
+
+  vec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+
+  float snoise(vec2 v) {
+    const vec4 C = vec4(
+      0.211324865405187,
+      0.366025403784439,
+      -0.577350269189626,
+      0.024390243902439
+    );
+    vec2 i = floor(v + dot(v, C.yy));
+    vec2 x0 = v - i + dot(i, C.xx);
+    vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    vec4 x12 = x0.xyxy + C.xxzz;
+    x12.xy -= i1;
+    i = mod(i, 289.0);
+    vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+    vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+    m = m * m;
+    m = m * m;
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+    m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+    vec3 g;
+    g.x = a0.x * x0.x + h.x * x0.y;
+    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+    return 130.0 * dot(m, g);
+  }
+
+  float getColorChanges(float c1, float c2, float stripe, vec3 w, float blur, float bump, float tint) {
+    float ch = mix(c2, c1, smoothstep(0.0, 2.0 * blur, stripe));
+    float border = w.x;
+    ch = mix(ch, c2, smoothstep(border, border + 2.0 * blur, stripe));
+    bump = smoothstep(0.2, 0.8, bump);
+    border = w.x + 0.4 * (1.0 - bump) * w.y;
+    ch = mix(ch, c1, smoothstep(border, border + 2.0 * blur, stripe));
+    border = w.x + 0.5 * (1.0 - bump) * w.y;
+    ch = mix(ch, c2, smoothstep(border, border + 2.0 * blur, stripe));
+    border = w.x + w.y;
+    ch = mix(ch, c1, smoothstep(border, border + 2.0 * blur, stripe));
+    float gradientT = (stripe - w.x - w.y) / max(w.z, 0.0001);
+    float gradient = mix(c1, c2, smoothstep(0.0, 1.0, gradientT));
+    ch = mix(ch, gradient, smoothstep(border, border + 0.5 * blur, stripe));
+    ch = mix(ch, 1.0 - min(1.0, (1.0 - ch) / max(tint, 0.0001)), uColorTint.a);
+    return ch;
+  }
+
+  void main() {
+    const float firstFrameOffset = 2.8;
+    float t = 0.28 * (uTime + firstFrameOffset);
+
+    vec3 Nv = normalize(vNormalView);
+    vec3 Nw = normalize(vNormalWorld);
+    vec3 Vw = normalize(cameraPosition - vWorldPos);
+
+    // Map spherical normal smoothly into [0..1] MetallicPaint UV space
+    vec2 uv = Nv.xy * 0.48 + 0.5;
+    uv.y = 1.0 - uv.y;
+
+    // Exact analytical contour depth (0 at sphere center, 1 at rim)
+    float ndotv = clamp(Nv.z, 0.0, 1.0);
+    float depth = clamp(pow(1.0 - ndotv, 1.15), 0.0, 1.0);
+    float edge = pow(depth, 1.45) * smoothstep(0.0, 0.4, uContour);
+
+    float cycleWidth = uRepetition;
+
+    vec2 rotatedUV = uv - vec2(0.5);
+    float angle = (-uAngle + 70.0) * PI / 180.0;
+    float cosA = cos(angle);
+    float sinA = sin(angle);
+    rotatedUV = vec2(
+      rotatedUV.x * cosA - rotatedUV.y * sinA,
+      rotatedUV.x * sinA + rotatedUV.y * cosA
+    ) + vec2(0.5);
+
+    float diagBLtoTR = rotatedUV.x - rotatedUV.y;
+    float diagTLtoBR = rotatedUV.x + rotatedUV.y;
+
+    // High-contrast bright chrome bands + rich liquid mercury darks
+    vec3 color1 = mix(vec3(0.98, 0.99, 1.0), vec3(0.94, 0.95, 0.98), uLight);
+    vec3 color2 = vec3(0.09, 0.095, 0.11 + 0.10 * smoothstep(0.7, 1.3, diagTLtoBR));
+
+    vec2 gradUV = uv - 0.5 - uTilt * vec2(0.18, -0.12);
+    float dist = length(gradUV + vec2(0.0, 0.2 * diagBLtoTR));
+    gradUV = rotate2(gradUV, (0.25 - 0.2 * diagBLtoTR) * PI);
+    float direction = gradUV.x;
+
+    float bump = clamp(1.0 - pow(1.75 * dist, 1.2), 0.0, 1.0);
+    bump *= pow(max(uv.y, 0.02), 0.28);
+
+    float thinStrip1 = 0.12 / cycleWidth * (1.0 - 0.4 * bump);
+    float thinStrip2 = 0.07 / cycleWidth * (1.0 + 0.4 * bump);
+    float wideStrip = 1.0 - thinStrip1 - thinStrip2;
+
+    float n = snoise(uv * 1.15 - t * 0.85);
+    edge += (1.0 - edge) * uDistortion * n;
+
+    direction += diagBLtoTR;
+    direction -= 2.0 * n * diagBLtoTR * (smoothstep(0.0, 1.0, edge) * (1.0 - smoothstep(0.0, 1.0, edge)));
+    direction *= mix(1.0, 1.0 - edge, smoothstep(0.5, 1.0, uContour));
+    direction -= 1.55 * edge * smoothstep(0.5, 1.0, uContour);
+    direction += 0.2 * pow(uContour, 4.0) * (1.0 - smoothstep(0.0, 1.0, edge));
+
+    bump *= clamp(pow(max(uv.y, 0.02), 0.1), 0.3, 1.0);
+    direction *= 0.1 + (1.1 - edge) * bump;
+    direction *= 0.4 + 0.6 * (1.0 - smoothstep(0.5, 1.0, edge));
+    direction += 0.18 * (smoothstep(0.1, 0.2, uv.y) * (1.0 - smoothstep(0.2, 0.4, uv.y)));
+    direction += 0.03 * (smoothstep(0.1, 0.2, 1.0 - uv.y) * (1.0 - smoothstep(0.2, 0.4, 1.0 - uv.y)));
+    direction *= 0.5 + 0.5 * pow(uv.y, 2.0);
+    direction *= cycleWidth;
+    direction -= t + dot(uTilt, vec2(0.35, 0.2));
+
+    // Chromatic liquid-chrome RGB dispersion from MetallicPaint
+    float colorDispersion = clamp(1.0 - bump, 0.0, 1.0);
+    float dispersionRed = colorDispersion;
+    dispersionRed += 0.03 * bump * n;
+    dispersionRed += 4.2 * (smoothstep(-0.1, 0.2, uv.y) * (1.0 - smoothstep(0.1, 0.5, uv.y))) *
+      (smoothstep(0.4, 0.6, bump) * (1.0 - smoothstep(0.4, 1.0, bump)));
+    dispersionRed -= diagBLtoTR;
+
+    float dispersionBlue = colorDispersion * 1.3;
+    dispersionBlue += (smoothstep(0.0, 0.4, uv.y) * (1.0 - smoothstep(0.1, 0.8, uv.y))) *
+      (smoothstep(0.4, 0.6, bump) * (1.0 - smoothstep(0.4, 0.8, bump)));
+    dispersionBlue -= 0.2 * edge;
+
+    dispersionRed *= uShiftRed / 20.0;
+    dispersionBlue *= uShiftBlue / 20.0;
+
+    float softness = 0.05 * uSoftness;
+    float blur = softness + 0.16 * smoothstep(1.0, 10.0, uRepetition) * smoothstep(0.0, 1.0, edge);
+    float rExtraBlur = softness * (0.05 + 0.1 * (uShiftRed / 20.0) * bump);
+    float gExtraBlur = softness * 0.05 / max(0.08, abs(1.0 - diagBLtoTR));
+
+    vec3 w = vec3(thinStrip1 * cycleWidth, thinStrip2 * cycleWidth, wideStrip);
+    w.y -= 0.02 * smoothstep(0.0, 1.0, edge + bump);
+
+    float stripeR = fract(direction + dispersionRed);
+    float r = getColorChanges(color1.r, color2.r, stripeR, w, blur + 0.024 + rExtraBlur, bump, uColorTint.r);
+    float stripeG = fract(direction);
+    float g = getColorChanges(color1.g, color2.g, stripeG, w, blur + 0.022 + gExtraBlur, bump, uColorTint.g);
+    float stripeB = fract(direction - dispersionBlue);
+    float b = getColorChanges(color1.b, color2.b, stripeB, w, blur + 0.024, bump, uColorTint.b);
+
+    vec3 sheen = mix(vec3(1.0), uColorTint.rgb, 0.35 * uColorTint.a);
+    vec3 col = vec3(r, g, b) * sheen;
+
+    // Crisp studio specular glint to anchor the 3D sphere form
+    vec3 L1 = normalize(vec3(0.55, 0.82, 0.72));
+    vec3 H1 = normalize(L1 + Vw);
+    float spec1 = pow(max(dot(Nw, H1), 0.0), 58.0);
+    col += vec3(1.0) * spec1 * 0.58;
+
+    // Polished metallic rim sculpting (keeps orb crisp against white light-mode pages)
+    float rim = smoothstep(0.74, 1.0, depth) * uLight;
+    col *= 1.0 - rim * vec3(0.46, 0.46, 0.42);
+
+    // Subtle dark-mode edge glint so chrome pops against #0b0b0b
+    float darkRim = pow(depth, 3.0) * (1.0 - uLight);
+    col += vec3(0.68, 0.82, 1.0) * darkRim * 0.28;
+
+    // Anti-banding dither from MetallicPaint
+    col += 1.0 / 256.0 * (fract(sin(dot(0.014 * gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453123) - 0.5);
+
+    gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  }
+`;
+
+interface SmoothSpring {
+  value: number;
+  velocity: number;
+  target: number;
+}
+
+function smoothDamp(s: SmoothSpring, smoothTime: number, dt: number) {
+  const omega = 2 / Math.max(0.0001, smoothTime);
+  const x = omega * dt;
+  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = s.value - s.target;
+  const temp = (s.velocity + omega * change) * dt;
+  s.velocity = (s.velocity - omega * temp) * exp;
+  s.value = s.target + (change + temp) * exp;
+}
+
+function dampVal(cur: number, target: number, lambda: number, dt: number) {
+  return cur + (target - cur) * (1 - Math.exp(-lambda * dt));
+}
+
+function createStarShape(outerR: number, innerR: number, points = 5) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  return shape;
+}
+
+function createFallback2DController(container: HTMLElement): BuddyController {
+  const canvas = document.createElement("canvas");
+  canvas.width = 240;
+  canvas.height = 240;
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.display = "block";
+  container.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+
+  let expr: BuddyExpression = "happy";
+  let outfit: BuddyOutfit = "bare";
+  let talking = false;
+  let gazeX = 0;
+  let gazeY = 0;
+  let rafId = 0;
+  const start = performance.now();
+
+  const draw = () => {
+    rafId = requestAnimationFrame(draw);
+    if (!ctx) return;
+    const t = (performance.now() - start) / 1000;
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w / 2;
+    const cy = h / 2 + Math.sin(t * 2.1) * 5;
+    const r = 74;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // High-contrast metallic fallback gradient
+    const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.28, "#1b1d22");
+    g.addColorStop(0.5, "#f3f5f8");
+    g.addColorStop(0.75, "#23262e");
+    g.addColorStop(1, "#e5ebf2");
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    const ex = cx + gazeX * 14;
+    const ey = cy - 6 + gazeY * 10;
+    ctx.fillStyle = "#0e1014";
+    for (const side of [-1, 1]) {
+      const x = ex + side * 24;
+      if (expr === "wink" && side === 1) {
+        ctx.beginPath();
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#0e1014";
+        ctx.moveTo(x - 10, ey);
+        ctx.lineTo(x + 10, ey);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(x, ey, 8, expr === "surprised" ? 13 : 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.strokeStyle = "#0e1014";
+    ctx.fillStyle = "#0e1014";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    const mx = ex;
+    const my = ey + 28;
+    if (talking) {
+      ctx.beginPath();
+      ctx.ellipse(mx, my, 10, 5 + Math.abs(Math.sin(t * 14)) * 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(mx, my - 4, 14, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+    }
+
+    if (outfit === "dapper") {
+      ctx.fillStyle = "#141414";
+      ctx.fillRect(cx - 48, cy - r + 2, 96, 10);
+      ctx.fillRect(cx - 28, cy - r - 28, 56, 34);
+    }
+  };
+  draw();
+
+  return {
+    setExpression: (e) => { expr = e; },
+    setOutfit: (o) => { outfit = o; },
+    setProp: () => {},
+    setTalking: (v) => { talking = v; },
+    setDarkMode: () => {},
+    setFlightLean: () => {},
+    lookToward: (nx, ny) => { gazeX = nx; gazeY = ny; },
+    hop: () => {},
+    dispose: () => {
+      cancelAnimationFrame(rafId);
+      canvas.remove();
+    },
+  };
+}
+
+export function mountBuddyScene(container: HTMLElement): BuddyController {
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+  } catch {
+    return createFallback2DController(container);
+  }
+
+  const size = 320;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(size, size, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.domElement.style.display = "block";
+  renderer.domElement.style.width = "100%";
+  renderer.domElement.style.height = "100%";
+  renderer.domElement.style.position = "relative";
+  renderer.domElement.setAttribute("data-engine", `three.js r${THREE.REVISION}`);
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+  camera.position.set(0, 0.08, 5.45);
+
+  const ambient = new THREE.AmbientLight(0xffffff, 1.32);
+  scene.add(ambient);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+  keyLight.position.set(2.8, 3.8, 4.2);
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x9ed8ff, 1.15);
+  rimLight.position.set(-3.2, -1.0, 2.5);
+  scene.add(rimLight);
+
+  const rootGroup = new THREE.Group();
+  scene.add(rootGroup);
+
+  const headGroup = new THREE.Group();
+  rootGroup.add(headGroup);
+
+  // Direct MetallicPaint liquid-chrome ShaderMaterial (defaults tuned to crisp shiny silver!)
+  const chromeUniforms = {
+    uTime: { value: 0 },
+    uLight: { value: 1 },
+    uTilt: { value: new THREE.Vector2(0, 0) },
+    uColorTint: { value: new THREE.Vector4(1, 1, 1, 1) },
+    uSoftness: { value: 0.1 },
+    uRepetition: { value: 2.0 },
+    uShiftRed: { value: 0.3 },
+    uShiftBlue: { value: 0.3 },
+    uDistortion: { value: 0.07 },
+    uContour: { value: 0.6 },
+    uAngle: { value: 70.0 },
+  };
+  const chromeMat = new THREE.ShaderMaterial({
+    vertexShader: CHROME_VERTEX,
+    fragmentShader: CHROME_FRAGMENT,
+    uniforms: chromeUniforms,
+  });
+  const headGeo = new THREE.SphereGeometry(1, 64, 64);
+  const headMesh = new THREE.Mesh(headGeo, chromeMat);
+  headGroup.add(headMesh);
+
+  // Shiny dark obsidian facial features with crisp contrast over bright silver
+  const inkMat = new THREE.MeshStandardMaterial({
+    color: 0x0b0d12,
+    roughness: 0.2,
+    metalness: 0.25,
+  });
+  const glossMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const blushMat = new THREE.MeshBasicMaterial({
+    color: 0xff8fa3,
+    transparent: true,
+    opacity: 0,
+  });
+  const starMat = new THREE.MeshBasicMaterial({ color: 0xfbbc05 });
+
+  const faceGroup = new THREE.Group();
+  headGroup.add(faceGroup);
+
+  const createEye = (side: -1 | 1) => {
+    const g = new THREE.Group();
+    const angleX = side * 0.31;
+    const angleY = 0.08;
+    const r = 0.99;
+    g.position.set(
+      Math.sin(angleX) * Math.cos(angleY) * r,
+      Math.sin(angleY) * r,
+      Math.cos(angleX) * Math.cos(angleY) * r,
+    );
+    g.lookAt(g.position.clone().multiplyScalar(2));
+
+    const pupilGeo = new THREE.CapsuleGeometry(0.085, 0.11, 8, 16);
+    const pupil = new THREE.Mesh(pupilGeo, inkMat);
+    g.add(pupil);
+
+    const catchlight = new THREE.Mesh(
+      new THREE.SphereGeometry(0.026, 10, 10),
+      glossMat,
+    );
+    catchlight.position.set(-0.028, 0.048, 0.078);
+    g.add(catchlight);
+
+    const starMesh = new THREE.Mesh(
+      new THREE.ShapeGeometry(createStarShape(0.115, 0.052, 5)),
+      starMat,
+    );
+    starMesh.position.set(0, 0, 0.095);
+    starMesh.visible = false;
+    g.add(starMesh);
+
+    const brow = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.024, 0.15, 6, 10),
+      inkMat,
+    );
+    brow.rotation.z = Math.PI / 2;
+    brow.position.set(0, 0.19, 0.02);
+    brow.visible = false;
+    g.add(brow);
+
+    faceGroup.add(g);
+    return { group: g, pupil, catchlight, starMesh, brow };
+  };
+
+  const leftEye = createEye(-1);
+  const rightEye = createEye(1);
+
+  const blushGeo = new THREE.CircleGeometry(0.09, 20);
+  const leftBlush = new THREE.Mesh(blushGeo, blushMat);
+  leftBlush.position.set(-0.46, -0.14, 0.88);
+  leftBlush.lookAt(-0.92, -0.28, 1.76);
+  const rightBlush = new THREE.Mesh(blushGeo, blushMat);
+  rightBlush.position.set(0.46, -0.14, 0.88);
+  rightBlush.lookAt(0.92, -0.28, 1.76);
+  faceGroup.add(leftBlush, rightBlush);
+
+  const mouthGroup = new THREE.Group();
+  mouthGroup.position.set(0, -0.24, 0.975);
+  mouthGroup.rotation.x = 0.24;
+  faceGroup.add(mouthGroup);
+
+  const smileCurve = new THREE.Mesh(
+    new THREE.TorusGeometry(0.125, 0.024, 12, 28, Math.PI),
+    inkMat,
+  );
+  smileCurve.rotation.z = Math.PI;
+  mouthGroup.add(smileCurve);
+
+  const mouthOpenMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.095, 16, 16),
+    inkMat,
+  );
+  mouthOpenMesh.scale.set(1.15, 0.65, 0.35);
+  mouthOpenMesh.visible = false;
+  mouthGroup.add(mouthOpenMesh);
+
+  // =========================================================================
+  // 3D OUTFITS (Dapper + Cool — hard hat removed)
+  // =========================================================================
+  const dapperGroup = new THREE.Group();
+  dapperGroup.visible = false;
+  const hatDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x16181d,
+    roughness: 0.42,
+    metalness: 0.22,
+  });
+  const hatBandMat = new THREE.MeshStandardMaterial({
+    color: 0x34a853,
+    roughness: 0.35,
+    metalness: 0.15,
+  });
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.78, 0.06, 40), hatDarkMat);
+  brim.position.set(0, 0.9, 0.02);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.56, 40), hatDarkMat);
+  crown.position.set(0, 1.18, 0.02);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.515, 0.525, 0.1, 40), hatBandMat);
+  band.position.set(0, 0.97, 0.02);
+  dapperGroup.add(brim, crown, band);
+  dapperGroup.rotation.z = -0.09;
+  dapperGroup.rotation.x = -0.08;
+
+  const bowGroup = new THREE.Group();
+  bowGroup.position.set(0, -0.78, 0.62);
+  bowGroup.rotation.x = 0.55;
+  const bowWingGeo = new THREE.ConeGeometry(0.14, 0.26, 4);
+  const bowLeft = new THREE.Mesh(bowWingGeo, hatDarkMat);
+  bowLeft.rotation.z = -Math.PI / 2;
+  bowLeft.position.x = -0.14;
+  const bowRight = new THREE.Mesh(bowWingGeo, hatDarkMat);
+  bowRight.rotation.z = Math.PI / 2;
+  bowRight.position.x = 0.14;
+  const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), hatBandMat);
+  bowGroup.add(bowLeft, bowRight, bowKnot);
+  dapperGroup.add(bowGroup);
+  headGroup.add(dapperGroup);
+
+  const coolGroup = new THREE.Group();
+  coolGroup.visible = false;
+  const silverMat = new THREE.MeshStandardMaterial({
+    color: 0xd0d7e2,
+    roughness: 0.18,
+    metalness: 0.92,
+  });
+  const lensMat = new THREE.MeshStandardMaterial({
+    color: 0x0b0f17,
+    roughness: 0.06,
+    metalness: 0.88,
+  });
+
+  const shadesGroup = new THREE.Group();
+  shadesGroup.position.set(0, 0.08, 1.03);
+  for (const side of [-1, 1]) {
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 28), lensMat);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(side * 0.29, 0, -Math.abs(side) * 0.02);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 10, 28), silverMat);
+    rim.position.copy(lens.position);
+    rim.rotation.y = side * -0.22;
+    lens.rotation.y = side * -0.22;
+    shadesGroup.add(lens, rim);
+  }
+  const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 10), silverMat);
+  bridge.rotation.z = Math.PI / 2;
+  bridge.position.set(0, 0.05, 0.02);
+  shadesGroup.add(bridge);
+  coolGroup.add(shadesGroup);
+
+  const headband = new THREE.Mesh(
+    new THREE.TorusGeometry(1.06, 0.055, 12, 48, Math.PI),
+    silverMat,
+  );
+  headband.position.set(0, 0.04, 0);
+  coolGroup.add(headband);
+  for (const side of [-1, 1]) {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.14, 24), hatDarkMat);
+    cup.rotation.z = Math.PI / 2;
+    cup.position.set(side * 1.04, 0.04, 0);
+    const accent = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 24), silverMat);
+    accent.rotation.z = Math.PI / 2;
+    accent.position.set(side * 1.06, 0.04, 0);
+    coolGroup.add(cup, accent);
+  }
+  headGroup.add(coolGroup);
+
+  // =========================================================================
+  // 3D PROP: Espresso Cup with rising steam puffs
+  // =========================================================================
+  const espressoGroup = new THREE.Group();
+  espressoGroup.visible = false;
+  espressoGroup.position.set(1.08, -0.3, 0.72);
+
+  const cupMat = new THREE.MeshStandardMaterial({
+    color: 0xf5f2eb,
+    roughness: 0.28,
+    metalness: 0.05,
+  });
+  const coffeeMat = new THREE.MeshStandardMaterial({
+    color: 0x3b2214,
+    roughness: 0.18,
+  });
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.34, 24), cupMat);
+  const coffeeTop = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), coffeeMat);
+  coffeeTop.rotation.x = -Math.PI / 2;
+  coffeeTop.position.y = 0.16;
+  const handle = new THREE.Mesh(
+    new THREE.TorusGeometry(0.11, 0.032, 10, 20, Math.PI * 1.15),
+    cupMat,
+  );
+  handle.position.set(0.21, 0.02, 0);
+  handle.rotation.z = -Math.PI * 0.56;
+  const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.045, 24), cupMat);
+  saucer.position.y = -0.18;
+  espressoGroup.add(cup, coffeeTop, handle, saucer);
+
+  const steamMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.5,
+  });
+  const steamPuffs: THREE.Mesh[] = [];
+  for (let i = 0; i < 3; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), steamMat.clone());
+    puff.position.set((i - 1) * 0.06, 0.32 + i * 0.12, 0);
+    espressoGroup.add(puff);
+    steamPuffs.push(puff);
+  }
+  rootGroup.add(espressoGroup);
+
+  // =========================================================================
+  // Ultra-smooth animation state & critically-damped springs
+  // =========================================================================
+  let expression: BuddyExpression = "happy";
+  let outfit: BuddyOutfit = "bare";
+  let prop: BuddyProp = "none";
+  let isTalking = false;
+  let isDark = false;
+  let targetGazeX = 0;
+  let targetGazeY = 0;
+  let curGazeX = 0;
+  let curGazeY = 0;
+  let targetLeanX = 0;
+  let targetLeanY = 0;
+  let curLeanX = 0;
+  let curLeanY = 0;
+
+  let nextBlinkAt = 2.4 + Math.random() * 2.6;
+  let blinkProgress = 0;
+  let isBlinking = false;
+
+  const liftSpring: SmoothSpring = { value: 0, velocity: 0, target: 0 };
+  const squashSpring: SmoothSpring = { value: 1, velocity: 0, target: 1 };
+  const mouthSpring: SmoothSpring = { value: 0, velocity: 0, target: 0 };
+  const propScale: SmoothSpring = { value: 0, velocity: 0, target: 0 };
+  const dapperScale: SmoothSpring = { value: 0, velocity: 0, target: 0 };
+  const coolScale: SmoothSpring = { value: 0, velocity: 0, target: 0 };
+
+  let curLeftEyeX = 1;
+  let curLeftEyeY = 1;
+  let curRightEyeX = 1;
+  let curRightEyeY = 1;
+  let curTiltZ = 0;
+  let curRotY = 0;
+  let curRotX = 0;
+  let curSmileRot = Math.PI;
+  let curSmileSx = 1;
+  let curSmileSy = 1;
+
+  let rafId = 0;
+  let lastTime = performance.now();
+  const startTime = lastTime;
+
+  const renderFrame = (now: number) => {
+    rafId = requestAnimationFrame(renderFrame);
+    const dt = Math.min((now - lastTime) / 1000, 0.045);
+    lastTime = now;
+    const t = (now - startTime) / 1000;
+
+    // 1. Update MetallicPaint liquid-chrome shader uniforms
+    chromeUniforms.uTime.value = t;
+    chromeUniforms.uLight.value = dampVal(chromeUniforms.uLight.value, isDark ? 0 : 1, 8, dt);
+
+    // 2. Silky gaze & flight-lean damping
+    const ambientX = Math.sin(t * 0.62) * 0.07;
+    const ambientY = Math.cos(t * 0.48) * 0.045;
+    curGazeX = dampVal(curGazeX, targetGazeX + ambientX, 7.5, dt);
+    curGazeY = dampVal(curGazeY, targetGazeY + ambientY, 7.5, dt);
+    curLeanX = dampVal(curLeanX, targetLeanX, 9, dt);
+    curLeanY = dampVal(curLeanY, targetLeanY, 9, dt);
+
+    // Feed live cursor tilt directly into MetallicPaint's u_tilt sheen!
+    chromeUniforms.uTilt.value.set(curGazeX * 0.5, -curGazeY * 0.5);
+
+    // 3. Critically-damped springs for lift, squash, mouth, outfits, prop
+    smoothDamp(liftSpring, 0.16, dt);
+    smoothDamp(squashSpring, 0.15, dt);
+    smoothDamp(mouthSpring, 0.08, dt);
+
+    propScale.target = prop === "espresso" ? 1 : 0;
+    smoothDamp(propScale, 0.22, dt);
+
+    dapperScale.target = outfit === "dapper" ? 1 : 0;
+    coolScale.target = outfit === "cool" ? 1 : 0;
+    smoothDamp(dapperScale, 0.14, dt);
+    smoothDamp(coolScale, 0.14, dt);
+
+    const ds = Math.max(0, dapperScale.value);
+    dapperGroup.visible = ds > 0.015;
+    if (dapperGroup.visible) {
+      dapperGroup.scale.setScalar(ds);
+      dapperGroup.position.y = (1 - ds) * 0.35;
+    }
+
+    const cs = Math.max(0, coolScale.value);
+    coolGroup.visible = cs > 0.015;
+    if (coolGroup.visible) {
+      coolGroup.scale.setScalar(cs);
+    }
+
+    const idleBob = Math.sin(t * 2.0) * 0.052;
+    rootGroup.position.y = idleBob + liftSpring.value;
+
+    const sy = Math.max(0.76, Math.min(1.24, squashSpring.value));
+    const sxz = 1 / Math.sqrt(sy);
+    headGroup.scale.set(sxz, sy, sxz);
+
+    const exprTilt = expression === "skeptic" ? 0.11 : expression === "shy" ? -0.09 : 0;
+    curRotY = dampVal(curRotY, curGazeX * 0.34 + curLeanX * 0.18, 9, dt);
+    curRotX = dampVal(curRotX, -curGazeY * 0.22 + curLeanY * 0.14, 9, dt);
+    curTiltZ = dampVal(
+      curTiltZ,
+      Math.sin(t * 1.25) * 0.032 + exprTilt - curLeanX * 0.24,
+      8.5,
+      dt,
+    );
+    headGroup.rotation.set(curRotX, curRotY, curTiltZ);
+
+    // 4. Blinking
+    if (t >= nextBlinkAt && !isBlinking) {
+      isBlinking = true;
+      blinkProgress = 0;
+    }
+    if (isBlinking) {
+      blinkProgress += dt * 10.5;
+      if (blinkProgress >= Math.PI) {
+        isBlinking = false;
+        blinkProgress = 0;
+        nextBlinkAt = t + 2.6 + Math.random() * 3.6;
+      }
+    }
+    const blinkScale = isBlinking ? Math.max(0.08, Math.cos(blinkProgress) * 0.5 + 0.5) : 1;
+
+    // 5. Smoothly morphed expressions
+    const showStars = expression === "starry";
+    const isWink = expression === "wink";
+    const isSmug = expression === "smug";
+    const isSkeptic = expression === "skeptic";
+    const isSurprised = expression === "surprised";
+    const isDizzy = expression === "dizzy";
+    const isShy = expression === "shy";
+
+    leftEye.pupil.visible = !showStars;
+    rightEye.pupil.visible = !showStars;
+    leftEye.starMesh.visible = showStars;
+    rightEye.starMesh.visible = showStars;
+    leftEye.catchlight.visible = !showStars && !isDizzy;
+    rightEye.catchlight.visible = !showStars && !isDizzy;
+    leftEye.brow.visible = isSmug || isSkeptic;
+    rightEye.brow.visible = isSmug || isSkeptic;
+
+    if (showStars) {
+      leftEye.starMesh.rotation.z = t * 1.25;
+      rightEye.starMesh.rotation.z = -t * 1.25;
+    }
+
+    if (isDizzy) {
+      leftEye.pupil.position.set(Math.cos(t * 6.5) * 0.028, Math.sin(t * 6.5) * 0.028, 0);
+      rightEye.pupil.position.set(Math.cos(-t * 6.5) * 0.028, Math.sin(-t * 6.5) * 0.028, 0);
+    } else {
+      leftEye.pupil.position.x = dampVal(leftEye.pupil.position.x, 0, 12, dt);
+      leftEye.pupil.position.y = dampVal(leftEye.pupil.position.y, 0, 12, dt);
+      rightEye.pupil.position.x = dampVal(rightEye.pupil.position.x, 0, 12, dt);
+      rightEye.pupil.position.y = dampVal(rightEye.pupil.position.y, 0, 12, dt);
+    }
+
+    const baseEyeY = isSurprised ? 1.22 : isSmug ? 0.72 : 1.0;
+    const tLeftX = isSurprised ? 1.14 : 1;
+    const tLeftY = baseEyeY * blinkScale;
+    const tRightX = isSurprised ? 1.14 : 1;
+    const tRightY = isWink ? 0.14 : baseEyeY * blinkScale * (isSkeptic ? 0.68 : 1);
+
+    curLeftEyeX = dampVal(curLeftEyeX, tLeftX, 14, dt);
+    curLeftEyeY = dampVal(curLeftEyeY, tLeftY, 18, dt);
+    curRightEyeX = dampVal(curRightEyeX, tRightX, 14, dt);
+    curRightEyeY = dampVal(curRightEyeY, tRightY, 18, dt);
+
+    leftEye.group.scale.set(curLeftEyeX, curLeftEyeY, 1);
+    rightEye.group.scale.set(curRightEyeX, curRightEyeY, 1);
+
+    if (isSmug) {
+      leftEye.brow.rotation.z = Math.PI / 2 - 0.18;
+      rightEye.brow.rotation.z = Math.PI / 2 + 0.18;
+    } else if (isSkeptic) {
+      leftEye.brow.rotation.z = Math.PI / 2 + 0.22;
+      rightEye.brow.rotation.z = Math.PI / 2 - 0.1;
+      rightEye.brow.position.y = 0.25;
+    } else {
+      leftEye.brow.position.y = 0.19;
+      rightEye.brow.position.y = 0.19;
+    }
+
+    blushMat.opacity = dampVal(blushMat.opacity, isShy ? 0.44 : 0, 7, dt);
+
+    // 6. Smooth mouth talking / morphing
+    mouthSpring.target = isTalking
+      ? 0.42 + Math.abs(Math.sin(t * 13.5)) * 0.6
+      : isSurprised
+        ? 0.68
+        : 0;
+    const mOpen = mouthSpring.value;
+    if (mOpen > 0.14) {
+      smileCurve.visible = false;
+      mouthOpenMesh.visible = true;
+      mouthOpenMesh.scale.set(1.04 + mOpen * 0.2, 0.34 + mOpen * 0.72, 0.35);
+    } else {
+      smileCurve.visible = true;
+      mouthOpenMesh.visible = false;
+      curSmileRot = dampVal(
+        curSmileRot,
+        isSmug ? Math.PI + 0.18 : isDizzy ? Math.PI * 0.85 : Math.PI,
+        10,
+        dt,
+      );
+      curSmileSx = dampVal(curSmileSx, isShy ? 0.78 : 1, 10, dt);
+      curSmileSy = dampVal(curSmileSy, isDizzy ? 0.55 : 1, 10, dt);
+      smileCurve.rotation.z = curSmileRot;
+      smileCurve.scale.set(curSmileSx, curSmileSy, 1);
+    }
+
+    // 7. Coffee prop animation
+    const ps = Math.max(0, propScale.value);
+    espressoGroup.visible = ps > 0.015;
+    if (espressoGroup.visible) {
+      espressoGroup.scale.setScalar(ps * 0.78);
+      espressoGroup.position.y = -0.28 + Math.sin(t * 2.4) * 0.045;
+      espressoGroup.rotation.y = Math.sin(t * 0.95) * 0.2 - 0.3;
+      steamPuffs.forEach((puff, idx) => {
+        const phase = (t * 0.78 + idx * 0.33) % 1;
+        puff.position.y = 0.28 + phase * 0.52;
+        puff.position.x = Math.sin(t * 2.2 + idx) * 0.05 + (idx - 1) * 0.04;
+        const s = 0.58 + phase * 0.78;
+        puff.scale.setScalar(s);
+        (puff.material as THREE.MeshBasicMaterial).opacity = (1 - phase) * 0.44;
+      });
+    }
+
+    renderer.render(scene, camera);
+  };
+
+  rafId = requestAnimationFrame(renderFrame);
+
+  return {
+    setExpression: (expr) => { expression = expr; },
+    setOutfit: (next) => { outfit = next; },
+    setProp: (next) => { prop = next; },
+    setTalking: (talking) => { isTalking = talking; },
+    setDarkMode: (dark) => { isDark = dark; },
+    setFlightLean: (leanX, leanY) => {
+      targetLeanX = Math.max(-1, Math.min(1, leanX));
+      targetLeanY = Math.max(-1, Math.min(1, leanY));
+    },
+    lookToward: (nx, ny) => {
+      targetGazeX = Math.max(-1, Math.min(1, nx));
+      targetGazeY = Math.max(-1, Math.min(1, ny));
+    },
+    hop: (strength = 1) => {
+      liftSpring.velocity = 2.0 * strength;
+      squashSpring.velocity = 1.65 * strength;
+    },
+    dispose: () => {
+      cancelAnimationFrame(rafId);
+      headGeo.dispose();
+      chromeMat.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}

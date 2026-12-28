@@ -11,6 +11,7 @@ import ProjectFilter from "@/sections/projects/ProjectFilter";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
+import BuddySeat from "@/components/buddy/BuddySeat";
 
 const Projects: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -165,14 +166,20 @@ const Projects: React.FC = () => {
             </div>
           </div>
 
-          {/* RHS: CATEGORY FILTER */}
-          <div className="projects-filter-reveal shrink-0 lg:self-end transform-gpu will-change-[transform,opacity]">
-            <ProjectFilter
-              categories={PROJECT_CATEGORIES}
-              activeCategory={selectedCategory}
-              counts={categoryCounts}
-              onChange={setSelectedCategory}
-            />
+          {/* RHS: TOP-RIGHT BUDDY + CATEGORY FILTER */}
+          <div className="flex shrink-0 flex-col items-end justify-between gap-6 lg:self-stretch">
+            <div className="hidden sm:flex">
+              <BuddySeat id="projects-header" align="right" spotSize={74} />
+            </div>
+
+            <div className="projects-filter-reveal shrink-0 transform-gpu will-change-[transform,opacity]">
+              <ProjectFilter
+                categories={PROJECT_CATEGORIES}
+                activeCategory={selectedCategory}
+                counts={categoryCounts}
+                onChange={setSelectedCategory}
+              />
+            </div>
           </div>
         </div>
       </section>

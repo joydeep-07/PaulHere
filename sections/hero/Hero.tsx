@@ -21,6 +21,7 @@ import Button from "@/components/ui/Button";
 import AccentHeader from "@/components/ui/AccentHeader";
 import Slide, { SlideItem } from "@/components/ui/Slide";
 import { DottedGlowBackground } from "@/components/ui/dotted-glow-background";
+import BuddySeat from "@/components/buddy/BuddySeat";
 import Me from "./Me";
 import { easeInOut } from "framer-motion";
 
@@ -208,43 +209,49 @@ export default function Hero() {
             />
           </div>
 
-          {/* Heading */}
-          <div className="flex flex-col gap-1 sm:gap-0">
-            {/* Line 1 */}
-            <div className="overflow-hidden">
-              <div className="hero-title-line flex flex-wrap items-baseline gap-x-3 md:gap-x-5">
-                <span className={`${headingClass} text-[var(--text-main)]`}>
-                  Crafting
-                </span>
+          {/* Heading + Buddy Guide */}
+          <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-1 sm:gap-0">
+              {/* Line 1 */}
+              <div className="overflow-hidden">
+                <div className="hero-title-line flex flex-wrap items-baseline gap-x-3 md:gap-x-5">
+                  <span className={`${headingClass} text-[var(--text-main)]`}>
+                    Crafting
+                  </span>
+                  <span
+                    className={`${headingClass} text-[var(--google-green)]`}
+                  >
+                    purpose driven
+                  </span>
+                </div>
+              </div>
+
+              {/* Line 2 */}
+              <div className="overflow-hidden">
+                <div className="hero-title-line flex flex-wrap items-baseline gap-x-3 md:gap-x-5">
+                  <span
+                    className={`${headingClass} text-[var(--google-green)]`}
+                  >
+                    experiences
+                  </span>
+                  <span className={`${headingClass} text-[var(--text-main)]`}>
+                    that inspire
+                  </span>
+                </div>
+              </div>
+
+              {/* Line 3 */}
+              <div className="overflow-hidden">
                 <span
-                  className={`${headingClass} text-[var(--google-green)]`}
+                  className={`hero-title-line ${headingClass} text-[var(--text-main)]`}
                 >
-                  purpose driven
+                  &amp; engage.
                 </span>
               </div>
             </div>
 
-            {/* Line 2 */}
-            <div className="overflow-hidden">
-              <div className="hero-title-line flex flex-wrap items-baseline gap-x-3 md:gap-x-5">
-                <span
-                  className={`${headingClass} text-[var(--google-green)]`}
-                >
-                  experiences
-                </span>
-                <span className={`${headingClass} text-[var(--text-main)]`}>
-                  that inspire
-                </span>
-              </div>
-            </div>
-
-            {/* Line 3 */}
-            <div className="overflow-hidden">
-              <span
-                className={`hero-title-line ${headingClass} text-[var(--text-main)]`}
-              >
-                &amp; engage.
-              </span>
+            <div className="hidden lg:flex lg:pb-3 lg:pr-4 shrink-0">
+              <BuddySeat id="hero" align="right" spotSize={92} />
             </div>
           </div>
 

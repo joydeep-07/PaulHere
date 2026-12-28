@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { cleanMarkdownForSpeech } from "@/lib/chatMarkdown";
 import ChatHeader from "./ChatHeader";
 import ChatInputCapsule from "./ChatInputCapsule";
 import ChatSidebarDrawer from "./ChatSidebarDrawer";
@@ -46,10 +45,6 @@ interface SpeechRecognitionLike {
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
-function cleanTextForSpeech(text: string): string {
-  return cleanMarkdownForSpeech(text);
-}
-
 export interface PortfolioChatExperienceProps {
   variant?: "fullpage" | "modal";
   onCloseModal?: () => void;
@@ -89,12 +84,10 @@ export default function PortfolioChatExperience({
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isVoiceSubmittedRef = useRef(false);
   const latestMessageRef = useRef("");
 
   useEffect(() => {
@@ -105,64 +98,14 @@ export default function PortfolioChatExperience({
     return () => {
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
       recognitionRef.current?.stop();
-      if (typeof window !== "undefined") {
-        window.speechSynthesis?.cancel();
-      }
     };
   }, []);
 
-  const handleReadAloud = useCallback(
-    (id: string, text: string) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-        return;
-      }
-
-      if (speakingId === id) {
-        window.speechSynthesis.cancel();
-        setSpeakingId(null);
-        return;
-      }
-
-      window.speechSynthesis.cancel();
-      const cleanText = cleanTextForSpeech(text);
-      if (!cleanText) return;
-
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-      const voices = window.speechSynthesis.getVoices();
-      const preferredVoice = voices.find(
-        (v) =>
-          v.lang.startsWith("en") &&
-          (v.name.includes("Natural") ||
-            v.name.includes("Google") ||
-            v.name.includes("Enhanced") ||
-            v.name.includes("Premium")),
-      );
-      if (preferredVoice) {
-        utterance.voice = preferredVoice;
-      }
-      utterance.pitch = 1.0;
-      utterance.rate = 0.96;
-      utterance.onend = () => setSpeakingId(null);
-      utterance.onerror = () => setSpeakingId(null);
-
-      setSpeakingId(id);
-      window.speechSynthesis.speak(utterance);
-    },
-    [speakingId],
-  );
-
   const triggerSend = useCallback(
     (overrideText?: string) => {
-      void sendMessage(overrideText, {
-        onSuccess: (aiMsgId, aiText) => {
-          if (isVoiceSubmittedRef.current) {
-            handleReadAloud(aiMsgId, aiText);
-            isVoiceSubmittedRef.current = false;
-          }
-        },
-      });
+      void sendMessage(overrideText);
     },
-    [sendMessage, handleReadAloud],
+    [sendMessage],
   );
 
   const resetSilenceTimer = () => {
@@ -192,11 +135,6 @@ export default function PortfolioChatExperience({
       recognitionRef.current?.stop();
       setIsListening(false);
       return;
-    }
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      setSpeakingId(null);
     }
 
     const recognition = new SpeechRecognition();
@@ -229,7 +167,6 @@ export default function PortfolioChatExperience({
 
       const spokenText = latestMessageRef.current.trim();
       if (spokenText) {
-        isVoiceSubmittedRef.current = true;
         triggerSend(spokenText);
         setMessage("");
       }
@@ -246,20 +183,11 @@ export default function PortfolioChatExperience({
   };
 
   const handleNewChat = () => {
-    if (typeof window !== "undefined") {
-      window.speechSynthesis?.cancel();
-    }
-    setSpeakingId(null);
     clearChat();
   };
 
   const handleRegenerate = () => {
-    regenerateLast((aiMsgId, aiText) => {
-      if (isVoiceSubmittedRef.current) {
-        handleReadAloud(aiMsgId, aiText);
-        isVoiceSubmittedRef.current = false;
-      }
-    });
+    regenerateLast();
   };
 
   const isEmpty = messages.length === 0;
@@ -315,7 +243,6 @@ export default function PortfolioChatExperience({
         onNewChat={handleNewChat}
         backendStatus={backendStatus}
         onQuickPrompt={(prompt) => {
-          isVoiceSubmittedRef.current = false;
           triggerSend(prompt);
         }}
       />
@@ -344,12 +271,9 @@ export default function PortfolioChatExperience({
               loadingStage={loadingStage}
               followUps={followUps}
               copiedId={copiedId}
-              speakingId={speakingId}
               onCopy={handleCopy}
               onRegenerate={handleRegenerate}
-              onReadAloud={handleReadAloud}
               onSelectFollowUp={(prompt) => {
-                isVoiceSubmittedRef.current = false;
                 triggerSend(prompt);
               }}
               onMarkTyped={markMessageTyped}
@@ -367,7 +291,6 @@ export default function PortfolioChatExperience({
                 contextMode={contextMode}
                 disabled={loading}
                 onSelectPrompt={(prompt) => {
-                  isVoiceSubmittedRef.current = false;
                   triggerSend(prompt);
                 }}
               />
@@ -380,7 +303,6 @@ export default function PortfolioChatExperience({
           value={message}
           onChange={setMessage}
           onSend={(override) => {
-            isVoiceSubmittedRef.current = false;
             triggerSend(override);
           }}
           loading={loading}

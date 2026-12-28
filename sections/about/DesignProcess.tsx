@@ -14,6 +14,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { Card } from "@/components/ui";
 import AccentHeader from "@/components/ui/AccentHeader";
+import BuddySeat from "@/components/buddy/BuddySeat";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -128,30 +129,36 @@ const DesignProcess: React.FC = () => {
     >
       <div className="max-w-8xl mx-auto px-4 md:px-12">
         {/* MAIN HEADING */}
-        <div className="mb-12 max-w-5xl sm:mb-14">
-          <AccentHeader
-            text="How I Work"
-            blueWidth="4px"
-            greenWidth="4px"
-            yellowWidth="4px"
-            redWidth="4px"
-          />
+        <div className="mb-12 flex flex-col gap-6 sm:mb-14 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-5xl">
+            <AccentHeader
+              text="How I Work"
+              blueWidth="4px"
+              greenWidth="4px"
+              yellowWidth="4px"
+              redWidth="4px"
+            />
 
-          <div className="py-1">
-            <h2 className="font-instrument-serif mt-4 text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl md:text-6xl">
-              How I Build &amp; Ship{" "}
-              <span className="text-[var(--google-green)]">
-                Practical Solutions
-              </span>
-            </h2>
+            <div className="py-1">
+              <h2 className="font-instrument-serif mt-4 text-4xl leading-tight tracking-[0.02em] text-[var(--text-main)] sm:text-5xl md:text-6xl">
+                How I Build &amp; Ship{" "}
+                <span className="text-[var(--google-green)]">
+                  Practical Solutions
+                </span>
+              </h2>
+            </div>
+
+            <div className="py-1">
+              <p className="mt-3 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                I work closely with users to understand their daily problems,
+                build quick prototypes, and turn them into reliable tools that fit
+                right into their workflow.
+              </p>
+            </div>
           </div>
 
-          <div className="py-1">
-            <p className="mt-3 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-              I work closely with users to understand their daily problems,
-              build quick prototypes, and turn them into reliable tools that fit
-              right into their workflow.
-            </p>
+          <div className="hidden lg:flex shrink-0 pb-1">
+            <BuddySeat id="design-process" align="right" spotSize={76} />
           </div>
         </div>
 

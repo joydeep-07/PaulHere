@@ -35,6 +35,7 @@ import BackendBanner from "@/components/banners/BackendBanner";
 import AiBanner from "@/components/banners/AiBanner";
 import DatabaseBanner from "@/components/banners/DatabaseBanner";
 import Circuit from "@/components/ui/Circuit";
+import BuddySeat from "@/components/buddy/BuddySeat";
 import FeaturedDrawer from "./FeaturedDrawer";
 
 export type { PortfolioCategory, CategoryId };
@@ -751,27 +752,33 @@ const Featured: React.FC = () => {
     >
       <div className="mx-auto max-w-[1440px]">
         {/* Header */}
-        <div className="mb-10 max-w-3xl lg:mb-16">
-          <AccentHeader text="Featured" className="mb-4" />
+        <div className="mb-10 flex flex-col gap-6 lg:mb-16 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl">
+            <AccentHeader text="Featured" className="mb-4" />
 
-          <h2
-            className={SECTION_HEADING_CLASSES}
-            style={{ color: "var(--text-main)" }}
-          >
-            <div className="overflow-hidden">
-              <span className="feat-heading-line block">
-                Build systems that fit
-              </span>
-            </div>
-            <div className="overflow-hidden">
-              <span
-                className="feat-heading-line block"
-                style={{ color: "var(--google-yellow)" }}
-              >
-                modern products.
-              </span>
-            </div>
-          </h2>
+            <h2
+              className={SECTION_HEADING_CLASSES}
+              style={{ color: "var(--text-main)" }}
+            >
+              <div className="overflow-hidden">
+                <span className="feat-heading-line block">
+                  Build systems that fit
+                </span>
+              </div>
+              <div className="overflow-hidden">
+                <span
+                  className="feat-heading-line block"
+                  style={{ color: "var(--google-yellow)" }}
+                >
+                  modern products.
+                </span>
+              </div>
+            </h2>
+          </div>
+
+          <div className="hidden lg:flex lg:pb-1 shrink-0">
+            <BuddySeat id="featured" align="right" spotSize={80} />
+          </div>
         </div>
 
         {/* ========== DESKTOP / LAPTOP ========== */}

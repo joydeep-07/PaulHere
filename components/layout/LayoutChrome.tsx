@@ -4,6 +4,7 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import Navbar from "./Navbar";
 import PortfolioChatbot from "@/components/chatbot/PortfolioChatbot";
+import BuddyGuide from "@/components/buddy/BuddyGuide";
 
 interface LayoutChromeProps {
   children: React.ReactNode;
@@ -27,6 +28,7 @@ export default function LayoutChrome({ children, footer }: LayoutChromeProps) {
       <Navbar />
       <main className="flex flex-1 flex-col">{children}</main>
       {footer}
+      <BuddyGuide />
       <PortfolioChatbot />
     </>
   );
