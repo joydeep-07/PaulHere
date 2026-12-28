@@ -574,25 +574,25 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
   smileCurve.rotation.z = Math.PI;
   mouthGroup.add(smileCurve);
 
-  // Soft inner mouth with subtle warm tongue hint when open wide / talking
+  // Soft inner mouth with prominent warm tongue visible on open vowels
   const mouthOpenMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.095, 18, 18),
+    new THREE.SphereGeometry(0.115, 22, 18),
     inkMat,
   );
-  mouthOpenMesh.scale.set(1.15, 0.65, 0.35);
+  mouthOpenMesh.scale.set(1.2, 0.72, 0.36);
   mouthOpenMesh.visible = false;
   mouthGroup.add(mouthOpenMesh);
 
   const tongueMat = new THREE.MeshStandardMaterial({
-    color: 0xe66e7a,
-    roughness: 0.4,
+    color: 0xf06d7d,
+    roughness: 0.34,
   });
   const tongueMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.056, 14, 12),
+    new THREE.SphereGeometry(0.068, 16, 12),
     tongueMat,
   );
-  tongueMesh.position.set(0, -0.042, 0.022);
-  tongueMesh.scale.set(1.15, 0.52, 0.35);
+  tongueMesh.position.set(0, -0.048, 0.024);
+  tongueMesh.scale.set(1.18, 0.56, 0.38);
   mouthOpenMesh.add(tongueMesh);
 
   // =========================================================================
@@ -610,18 +610,18 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     roughness: 0.35,
     metalness: 0.15,
   });
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.78, 0.06, 40), hatDarkMat);
-  brim.position.set(0, 0.9, 0.02);
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.56, 40), hatDarkMat);
-  crown.position.set(0, 1.18, 0.02);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.515, 0.525, 0.1, 40), hatBandMat);
-  band.position.set(0, 0.97, 0.02);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.74, 0.06, 40), hatDarkMat);
+  brim.position.set(0, 0.88, 0.02);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.48, 40), hatDarkMat);
+  crown.position.set(0, 1.12, 0.02);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.475, 0.485, 0.09, 40), hatBandMat);
+  band.position.set(0, 0.94, 0.02);
   dapperGroup.add(brim, crown, band);
   dapperGroup.rotation.z = -0.09;
   dapperGroup.rotation.x = -0.08;
 
   const bowGroup = new THREE.Group();
-  bowGroup.position.set(0, -0.78, 0.62);
+  bowGroup.position.set(0, -0.82, 0.68);
   bowGroup.rotation.x = 0.55;
   const bowWingGeo = new THREE.ConeGeometry(0.14, 0.26, 4);
   const bowLeft = new THREE.Mesh(bowWingGeo, hatDarkMat);
@@ -763,9 +763,21 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
   const liftSpring: SmoothSpring = { value: 0, velocity: 0, target: 0 };
   const squashSpring: SmoothSpring = { value: 1, velocity: 0, target: 1 };
   const mouthSpring: SmoothSpring = { value: 0, velocity: 0, target: 0 };
+  const faceWidthSpring: SmoothSpring = { value: 1, velocity: 0, target: 1 };
+  const faceHeightSpring: SmoothSpring = { value: 1, velocity: 0, target: 1 };
+  const mouthWidthSpring: SmoothSpring = { value: 1.1, velocity: 0, target: 1.1 };
+  const mouthHeightSpring: SmoothSpring = { value: 0.4, velocity: 0, target: 0.4 };
   const propScale: SmoothSpring = { value: 0, velocity: 0, target: 0 };
   const dapperScale: SmoothSpring = { value: 0, velocity: 0, target: 0 };
   const coolScale: SmoothSpring = { value: 0, velocity: 0, target: 0 };
+
+  // Separate eye gaze (fast) vs head follow (smooth) for lifelike eye-head coordination
+  let eyeGazeX = 0;
+  let eyeGazeY = 0;
+  let lastPointerMoveAt = -10;
+  let curJawDrop = 0;
+  let curSpeechNod = 0;
+  let curSpeechTilt = 0;
 
   // Tilted-axis 360° outfit-change spin state
   let isSpinning = false;
@@ -799,21 +811,25 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     chromeUniforms.uTime.value = t;
     chromeUniforms.uLight.value = dampVal(chromeUniforms.uLight.value, isDark ? 0 : 1, 8, dt);
 
-    // 2. Silky gaze & flight-lean damping
-    const ambientX = Math.sin(t * 0.62) * 0.07;
-    const ambientY = Math.cos(t * 0.48) * 0.045;
-    curGazeX = dampVal(curGazeX, targetGazeX + ambientX, 7.5, dt);
-    curGazeY = dampVal(curGazeY, targetGazeY + ambientY, 7.5, dt);
+    // 2. True human eye-head coordination: eyes snap swiftly to cursor, head follows smoothly behind
+    const cursorActive = t - lastPointerMoveAt < 3.0;
+    const ambientX = cursorActive ? Math.sin(t * 0.55) * 0.015 : Math.sin(t * 0.62) * 0.09;
+    const ambientY = cursorActive ? Math.cos(t * 0.45) * 0.01 : Math.cos(t * 0.48) * 0.06;
+
+    eyeGazeX = dampVal(eyeGazeX, targetGazeX + ambientX, 18, dt);
+    eyeGazeY = dampVal(eyeGazeY, targetGazeY + ambientY, 18, dt);
+    curGazeX = dampVal(curGazeX, targetGazeX + ambientX, 8.5, dt);
+    curGazeY = dampVal(curGazeY, targetGazeY + ambientY, 8.5, dt);
     curLeanX = dampVal(curLeanX, targetLeanX, 9, dt);
     curLeanY = dampVal(curLeanY, targetLeanY, 9, dt);
 
     // Feed live cursor tilt directly into MetallicPaint's u_tilt sheen!
-    chromeUniforms.uTilt.value.set(curGazeX * 0.5, -curGazeY * 0.5);
+    chromeUniforms.uTilt.value.set(curGazeX * 0.6, -curGazeY * 0.6);
 
     // 3. Critically-damped springs for lift, squash, mouth, outfits, prop
     smoothDamp(liftSpring, 0.16, dt);
-    smoothDamp(squashSpring, 0.15, dt);
-    smoothDamp(mouthSpring, 0.08, dt);
+    smoothDamp(squashSpring, 0.14, dt);
+    smoothDamp(mouthSpring, 0.055, dt);
 
     propScale.target = prop === "espresso" ? 1 : 0;
     smoothDamp(propScale, 0.22, dt);
@@ -836,12 +852,62 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
       coolGroup.scale.setScalar(cs);
     }
 
-    const idleBob = Math.sin(t * 2.0) * 0.052;
-    rootGroup.position.y = idleBob + liftSpring.value;
+    // Continuous smooth blend across vowel cycle (-1 = "O", 0 = "A", +1 = "E") — ZERO hard step jumps!
+    const vowelCycle = Math.sin(t * 5.2 + Math.sin(t * 2.1) * 0.85);
+    const smoothBand = (v: number, edge0: number, edge1: number) => {
+      const k = Math.max(0, Math.min(1, (v - edge0) / (edge1 - edge0)));
+      return k * k * (3 - 2 * k);
+    };
+    const eBlend = smoothBand(vowelCycle, -0.05, 0.85); // smooth smiling "E" blend
+    const oBlend = smoothBand(-vowelCycle, -0.05, 0.85); // smooth rounded "O" blend
 
-    const sy = Math.max(0.76, Math.min(1.24, squashSpring.value));
-    const sxz = 1 / Math.sqrt(sy);
-    headGroup.scale.set(sxz, sy, sxz);
+    // Smoothly gated phrase envelope so pauses breathe organically
+    const phraseGate = 0.08 + 0.92 * smoothBand(Math.sin(t * 2.15), -0.92, -0.45);
+    const rawSyllable =
+      (0.32 +
+        Math.pow(0.5 + 0.5 * Math.sin(t * 8.2), 1.4) * 0.44 +
+        Math.pow(0.5 + 0.5 * Math.sin(t * 13.6 + 0.9), 1.6) * 0.28 +
+        Math.max(0, Math.sin(t * 3.5)) * 0.2) *
+      phraseGate;
+
+    const targetSpeechOpen = isTalking
+      ? Math.min(1.16, rawSyllable)
+      : expression === "surprised"
+        ? 0.85
+        : 0;
+    mouthSpring.target = targetSpeechOpen;
+    const mOpen = Math.max(0, mouthSpring.value);
+
+    // Subtle speaking head-nod & playful tilt coupled smoothly to syllable energy
+    curSpeechNod = dampVal(curSpeechNod, isTalking ? (mOpen - 0.35) * 0.12 : 0, 7.5, dt);
+    curSpeechTilt = dampVal(curSpeechTilt, isTalking ? Math.sin(t * 2.8) * 0.062 : 0, 6.5, dt);
+
+    const idleBob = Math.sin(t * 2.0) * 0.052;
+    rootGroup.position.y = idleBob + liftSpring.value + (isTalking ? mOpen * 0.022 : 0);
+
+    // Ultra-smooth critically-damped volume-preserving face-shape springs
+    faceHeightSpring.target = isTalking
+      ? 1 + (mOpen - 0.26) * 0.085 - eBlend * 0.032 + oBlend * 0.028
+      : expression === "surprised"
+        ? 1.07
+        : expression === "happy"
+          ? 0.975
+          : 1.0;
+    faceWidthSpring.target = isTalking
+      ? 1 / Math.sqrt(Math.max(0.85, faceHeightSpring.target)) + eBlend * 0.042 - oBlend * 0.024
+      : expression === "surprised"
+        ? 0.96
+        : expression === "happy"
+          ? 1.028
+          : 1.0;
+
+    smoothDamp(faceHeightSpring, 0.24, dt);
+    smoothDamp(faceWidthSpring, 0.24, dt);
+
+    const sy = Math.max(0.76, Math.min(1.24, squashSpring.value * faceHeightSpring.value));
+    const sx = Math.max(0.8, Math.min(1.22, (1 / Math.sqrt(Math.max(0.76, squashSpring.value))) * faceWidthSpring.value));
+    const sz = Math.max(0.8, Math.min(1.22, 1 / Math.sqrt(sy)));
+    headGroup.scale.set(sx, sy, sz);
 
     // Advance tilted-axis 360° spin animation (swaps outfit smoothly mid-turn)
     let spinYaw = 0;
@@ -850,13 +916,11 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     if (isSpinning) {
       spinElapsed += dt;
       const p = Math.min(1, spinElapsed / SPIN_DURATION);
-      // Silky ease-in-out quintic curve for a snappy yet buttery turntable spin
       const eased =
         p < 0.5
           ? 16 * p * p * p * p * p
           : 1 - Math.pow(-2 * p + 2, 5) / 2;
       spinYaw = eased * Math.PI * 2;
-      // Tilted vertical axis arc (leans gracefully into the spin and settles back upright)
       const tiltEnv = Math.sin(p * Math.PI);
       spinTiltZ = tiltEnv * 0.28;
       spinPitchX = tiltEnv * 0.14;
@@ -875,12 +939,12 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     }
 
     const exprTilt = expression === "skeptic" ? 0.11 : expression === "shy" ? -0.09 : 0;
-    curRotY = dampVal(curRotY, curGazeX * 0.34 + curLeanX * 0.18, 9, dt);
-    curRotX = dampVal(curRotX, -curGazeY * 0.22 + curLeanY * 0.14, 9, dt);
+    curRotY = dampVal(curRotY, curGazeX * 0.44 + curLeanX * 0.18, 10, dt);
+    curRotX = dampVal(curRotX, -curGazeY * 0.30 + curLeanY * 0.14 + curSpeechNod, 10, dt);
     curTiltZ = dampVal(
       curTiltZ,
-      Math.sin(t * 1.25) * 0.032 + exprTilt - curLeanX * 0.24,
-      8.5,
+      Math.sin(t * 1.25) * 0.032 + exprTilt + curSpeechTilt - curLeanX * 0.24,
+      9,
       dt,
     );
     headGroup.rotation.set(
@@ -939,17 +1003,27 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     leftEye.starMesh.visible = showStars;
     rightEye.starMesh.visible = showStars;
 
-    // Subtle parallax shift on inner eyes + catchlights following gaze & saccades
-    const gazeDx = curGazeX * 0.032 + curSaccadeX;
-    const gazeDy = curGazeY * 0.024 + curSaccadeY;
+    // Stronger, curved-sphere-hugging cursor gaze + catchlight parallax
+    const gazeDx = eyeGazeX * 0.072 + curSaccadeX;
+    const gazeDy = eyeGazeY * 0.056 + curSaccadeY;
     if (isDizzy) {
-      leftEye.eyeBall.position.set(Math.cos(t * 6.5) * 0.03, Math.sin(t * 6.5) * 0.03, 0);
-      rightEye.eyeBall.position.set(Math.cos(-t * 6.5) * 0.03, Math.sin(-t * 6.5) * 0.03, 0);
+      leftEye.eyeBall.position.set(Math.cos(t * 6.5) * 0.036, Math.sin(t * 6.5) * 0.036, 0);
+      rightEye.eyeBall.position.set(Math.cos(-t * 6.5) * 0.036, Math.sin(-t * 6.5) * 0.036, 0);
     } else {
-      leftEye.eyeBall.position.x = dampVal(leftEye.eyeBall.position.x, gazeDx, 12, dt);
-      leftEye.eyeBall.position.y = dampVal(leftEye.eyeBall.position.y, gazeDy, 12, dt);
-      rightEye.eyeBall.position.x = dampVal(rightEye.eyeBall.position.x, gazeDx, 12, dt);
-      rightEye.eyeBall.position.y = dampVal(rightEye.eyeBall.position.y, gazeDy, 12, dt);
+      leftEye.eyeBall.position.x = dampVal(leftEye.eyeBall.position.x, gazeDx, 20, dt);
+      leftEye.eyeBall.position.y = dampVal(leftEye.eyeBall.position.y, gazeDy, 20, dt);
+      rightEye.eyeBall.position.x = dampVal(rightEye.eyeBall.position.x, gazeDx, 20, dt);
+      rightEye.eyeBall.position.y = dampVal(rightEye.eyeBall.position.y, gazeDy, 20, dt);
+      // Slight curvature roll so oval eyes hug the sphere contour naturally
+      leftEye.eyeBall.rotation.y = eyeGazeX * 0.26;
+      leftEye.eyeBall.rotation.x = -eyeGazeY * 0.2;
+      rightEye.eyeBall.rotation.y = eyeGazeX * 0.26;
+      rightEye.eyeBall.rotation.x = -eyeGazeY * 0.2;
+      // Subtle counter-parallax on specular catchlights for glassy realism
+      leftEye.catchlight.position.x = -0.026 + eyeGazeX * 0.012;
+      leftEye.catchlight.position.y = 0.052 + eyeGazeY * 0.01;
+      rightEye.catchlight.position.x = -0.026 + eyeGazeX * 0.012;
+      rightEye.catchlight.position.y = 0.052 + eyeGazeY * 0.01;
     }
 
     if (showStars) {
@@ -978,18 +1052,19 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     leftEye.group.scale.set(curLeftEyeX, curLeftEyeY, 1);
     rightEye.group.scale.set(curRightEyeX, curRightEyeY, 1);
 
-    // Subtle articulated curved eyebrows active across all emotions
-    const showBrows = !showStars;
-    leftEye.browPivot.visible = showBrows;
-    rightEye.browPivot.visible = showBrows;
-
-    const targetLeftBrowY = isSurprised ? 0.285 : isSkeptic ? 0.19 : isSmug ? 0.215 : isHappy ? 0.235 : isShy ? 0.225 : 0.22;
-    const targetRightBrowY = isSurprised ? 0.285 : isSkeptic ? 0.285 : isSmug ? 0.255 : isWink ? 0.185 : isHappy ? 0.235 : isShy ? 0.225 : 0.22;
+    // Articulated eyebrows react to both mood AND stressed speaking syllables
+    const browTalkLift = isTalking ? Math.max(0, mOpen - 0.3) * 0.055 : 0;
+    const targetLeftBrowY =
+      (isSurprised ? 0.295 : isSkeptic ? 0.19 : isSmug ? 0.215 : isHappy ? 0.24 : isShy ? 0.225 : 0.22) +
+      browTalkLift;
+    const targetRightBrowY =
+      (isSurprised ? 0.295 : isSkeptic ? 0.29 : isSmug ? 0.258 : isWink ? 0.185 : isHappy ? 0.24 : isShy ? 0.225 : 0.22) +
+      browTalkLift * (isSkeptic ? 1.2 : 1);
     const targetLeftBrowRot = isSmug ? -0.14 : isSkeptic ? 0.16 : isShy ? 0.22 : isDizzy ? Math.sin(t * 5) * 0.14 : 0.04;
     const targetRightBrowRot = isSmug ? 0.22 : isSkeptic ? -0.06 : isShy ? -0.22 : isWink ? -0.16 : isDizzy ? Math.cos(t * 5) * 0.14 : -0.04;
 
-    curLeftBrowY = dampVal(curLeftBrowY, targetLeftBrowY, 10, dt);
-    curRightBrowY = dampVal(curRightBrowY, targetRightBrowY, 10, dt);
+    curLeftBrowY = dampVal(curLeftBrowY, targetLeftBrowY, 12, dt);
+    curRightBrowY = dampVal(curRightBrowY, targetRightBrowY, 12, dt);
     curLeftBrowRot = dampVal(curLeftBrowRot, targetLeftBrowRot, 10, dt);
     curRightBrowRot = dampVal(curRightBrowRot, targetRightBrowRot, 10, dt);
 
@@ -998,32 +1073,38 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     leftEye.browPivot.rotation.z = curLeftBrowRot;
     rightEye.browPivot.rotation.z = curRightBrowRot;
 
-    // Soft feathered blush glow (strong on shy, subtle warm tint on happy/wink)
-    const targetBlush = isShy ? 0.72 : isHappy || isWink ? 0.24 : 0;
-    blushMat.opacity = dampVal(blushMat.opacity, targetBlush, 6.5, dt);
+    // Soft feathered blush glow + silky cheek lift blended smoothly with eBlend
+    const targetBlush = Math.min(0.85, (isShy ? 0.72 : isHappy || isWink ? 0.26 : 0) + (isTalking ? eBlend * 0.2 : 0));
+    blushMat.opacity = dampVal(blushMat.opacity, targetBlush, 5.5, dt);
+    const cheekLift = -0.14 + (isTalking ? eBlend * 0.024 : 0);
+    leftBlush.position.y = dampVal(leftBlush.position.y, cheekLift, 6.5, dt);
+    rightBlush.position.y = dampVal(rightBlush.position.y, cheekLift, 6.5, dt);
 
-    // 6. Multi-harmonic organic speech mouth + smooth emotion morphing
-    const speechWave =
-      0.34 +
-      Math.abs(Math.sin(t * 9.8)) * 0.34 +
-      Math.abs(Math.sin(t * 16.4 + 1.1)) * 0.24 +
-      Math.max(0, Math.sin(t * 4.2)) * 0.14;
-    mouthSpring.target = isTalking
-      ? speechWave
-      : isSurprised
-        ? 0.72
-        : 0;
-    const mOpen = mouthSpring.value;
-    if (mOpen > 0.16) {
+    // 6. Silky continuous vowel/viseme speaking mouth + physical jaw drop
+    const targetJawDrop = isTalking ? mOpen * 0.078 : isSurprised ? 0.055 : 0;
+    curJawDrop = dampVal(curJawDrop, targetJawDrop, 11, dt);
+    mouthGroup.position.y = -0.22 - curJawDrop;
+
+    mouthWidthSpring.target = isSurprised
+      ? 0.84
+      : 1.12 + eBlend * 0.34 - oBlend * 0.34 + mOpen * 0.14;
+    mouthHeightSpring.target = isSurprised
+      ? 1.18
+      : 0.4 + oBlend * 0.18 - eBlend * 0.1 + mOpen * (0.78 + oBlend * 0.16 - eBlend * 0.16);
+    smoothDamp(mouthWidthSpring, 0.095, dt);
+    smoothDamp(mouthHeightSpring, 0.09, dt);
+
+    if (mOpen > 0.14) {
       smileCurve.visible = false;
       mouthOpenMesh.visible = true;
-      const vowelWidth = 0.96 + Math.sin(t * 7.2) * 0.16 + mOpen * 0.14;
       mouthOpenMesh.scale.set(
-        isSurprised ? 0.88 : vowelWidth,
-        0.28 + mOpen * 0.78,
-        0.35,
+        Math.max(0.55, mouthWidthSpring.value),
+        Math.max(0.24, mouthHeightSpring.value),
+        0.36,
       );
-      tongueMesh.visible = mOpen > 0.36;
+      mouthOpenMesh.rotation.z = isTalking ? Math.sin(t * 4.1) * 0.07 : 0;
+      tongueMesh.visible = mOpen > 0.28;
+      tongueMesh.position.y = -0.042 - Math.max(0, mouthHeightSpring.value - 0.5) * 0.014;
     } else {
       smileCurve.visible = true;
       mouthOpenMesh.visible = false;
@@ -1041,13 +1122,13 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
       );
       curSmileSx = dampVal(
         curSmileSx,
-        isShy ? 0.76 : isHappy ? 1.12 : isSmug ? 0.92 : 1,
+        isShy ? 0.76 : isHappy ? 1.14 : isSmug ? 0.92 : 1,
         10,
         dt,
       );
       curSmileSy = dampVal(
         curSmileSy,
-        isDizzy ? 0.45 : isHappy ? 1.1 : isShy ? 0.78 : 0.92,
+        isDizzy ? 0.45 : isHappy ? 1.14 : isShy ? 0.78 : 0.94,
         10,
         dt,
       );
@@ -1090,6 +1171,7 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     lookToward: (nx, ny) => {
       targetGazeX = Math.max(-1, Math.min(1, nx));
       targetGazeY = Math.max(-1, Math.min(1, ny));
+      lastPointerMoveAt = (performance.now() - startTime) / 1000;
     },
     hop: (strength = 1) => {
       liftSpring.velocity = 2.0 * strength;

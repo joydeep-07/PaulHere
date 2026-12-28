@@ -392,6 +392,7 @@ html.theme-transition *::after {
   display: inline;
   color: var(--text-main);
   will-change: opacity;
+  transition: opacity 75ms linear;
 }
 
 .buddy-perch-toast {

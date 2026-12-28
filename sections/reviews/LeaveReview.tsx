@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { toast } from "sonner";
 import { useForm, SubmitHandler } from "react-hook-form";
@@ -20,7 +21,14 @@ const createReviewImageFileName = (originalName: string): string => {
   return `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
 };
 
+const subscribeNoop = () => () => {};
+
 export default function LeaveReview() {
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
   const [open, setOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const formRef = useRef<HTMLDivElement | null>(null);
@@ -243,10 +251,12 @@ export default function LeaveReview() {
         Leave a Review
       </Button>
 
-      {/* Drawer Overlay & Content */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
+      {/* Drawer Overlay & Content portaled onto document.body so no section stacking context traps it beneath Buddy */}
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -414,10 +424,15 @@ export default function LeaveReview() {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body,
+        )}
 
       {/* Crop Modal */}
-      {cropModalOpen && imageSrc && (
+      {mounted &&
+        cropModalOpen &&
+        imageSrc &&
+        createPortal(
         <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-black/60 backdrop-blur-xl p-3 sm:p-4">
           <div
             className="relative w-full max-w-xl h-[80vh] sm:h-[85vh] md:h-auto
@@ -489,8 +504,9 @@ export default function LeaveReview() {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }

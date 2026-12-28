@@ -73,11 +73,12 @@ function findVisibleMobileSpot(): HTMLElement | null {
  */
 function detectActiveSectionId(): string | null {
   const vh = window.innerHeight;
-  const focusY = vh * 0.42;
+  const topBound = 68;
+  const bottomBound = vh - 16;
   const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-waypoint]"));
 
   let bestId: string | null = null;
-  let bestDist = Infinity;
+  let bestOverlap = 0;
 
   for (const node of nodes) {
     const id = node.dataset.waypoint;
@@ -98,15 +99,13 @@ function detectActiveSectionId(): string | null {
       }
     }
     if (rect.width === 0 || rect.height === 0) continue;
-    if (rect.bottom < 70 || rect.top > vh - 20) continue;
 
-    // Prefer section containing the reading line; otherwise nearest center
-    const containsFocus = rect.top <= focusY && rect.bottom >= focusY;
-    const centerY = rect.top + rect.height / 2;
-    const dist = containsFocus ? 0 : Math.abs(centerY - focusY);
+    const visibleTop = Math.max(rect.top, topBound);
+    const visibleBottom = Math.min(rect.bottom, bottomBound);
+    const overlap = visibleBottom - visibleTop;
 
-    if (dist < bestDist) {
-      bestDist = dist;
+    if (overlap > 60 && overlap > bestOverlap) {
+      bestOverlap = overlap;
       bestId = id;
     }
   }
@@ -318,19 +317,23 @@ export default function BuddyGuide() {
         ctrl?.setTalking(true);
       }
 
-      // Continuous 60-120fps liquid-ink faded -> dark sweep
+      // Throttled ~30fps state sweep paired with smooth CSS opacity transition
+      // keeps the visual wipe silky at 60-120Hz without starving the main thread.
       const startAt = performance.now();
+      let lastPushAt = 0;
       const stepSweep = (now: number) => {
         const raw = Math.min(1, (now - startAt) / durationMs);
-        // Gentle ease-in-out curve so darkening starts & finishes smoothly
         const eased = raw < 0.5
           ? 2 * raw * raw
           : 1 - Math.pow(-2 * raw + 2, 2) / 2;
 
-        updateBuddyState({
-          revealProgress: eased,
-          isTalking: raw < 0.96,
-        });
+        if (raw >= 1 || now - lastPushAt >= 32) {
+          lastPushAt = now;
+          updateBuddyState({
+            revealProgress: eased,
+            isTalking: raw < 0.96,
+          });
+        }
 
         if (raw < 1) {
           revealRafRef.current = window.requestAnimationFrame(stepSweep);
@@ -458,17 +461,27 @@ export default function BuddyGuide() {
       attributeFilter: ["class", "data-theme"],
     });
 
-    const onPointerMove = (e: PointerEvent) => {
+    // Keep live cursor vector accurate even while scrolling
+    let lastClientX = window.innerWidth / 2;
+    let lastClientY = window.innerHeight / 2;
+    const syncCursorGaze = () => {
       const wrap = wrapperRef.current;
       if (!wrap) return;
       const r = wrap.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const nx = (e.clientX - cx) / Math.max(240, window.innerWidth * 0.4);
-      const ny = -(e.clientY - cy) / Math.max(200, window.innerHeight * 0.4);
-      controller.lookToward(nx, ny);
+      if (r.width === 0 || r.height === 0) return;
+      const dx = lastClientX - (r.left + r.width / 2);
+      const dy = -(lastClientY - (r.top + r.height / 2));
+      // Smooth spherical falloff so Buddy locks accurately onto both near & far cursor positions
+      const denom = Math.hypot(dx, dy, 240);
+      controller.lookToward(dx / denom, dy / denom);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      syncCursorGaze();
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("scroll", syncCursorGaze, { passive: true });
 
     return () => {
       clearLineTimers();
@@ -479,6 +492,7 @@ export default function BuddyGuide() {
       }
       themeObserver.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("scroll", syncCursorGaze);
       controller.dispose();
       sceneRef.current = null;
     };
