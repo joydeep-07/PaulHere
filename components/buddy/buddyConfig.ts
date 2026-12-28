@@ -146,6 +146,22 @@ export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
   },
 };
 
+export const MOBILE_EXPAND_SEQUENCE: readonly {
+  line: string;
+  expression: BuddyExpression;
+  pauseMs?: number;
+}[] = [
+  {
+    line: "Ohh, Hiii I'm Buddy !",
+    expression: "surprised",
+    pauseMs: 850,
+  },
+  {
+    line: "That's Paul He made me. He built me with Antigravity, Codex and a little bit of love. Mostly the first two.",
+    expression: "wink",
+  },
+] as const;
+
 export const HERO_IDLE_LINE =
   "Keep scrolling, there's still a little more to discover down here!";
 

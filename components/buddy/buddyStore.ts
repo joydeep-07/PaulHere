@@ -16,6 +16,10 @@ export interface BuddySnapshot {
   perchLine: string | null;
   /** On `/`, waits until the Hero GSAP loading animation is almost done before leaving Navbar */
   heroIntroReady: boolean;
+  /** On mobile, expands the top Navbar like a ContextMeter card with big Buddy left & text right */
+  mobileExpanded: boolean;
+  /** Line displayed inside the expanded mobile Navbar card */
+  mobileLine: string | null;
   mounted: boolean;
 }
 
@@ -30,6 +34,8 @@ let state: BuddySnapshot = {
   isTalking: false,
   perchLine: null,
   heroIntroReady: false,
+  mobileExpanded: false,
+  mobileLine: null,
   mounted: false,
 };
 

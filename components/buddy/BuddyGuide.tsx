@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import {
   BUDDY_WAYPOINTS,
   HERO_IDLE_LINE,
+  MOBILE_EXPAND_SEQUENCE,
   OUTFIT_SEQUENCE,
   PAGE_GREETINGS,
   type BuddyExpression,
@@ -56,6 +57,13 @@ function findVisiblePerch(): HTMLElement | null {
     if (r.width > 0 && r.height > 0) return el;
   }
   return null;
+}
+
+function findVisibleMobileSpot(): HTMLElement | null {
+  const el = document.querySelector<HTMLElement>("[data-buddy-mobile-spot]");
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 ? el : null;
 }
 
 function isDarkDocument(): boolean {
@@ -139,7 +147,7 @@ export default function BuddyGuide() {
 
       const durationMs = estimateRevealDurationMs(text);
 
-      if (!seatId || opts?.transientPerch) {
+      if (opts?.transientPerch) {
         updateBuddyState({
           expression,
           perchLine: text,
@@ -157,15 +165,42 @@ export default function BuddyGuide() {
         return;
       }
 
-      updateBuddyState({
-        activeSeatId: seatId,
-        seatLine: text,
-        expression,
-        revealProgress: 0,
-        isTalking: true,
-        perchLine: null,
-      });
-      ctrl?.setTalking(true);
+      if (seatId === "__mobile__") {
+        updateBuddyState({
+          expression,
+          mobileLine: text,
+          revealProgress: 0,
+          isTalking: true,
+          perchLine: null,
+        });
+        ctrl?.setTalking(true);
+      } else if (!seatId) {
+        updateBuddyState({
+          expression,
+          perchLine: text,
+          isTalking: true,
+        });
+        ctrl?.setTalking(true);
+        if (perchToastTimerRef.current !== null) {
+          window.clearTimeout(perchToastTimerRef.current);
+        }
+        perchToastTimerRef.current = window.setTimeout(() => {
+          updateBuddyState({ perchLine: null, isTalking: false });
+          ctrl?.setTalking(false);
+          opts?.onComplete?.();
+        }, Math.max(2600, durationMs));
+        return;
+      } else {
+        updateBuddyState({
+          activeSeatId: seatId,
+          seatLine: text,
+          expression,
+          revealProgress: 0,
+          isTalking: true,
+          perchLine: null,
+        });
+        ctrl?.setTalking(true);
+      }
 
       // Continuous 60-120fps liquid-ink faded -> dark sweep
       const startAt = performance.now();
@@ -243,6 +278,7 @@ export default function BuddyGuide() {
     activeSeatRef.current = null;
     hasScrolledRef.current = false;
     clearIdleTimer();
+    updateBuddyState({ mobileExpanded: false, mobileLine: null });
 
     const greeting = PAGE_GREETINGS[pathname];
     if (greeting) {
@@ -297,6 +333,9 @@ export default function BuddyGuide() {
           updateBuddyState({ heroIntroReady: true });
         }
       }
+      if (window.innerWidth < 768 && window.scrollY > 90 && getBuddySnapshot().mobileExpanded) {
+        updateBuddyState({ mobileExpanded: false });
+      }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -338,6 +377,8 @@ export default function BuddyGuide() {
         }
       }
 
+      const mobileExpanded = vw < 768 && getBuddySnapshot().mobileExpanded;
+      const mobileSpot = mobileExpanded ? findVisibleMobileSpot() : null;
       const perch = findVisiblePerch();
       let targetX = vw - 52;
       let targetY = 38;
@@ -345,7 +386,14 @@ export default function BuddyGuide() {
       let nextSeatId: string | null = null;
       let isVisible = true;
 
-      if (bestSpot && bestDist < vh * 0.6) {
+      if (mobileExpanded && mobileSpot) {
+        const r = mobileSpot.getBoundingClientRect();
+        targetX = r.left + r.width / 2;
+        targetY = r.top + r.height / 2;
+        targetScale = Math.max(0.46, (r.width / BASE_CANVAS_PX) * 1.42);
+        nextSeatId = activeSeatRef.current; // preserve current seat id
+        isDockedRef.current = true;
+      } else if (bestSpot && bestDist < vh * 0.6) {
         const r = bestSpot.getBoundingClientRect();
         targetX = r.left + r.width / 2;
         targetY = r.top + r.height / 2;
@@ -435,10 +483,35 @@ export default function BuddyGuide() {
     };
   }, [clearIdleTimer, clearLineTimers, mounted, presentLine]);
 
-  // Tap Buddy to cycle 3D outfits + witty line + spring hop
+  // Tap Buddy: on mobile expand the Navbar first (then tap again to cycle outfits)
   const handleTapBuddy = useCallback(() => {
     hasScrolledRef.current = true;
     clearIdleTimer();
+
+    const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+    if (isMobile && !getBuddySnapshot().mobileExpanded) {
+      updateBuddyState({ mobileExpanded: true });
+      sceneRef.current?.hop(1.15);
+      const playStep = (stepIdx: number) => {
+        if (!getBuddySnapshot().mobileExpanded) return;
+        const beat = MOBILE_EXPAND_SEQUENCE[stepIdx];
+        if (!beat) return;
+        const nextBeat = MOBILE_EXPAND_SEQUENCE[stepIdx + 1];
+        presentLine("__mobile__", beat.line, beat.expression, {
+          hop: stepIdx === 0 ? false : true,
+          onComplete: nextBeat
+            ? () => {
+                sequenceTimerRef.current = window.setTimeout(
+                  () => playStep(stepIdx + 1),
+                  beat.pauseMs ?? 850,
+                );
+              }
+            : undefined,
+        });
+      };
+      playStep(0);
+      return;
+    }
 
     const nextIdx = (outfitIdxRef.current + 1) % OUTFIT_SEQUENCE.length;
     outfitIdxRef.current = nextIdx;
@@ -447,6 +520,11 @@ export default function BuddyGuide() {
     sceneRef.current?.setOutfit(outfitMeta.id);
     sceneRef.current?.hop(1.35);
     updateBuddyState({ outfit: outfitMeta.id });
+
+    if (isMobile && getBuddySnapshot().mobileExpanded) {
+      presentLine("__mobile__", outfitMeta.line, outfitMeta.expression, { hop: false });
+      return;
+    }
 
     const seatId = activeSeatRef.current;
     if (seatId && isDockedRef.current) {
@@ -488,7 +566,7 @@ export default function BuddyGuide() {
         </button>
       </div>
 
-      {snap.perchLine && (
+      {snap.perchLine && !snap.mobileExpanded && (
         <div
           role="status"
           aria-live="polite"
