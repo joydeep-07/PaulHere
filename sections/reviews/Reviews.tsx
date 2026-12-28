@@ -83,7 +83,7 @@ const SETTLE_SPRING = {
 const AUTO_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const Reviews: React.FC = () => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLElement | null>(null);
   const trackWrapperRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
 
@@ -732,7 +732,7 @@ const Reviews: React.FC = () => {
   const currentSlide = totalSlides > 0 ? activeRealIndex + 1 : 0;
 
   return (
-    <div
+    <section
       ref={containerRef}
       className="py-8 md:py-12 lg:py-16 flex justify-center px-2 sm:px-6 lg:px-8 overflow-hidden"
     >
@@ -934,7 +934,7 @@ const Reviews: React.FC = () => {
           <LeaveReview />
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

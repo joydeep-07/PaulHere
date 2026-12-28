@@ -252,7 +252,7 @@ export default function LeaveReview() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.24, ease: [0.4, 0, 0.2, 1] }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-50 bg-black/10 backdrop-blur-[3px] flex justify-start items-end md:items-stretch"
+            className="fixed inset-0 z-[9995] bg-black/10 backdrop-blur-[3px] flex justify-start items-end md:items-stretch"
           >
             <motion.div
               variants={getDrawerVariants()}
@@ -418,7 +418,7 @@ export default function LeaveReview() {
 
       {/* Crop Modal */}
       {cropModalOpen && imageSrc && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-3 sm:p-4">
+        <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-black/60 backdrop-blur-xl p-3 sm:p-4">
           <div
             className="relative w-full max-w-xl h-[80vh] sm:h-[85vh] md:h-auto
             flex flex-col overflow-hidden rounded-xl border border-white/10
