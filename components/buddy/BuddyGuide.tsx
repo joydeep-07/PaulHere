@@ -391,6 +391,7 @@ export default function BuddyGuide() {
     (isManualTap = false) => {
       if (typeof window === "undefined" || window.innerWidth >= 768) return;
       if (isScrollingRef.current && !isManualTap) return;
+      if (getBuddySnapshot().mobileExpanded && !isManualTap) return;
 
       const sectionId = detectActiveSectionId();
       const sectionKey = sectionId ?? `route:${pathname}`;
@@ -541,7 +542,10 @@ export default function BuddyGuide() {
     const onVoiceEnabled = () => {
       const s = getBuddySnapshot();
       if (s.mobileExpanded && s.mobileLine) {
-        presentLine("__mobile__", s.mobileLine, s.expression, { hop: false });
+        presentLine("__mobile__", s.mobileLine, s.expression, {
+          hop: false,
+          onComplete: () => scheduleMobileCollapse(850),
+        });
       } else if (activeSeatRef.current && s.seatLine) {
         presentLine(activeSeatRef.current, s.seatLine, s.expression, { hop: false });
       } else if (s.perchLine) {
@@ -559,7 +563,7 @@ export default function BuddyGuide() {
     };
     window.addEventListener("buddy:voice-enabled", onVoiceEnabled);
     return () => window.removeEventListener("buddy:voice-enabled", onVoiceEnabled);
-  }, [mounted, presentLine]);
+  }, [mounted, presentLine, scheduleMobileCollapse]);
 
   // Reset state on route navigation & trigger contextual greeting once settled (and not scrolling)
   useEffect(() => {
@@ -658,25 +662,27 @@ export default function BuddyGuide() {
         isScrollingRef.current = true;
         clearScrollIdle();
 
-        // Never stay expanded while actively scrolling — smoothly contract right away
-        if (getBuddySnapshot().mobileExpanded) {
-          clearLineTimers();
-          stopInworldSpeech();
-          updateBuddyState({ mobileExpanded: false });
+        // Keep the expanded navbar open while Buddy is speaking so scrolling never interrupts him;
+        // `scheduleMobileCollapse` automatically contracts it once Buddy finishes talking.
+        if (!getBuddySnapshot().mobileExpanded) {
+          // Wait until user stops scrolling before expanding with the visible section's line
+          scrollIdleTimerRef.current = window.setTimeout(() => {
+            isScrollingRef.current = false;
+            if (
+              window.location.pathname === "/" &&
+              !getBuddySnapshot().heroIntroReady &&
+              window.scrollY < 40
+            ) {
+              return;
+            }
+            openMobileBuddyForCurrentSection(false);
+          }, 280);
+        } else {
+          // Track when scrolling settles without interrupting Buddy's active line
+          scrollIdleTimerRef.current = window.setTimeout(() => {
+            isScrollingRef.current = false;
+          }, 280);
         }
-
-        // Wait until user stops scrolling before expanding with the visible section's line
-        scrollIdleTimerRef.current = window.setTimeout(() => {
-          isScrollingRef.current = false;
-          if (
-            window.location.pathname === "/" &&
-            !getBuddySnapshot().heroIntroReady &&
-            window.scrollY < 40
-          ) {
-            return;
-          }
-          openMobileBuddyForCurrentSection(false);
-        }, 280);
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
