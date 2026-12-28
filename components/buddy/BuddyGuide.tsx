@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   BUDDY_WAYPOINTS,
   HERO_IDLE_LINE,
@@ -140,6 +141,7 @@ export default function BuddyGuide() {
     getBuddySnapshot,
   );
   const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const headMountRef = useRef<HTMLSpanElement>(null);
@@ -157,6 +159,39 @@ export default function BuddyGuide() {
   const mobileOpenScrollYRef = useRef<number>(0);
 
   const [perchBubblePos, setPerchBubblePos] = useState<{ top: number; right: number } | null>(null);
+  const [hoverTip, setHoverTip] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    placeBelow: boolean;
+  }>({ visible: false, x: 0, y: 0, placeBelow: false });
+  const isHoveredRef = useRef(false);
+
+  const updateHoverTipPosition = useCallback(() => {
+    const wrap = wrapperRef.current;
+    if (!wrap) return;
+    const r = wrap.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return;
+
+    const placeBelow = r.top < 78;
+    const rawX = r.left + r.width / 2;
+    const clampedX = Math.max(96, Math.min(window.innerWidth - 96, rawX));
+    const y = placeBelow ? r.bottom + 10 : r.top - 10;
+
+    setHoverTip((prev) =>
+      prev.visible &&
+      prev.placeBelow === placeBelow &&
+      Math.abs(prev.x - clampedX) < 1 &&
+      Math.abs(prev.y - y) < 1
+        ? prev
+        : { visible: true, x: clampedX, y, placeBelow },
+    );
+  }, []);
+
+  const hideHoverTip = useCallback(() => {
+    isHoveredRef.current = false;
+    setHoverTip((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+  }, []);
 
   const clearLineTimers = useCallback(() => {
     if (revealRafRef.current !== null) {
@@ -371,6 +406,9 @@ export default function BuddyGuide() {
     let lastTime = performance.now();
 
     const onScroll = () => {
+      if (isHoveredRef.current) {
+        hideHoverTip();
+      }
       if (window.scrollY > 40) {
         hasScrolledRef.current = true;
         clearIdleTimer();
@@ -534,6 +572,9 @@ export default function BuddyGuide() {
             : { top, right },
         );
       }
+      if (isHoveredRef.current) {
+        updateHoverTipPosition();
+      }
     };
 
     rafId = requestAnimationFrame(tick);
@@ -541,10 +582,11 @@ export default function BuddyGuide() {
       cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [clearIdleTimer, clearLineTimers, mounted, presentLine]);
+  }, [clearIdleTimer, clearLineTimers, hideHoverTip, mounted, presentLine, updateHoverTipPosition]);
 
   // Tap Buddy: on mobile expand Navbar with contextual message from current page/section (reusing desktop config)
   const handleTapBuddy = useCallback(() => {
+    hideHoverTip();
     hasScrolledRef.current = true;
     clearIdleTimer();
 
@@ -655,9 +697,17 @@ export default function BuddyGuide() {
         transientPerch: true,
       });
     }
-  }, [clearIdleTimer, pathname, presentLine]);
+  }, [clearIdleTimer, hideHoverTip, pathname, presentLine]);
 
   if (!mounted) return null;
+
+  const tipSpring = reduceMotion
+    ? { duration: 0 }
+    : { type: "spring" as const, duration: 0.3, bounce: 0.14 };
+
+  const curOutfitIdx = OUTFIT_SEQUENCE.findIndex((o) => o.id === snap.outfit);
+  const nextOutfit =
+    OUTFIT_SEQUENCE[(curOutfitIdx + 1) % OUTFIT_SEQUENCE.length];
 
   return createPortal(
     <>
@@ -673,9 +723,23 @@ export default function BuddyGuide() {
         <button
           type="button"
           onClick={handleTapBuddy}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== "mouse") return;
+            isHoveredRef.current = true;
+            updateHoverTipPosition();
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== "mouse") return;
+            hideHoverTip();
+          }}
+          onFocus={(e) => {
+            if (!e.currentTarget.matches(":focus-visible")) return;
+            isHoveredRef.current = true;
+            updateHoverTipPosition();
+          }}
+          onBlur={hideHoverTip}
           data-buddy-toggle=""
           aria-label="Buddy, the site's guide: tap him for a change of outfit"
-          title="Tap Buddy to change outfit"
           className="buddy-body group cursor-pointer focus-visible:outline-none"
         >
           <span
@@ -685,6 +749,67 @@ export default function BuddyGuide() {
           />
         </button>
       </div>
+
+      {/* Smooth motion hover message box replacing the native browser title tooltip */}
+      <AnimatePresence>
+        {hoverTip.visible && !snap.mobileExpanded && (
+          <div
+            key="buddy-hover-tip-anchor"
+            style={{
+              left: `${hoverTip.x}px`,
+              top: `${hoverTip.y}px`,
+            }}
+            className={`pointer-events-none fixed z-[70] hidden -translate-x-1/2 md:block ${
+              hoverTip.placeBelow ? "translate-y-0" : "-translate-y-full"
+            }`}
+          >
+            <motion.div
+              role="tooltip"
+              initial={{
+                opacity: 0,
+                y: hoverTip.placeBelow ? -6 : 6,
+                scale: 0.94,
+              }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                scale: 1,
+              }}
+              exit={{
+                opacity: 0,
+                y: hoverTip.placeBelow ? -4 : 4,
+                scale: 0.96,
+              }}
+              transition={tipSpring}
+              style={{
+                boxShadow: "var(--shadow-popover)",
+                transformOrigin: hoverTip.placeBelow ? "top center" : "bottom center",
+              }}
+              className="relative flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-popover)] px-3 py-1.5 backdrop-blur-xl"
+            >
+              {/* Pointer arrow */}
+              <span
+                aria-hidden="true"
+                className={`absolute left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-[var(--border-subtle)] bg-[var(--bg-popover)] ${
+                  hoverTip.placeBelow
+                    ? "-top-[5px] border-t border-l"
+                    : "-bottom-[5px] border-r border-b"
+                }`}
+              />
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--google-green)]"
+              />
+              <span className="whitespace-nowrap text-[11.5px] font-medium tracking-[-0.01em] text-[var(--text-main)]">
+                Tap Buddy for{" "}
+                <span className="text-[var(--text-secondary)]">
+                  {nextOutfit?.label ?? "a new look"}
+                </span>
+              </span>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {snap.perchLine && !snap.mobileExpanded && (
         <div
