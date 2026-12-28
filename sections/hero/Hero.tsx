@@ -22,6 +22,7 @@ import AccentHeader from "@/components/ui/AccentHeader";
 import Slide, { SlideItem } from "@/components/ui/Slide";
 import { DottedGlowBackground } from "@/components/ui/dotted-glow-background";
 import BuddySeat from "@/components/buddy/BuddySeat";
+import { updateBuddyState } from "@/components/buddy/buddyStore";
 import Me from "./Me";
 import { easeInOut } from "framer-motion";
 
@@ -89,6 +90,9 @@ export default function Hero() {
       gsap.set(".social-btn", { y: 24, opacity: 0 });
       gsap.set(".about-btn", { y: 24, opacity: 0 });
       gsap.set(".hero-marquee", { y: 20, opacity: 0 });
+
+      // Keep Buddy parked in the Navbar until the hero entrance is about to finish
+      updateBuddyState({ heroIntroReady: false });
 
       const tl = gsap.timeline({
         defaults: { ease: "power3.inOut" },
@@ -170,7 +174,19 @@ export default function Hero() {
             clearProps: "transform,opacity",
           },
           "-=0.55",
+        )
+        // Release Buddy from the Navbar right as the hero animation is about to finish
+        .call(
+          () => {
+            updateBuddyState({ heroIntroReady: true });
+          },
+          [],
+          "-=0.45",
         );
+
+      return () => {
+        updateBuddyState({ heroIntroReady: true });
+      };
     },
     { scope: containerRef },
   );

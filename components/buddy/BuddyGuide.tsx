@@ -258,11 +258,14 @@ export default function BuddyGuide() {
     }
 
     if (pathname === "/") {
+      // Wait for Hero GSAP animation to finish before scheduling idle nudge
       idleTimerRef.current = window.setTimeout(() => {
         if (!hasScrolledRef.current && activeSeatRef.current === "hero") {
           presentLine("hero", HERO_IDLE_LINE, "skeptic", { hop: true });
         }
-      }, 11500);
+      }, 15000);
+    } else {
+      updateBuddyState({ heroIntroReady: true });
     }
 
     return () => clearIdleTimer();
@@ -272,13 +275,15 @@ export default function BuddyGuide() {
   useEffect(() => {
     if (!mounted) return;
 
+    const initialPerch = findVisiblePerch();
+    const initialRect = initialPerch?.getBoundingClientRect();
     const posSpring: VecSpring = {
-      x: window.innerWidth - 120,
-      y: 36,
+      x: initialRect ? initialRect.left + initialRect.width / 2 : window.innerWidth - 120,
+      y: initialRect ? initialRect.top + initialRect.height / 2 : 36,
       vx: 0,
       vy: 0,
     };
-    let curScale = 0.24;
+    let curScale = initialRect ? Math.max(0.2, (initialRect.width / BASE_CANVAS_PX) * 1.15) : 0.24;
     let velScale = 0;
     let rafId = 0;
     let lastTime = performance.now();
@@ -287,6 +292,10 @@ export default function BuddyGuide() {
       if (window.scrollY > 40) {
         hasScrolledRef.current = true;
         clearIdleTimer();
+        // If user scrolls early during Hero loading, release Buddy immediately
+        if (!getBuddySnapshot().heroIntroReady) {
+          updateBuddyState({ heroIntroReady: true });
+        }
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -310,15 +319,22 @@ export default function BuddyGuide() {
       let bestSpot: HTMLElement | null = null;
       let bestDist = Infinity;
 
-      for (const spot of spots) {
-        const rect = spot.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) continue;
-        if (rect.bottom < 74 || rect.top > vh - 36) continue;
-        const centerY = rect.top + rect.height / 2;
-        const dist = Math.abs(centerY - focusY);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestSpot = spot;
+      const onHomeWaitingForIntro =
+        window.location.pathname === "/" &&
+        !getBuddySnapshot().heroIntroReady &&
+        window.scrollY < 40;
+
+      if (!onHomeWaitingForIntro) {
+        for (const spot of spots) {
+          const rect = spot.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          if (rect.bottom < 74 || rect.top > vh - 36) continue;
+          const centerY = rect.top + rect.height / 2;
+          const dist = Math.abs(centerY - focusY);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestSpot = spot;
+          }
         }
       }
 

@@ -14,6 +14,8 @@ export interface BuddySnapshot {
   isTalking: boolean;
   /** Brief floating toast line shown beside the perch when tapping Buddy while perched */
   perchLine: string | null;
+  /** On `/`, waits until the Hero GSAP loading animation is almost done before leaving Navbar */
+  heroIntroReady: boolean;
   mounted: boolean;
 }
 
@@ -27,6 +29,7 @@ let state: BuddySnapshot = {
   revealProgress: 0,
   isTalking: false,
   perchLine: null,
+  heroIntroReady: false,
   mounted: false,
 };
 
