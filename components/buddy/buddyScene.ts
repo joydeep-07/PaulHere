@@ -432,17 +432,38 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
   const headMesh = new THREE.Mesh(headGeo, chromeMat);
   headGroup.add(headMesh);
 
-  // Shiny dark obsidian facial features with crisp contrast over bright silver
+  // Shiny obsidian facial materials + soft radial blush texture
   const inkMat = new THREE.MeshStandardMaterial({
-    color: 0x0b0d12,
-    roughness: 0.2,
-    metalness: 0.25,
+    color: 0x090b10,
+    roughness: 0.14,
+    metalness: 0.28,
   });
   const glossMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const softGlossMat = new THREE.MeshBasicMaterial({
+    color: 0xdff0ff,
+    transparent: true,
+    opacity: 0.72,
+  });
+
+  // Soft feathered radial blush texture (no hard pink circle edges)
+  const blushCanvas = document.createElement("canvas");
+  blushCanvas.width = 128;
+  blushCanvas.height = 128;
+  const bctx = blushCanvas.getContext("2d");
+  if (bctx) {
+    const grad = bctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+    grad.addColorStop(0, "rgba(255, 130, 158, 0.95)");
+    grad.addColorStop(0.45, "rgba(255, 145, 170, 0.48)");
+    grad.addColorStop(1, "rgba(255, 145, 170, 0)");
+    bctx.fillStyle = grad;
+    bctx.fillRect(0, 0, 128, 128);
+  }
+  const blushTex = new THREE.CanvasTexture(blushCanvas);
   const blushMat = new THREE.MeshBasicMaterial({
-    color: 0xff8fa3,
+    map: blushTex,
     transparent: true,
     opacity: 0,
+    depthWrite: false,
   });
   const starMat = new THREE.MeshBasicMaterial({ color: 0xfbbc05 });
 
@@ -451,7 +472,7 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
 
   const createEye = (side: -1 | 1) => {
     const g = new THREE.Group();
-    const angleX = side * 0.31;
+    const angleX = side * 0.30;
     const angleY = 0.08;
     const r = 0.99;
     g.position.set(
@@ -461,69 +482,118 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     );
     g.lookAt(g.position.clone().multiplyScalar(2));
 
-    const pupilGeo = new THREE.CapsuleGeometry(0.085, 0.11, 8, 16);
-    const pupil = new THREE.Mesh(pupilGeo, inkMat);
-    g.add(pupil);
+    // Inner eye pivot for subtle independent gaze saccades
+    const eyeBall = new THREE.Group();
+    g.add(eyeBall);
 
+    const pupilGeo = new THREE.CapsuleGeometry(0.084, 0.112, 10, 18);
+    const pupil = new THREE.Mesh(pupilGeo, inkMat);
+    eyeBall.add(pupil);
+
+    // Primary crisp studio catchlight
     const catchlight = new THREE.Mesh(
-      new THREE.SphereGeometry(0.026, 10, 10),
+      new THREE.SphereGeometry(0.028, 12, 12),
       glossMat,
     );
-    catchlight.position.set(-0.028, 0.048, 0.078);
-    g.add(catchlight);
+    catchlight.position.set(-0.028, 0.052, 0.078);
+    eyeBall.add(catchlight);
 
+    // Secondary soft lower-right glint for glassy depth
+    const catchlightSub = new THREE.Mesh(
+      new THREE.SphereGeometry(0.013, 10, 10),
+      softGlossMat,
+    );
+    catchlightSub.position.set(0.032, -0.044, 0.076);
+    eyeBall.add(catchlightSub);
+
+    // Curved happy/wink arc shown during winks & big smiles
+    const winkArc = new THREE.Mesh(
+      new THREE.TorusGeometry(0.095, 0.022, 10, 24, Math.PI),
+      inkMat,
+    );
+    winkArc.position.set(0, -0.02, 0.04);
+    winkArc.visible = false;
+    g.add(winkArc);
+
+    // Star overlay for starry expression
     const starMesh = new THREE.Mesh(
-      new THREE.ShapeGeometry(createStarShape(0.115, 0.052, 5)),
+      new THREE.ShapeGeometry(createStarShape(0.118, 0.054, 5)),
       starMat,
     );
     starMesh.position.set(0, 0, 0.095);
     starMesh.visible = false;
     g.add(starMesh);
 
+    // Softly articulated eyebrow (always live, subtly responds to every mood)
+    const browPivot = new THREE.Group();
+    browPivot.position.set(0, 0.21, 0.02);
     const brow = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.024, 0.15, 6, 10),
+      new THREE.TorusGeometry(0.13, 0.018, 8, 22, Math.PI * 0.56),
       inkMat,
     );
-    brow.rotation.z = Math.PI / 2;
-    brow.position.set(0, 0.19, 0.02);
-    brow.visible = false;
-    g.add(brow);
+    brow.rotation.z = Math.PI * 0.22;
+    brow.position.y = -0.09;
+    browPivot.add(brow);
+    g.add(browPivot);
 
     faceGroup.add(g);
-    return { group: g, pupil, catchlight, starMesh, brow };
+    return {
+      group: g,
+      eyeBall,
+      pupil,
+      catchlight,
+      catchlightSub,
+      winkArc,
+      starMesh,
+      browPivot,
+      brow,
+    };
   };
 
   const leftEye = createEye(-1);
   const rightEye = createEye(1);
 
-  const blushGeo = new THREE.CircleGeometry(0.09, 20);
+  const blushGeo = new THREE.PlaneGeometry(0.32, 0.22);
   const leftBlush = new THREE.Mesh(blushGeo, blushMat);
-  leftBlush.position.set(-0.46, -0.14, 0.88);
-  leftBlush.lookAt(-0.92, -0.28, 1.76);
+  leftBlush.position.set(-0.46, -0.14, 0.885);
+  leftBlush.lookAt(-0.92, -0.28, 1.77);
   const rightBlush = new THREE.Mesh(blushGeo, blushMat);
-  rightBlush.position.set(0.46, -0.14, 0.88);
-  rightBlush.lookAt(0.92, -0.28, 1.76);
+  rightBlush.position.set(0.46, -0.14, 0.885);
+  rightBlush.lookAt(0.92, -0.28, 1.77);
   faceGroup.add(leftBlush, rightBlush);
 
   const mouthGroup = new THREE.Group();
-  mouthGroup.position.set(0, -0.24, 0.975);
+  mouthGroup.position.set(0, -0.23, 0.978);
   mouthGroup.rotation.x = 0.24;
   faceGroup.add(mouthGroup);
 
   const smileCurve = new THREE.Mesh(
-    new THREE.TorusGeometry(0.125, 0.024, 12, 28, Math.PI),
+    new THREE.TorusGeometry(0.125, 0.023, 12, 32, Math.PI),
     inkMat,
   );
   smileCurve.rotation.z = Math.PI;
   mouthGroup.add(smileCurve);
 
+  // Soft inner mouth with subtle warm tongue hint when open wide / talking
   const mouthOpenMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.095, 16, 16),
+    new THREE.SphereGeometry(0.095, 18, 18),
     inkMat,
   );
   mouthOpenMesh.scale.set(1.15, 0.65, 0.35);
   mouthOpenMesh.visible = false;
   mouthGroup.add(mouthOpenMesh);
+
+  const tongueMat = new THREE.MeshStandardMaterial({
+    color: 0xe66e7a,
+    roughness: 0.4,
+  });
+  const tongueMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.056, 14, 12),
+    tongueMat,
+  );
+  tongueMesh.position.set(0, -0.042, 0.022);
+  tongueMesh.scale.set(1.15, 0.52, 0.35);
+  mouthOpenMesh.add(tongueMesh);
 
   // =========================================================================
   // 3D OUTFITS (Dapper + Cool — hard hat removed)
@@ -677,6 +747,18 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
   let nextBlinkAt = 2.4 + Math.random() * 2.6;
   let blinkProgress = 0;
   let isBlinking = false;
+  let pendingDoubleBlink = false;
+
+  // Natural micro eye-saccade offsets
+  let nextSaccadeAt = 1.8 + Math.random() * 2.2;
+  let saccadeX = 0;
+  let saccadeY = 0;
+  let curSaccadeX = 0;
+  let curSaccadeY = 0;
+  let curLeftBrowY = 0.21;
+  let curRightBrowY = 0.21;
+  let curLeftBrowRot = 0;
+  let curRightBrowRot = 0;
 
   const liftSpring: SmoothSpring = { value: 0, velocity: 0, target: 0 };
   const squashSpring: SmoothSpring = { value: 1, velocity: 0, target: 1 };
@@ -807,22 +889,36 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
       curTiltZ + spinTiltZ,
     );
 
-    // 4. Blinking
+    // 4. Natural blinking (with occasional realistic double-blink) & micro saccades
+    if (t >= nextSaccadeAt) {
+      saccadeX = (Math.random() - 0.5) * 0.036;
+      saccadeY = (Math.random() - 0.5) * 0.022;
+      nextSaccadeAt = t + 1.4 + Math.random() * 2.8;
+    }
+    curSaccadeX = dampVal(curSaccadeX, saccadeX, 16, dt);
+    curSaccadeY = dampVal(curSaccadeY, saccadeY, 16, dt);
+
     if (t >= nextBlinkAt && !isBlinking) {
       isBlinking = true;
       blinkProgress = 0;
+      pendingDoubleBlink = Math.random() < 0.24;
     }
     if (isBlinking) {
-      blinkProgress += dt * 10.5;
+      blinkProgress += dt * 11.5;
       if (blinkProgress >= Math.PI) {
         isBlinking = false;
         blinkProgress = 0;
-        nextBlinkAt = t + 2.6 + Math.random() * 3.6;
+        if (pendingDoubleBlink) {
+          pendingDoubleBlink = false;
+          nextBlinkAt = t + 0.14;
+        } else {
+          nextBlinkAt = t + 2.4 + Math.random() * 3.8;
+        }
       }
     }
-    const blinkScale = isBlinking ? Math.max(0.08, Math.cos(blinkProgress) * 0.5 + 0.5) : 1;
+    const blinkScale = isBlinking ? Math.max(0.06, Math.cos(blinkProgress) * 0.5 + 0.5) : 1;
 
-    // 5. Smoothly morphed expressions
+    // 5. Lifelike smoothly morphed expressions (Duchenne eye squint, curved wink, articulated brows)
     const showStars = expression === "starry";
     const isWink = expression === "wink";
     const isSmug = expression === "smug";
@@ -830,81 +926,131 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     const isSurprised = expression === "surprised";
     const isDizzy = expression === "dizzy";
     const isShy = expression === "shy";
+    const isHappy = expression === "happy";
 
     leftEye.pupil.visible = !showStars;
-    rightEye.pupil.visible = !showStars;
+    rightEye.pupil.visible = !showStars && !isWink;
+    leftEye.catchlight.visible = !showStars && !isDizzy;
+    leftEye.catchlightSub.visible = !showStars && !isDizzy;
+    rightEye.catchlight.visible = !showStars && !isDizzy && !isWink;
+    rightEye.catchlightSub.visible = !showStars && !isDizzy && !isWink;
+    leftEye.winkArc.visible = false;
+    rightEye.winkArc.visible = isWink;
     leftEye.starMesh.visible = showStars;
     rightEye.starMesh.visible = showStars;
-    leftEye.catchlight.visible = !showStars && !isDizzy;
-    rightEye.catchlight.visible = !showStars && !isDizzy;
-    leftEye.brow.visible = isSmug || isSkeptic;
-    rightEye.brow.visible = isSmug || isSkeptic;
+
+    // Subtle parallax shift on inner eyes + catchlights following gaze & saccades
+    const gazeDx = curGazeX * 0.032 + curSaccadeX;
+    const gazeDy = curGazeY * 0.024 + curSaccadeY;
+    if (isDizzy) {
+      leftEye.eyeBall.position.set(Math.cos(t * 6.5) * 0.03, Math.sin(t * 6.5) * 0.03, 0);
+      rightEye.eyeBall.position.set(Math.cos(-t * 6.5) * 0.03, Math.sin(-t * 6.5) * 0.03, 0);
+    } else {
+      leftEye.eyeBall.position.x = dampVal(leftEye.eyeBall.position.x, gazeDx, 12, dt);
+      leftEye.eyeBall.position.y = dampVal(leftEye.eyeBall.position.y, gazeDy, 12, dt);
+      rightEye.eyeBall.position.x = dampVal(rightEye.eyeBall.position.x, gazeDx, 12, dt);
+      rightEye.eyeBall.position.y = dampVal(rightEye.eyeBall.position.y, gazeDy, 12, dt);
+    }
 
     if (showStars) {
       leftEye.starMesh.rotation.z = t * 1.25;
       rightEye.starMesh.rotation.z = -t * 1.25;
     }
 
-    if (isDizzy) {
-      leftEye.pupil.position.set(Math.cos(t * 6.5) * 0.028, Math.sin(t * 6.5) * 0.028, 0);
-      rightEye.pupil.position.set(Math.cos(-t * 6.5) * 0.028, Math.sin(-t * 6.5) * 0.028, 0);
-    } else {
-      leftEye.pupil.position.x = dampVal(leftEye.pupil.position.x, 0, 12, dt);
-      leftEye.pupil.position.y = dampVal(leftEye.pupil.position.y, 0, 12, dt);
-      rightEye.pupil.position.x = dampVal(rightEye.pupil.position.x, 0, 12, dt);
-      rightEye.pupil.position.y = dampVal(rightEye.pupil.position.y, 0, 12, dt);
-    }
-
-    const baseEyeY = isSurprised ? 1.22 : isSmug ? 0.72 : 1.0;
-    const tLeftX = isSurprised ? 1.14 : 1;
+    const baseEyeY = isSurprised
+      ? 1.22
+      : isSmug
+        ? 0.72
+        : isHappy
+          ? 0.92
+          : isShy
+            ? 0.88
+            : 1.0;
+    const baseEyeX = isSurprised ? 1.12 : isHappy ? 1.04 : 1.0;
     const tLeftY = baseEyeY * blinkScale;
-    const tRightX = isSurprised ? 1.14 : 1;
-    const tRightY = isWink ? 0.14 : baseEyeY * blinkScale * (isSkeptic ? 0.68 : 1);
+    const tRightY = isWink ? 1.0 : baseEyeY * blinkScale * (isSkeptic ? 0.68 : 1);
 
-    curLeftEyeX = dampVal(curLeftEyeX, tLeftX, 14, dt);
-    curLeftEyeY = dampVal(curLeftEyeY, tLeftY, 18, dt);
-    curRightEyeX = dampVal(curRightEyeX, tRightX, 14, dt);
-    curRightEyeY = dampVal(curRightEyeY, tRightY, 18, dt);
+    curLeftEyeX = dampVal(curLeftEyeX, baseEyeX, 14, dt);
+    curLeftEyeY = dampVal(curLeftEyeY, tLeftY, 20, dt);
+    curRightEyeX = dampVal(curRightEyeX, isWink ? 1.0 : baseEyeX, 14, dt);
+    curRightEyeY = dampVal(curRightEyeY, tRightY, 20, dt);
 
     leftEye.group.scale.set(curLeftEyeX, curLeftEyeY, 1);
     rightEye.group.scale.set(curRightEyeX, curRightEyeY, 1);
 
-    if (isSmug) {
-      leftEye.brow.rotation.z = Math.PI / 2 - 0.18;
-      rightEye.brow.rotation.z = Math.PI / 2 + 0.18;
-    } else if (isSkeptic) {
-      leftEye.brow.rotation.z = Math.PI / 2 + 0.22;
-      rightEye.brow.rotation.z = Math.PI / 2 - 0.1;
-      rightEye.brow.position.y = 0.25;
-    } else {
-      leftEye.brow.position.y = 0.19;
-      rightEye.brow.position.y = 0.19;
-    }
+    // Subtle articulated curved eyebrows active across all emotions
+    const showBrows = !showStars;
+    leftEye.browPivot.visible = showBrows;
+    rightEye.browPivot.visible = showBrows;
 
-    blushMat.opacity = dampVal(blushMat.opacity, isShy ? 0.44 : 0, 7, dt);
+    const targetLeftBrowY = isSurprised ? 0.285 : isSkeptic ? 0.19 : isSmug ? 0.215 : isHappy ? 0.235 : isShy ? 0.225 : 0.22;
+    const targetRightBrowY = isSurprised ? 0.285 : isSkeptic ? 0.285 : isSmug ? 0.255 : isWink ? 0.185 : isHappy ? 0.235 : isShy ? 0.225 : 0.22;
+    const targetLeftBrowRot = isSmug ? -0.14 : isSkeptic ? 0.16 : isShy ? 0.22 : isDizzy ? Math.sin(t * 5) * 0.14 : 0.04;
+    const targetRightBrowRot = isSmug ? 0.22 : isSkeptic ? -0.06 : isShy ? -0.22 : isWink ? -0.16 : isDizzy ? Math.cos(t * 5) * 0.14 : -0.04;
 
-    // 6. Smooth mouth talking / morphing
+    curLeftBrowY = dampVal(curLeftBrowY, targetLeftBrowY, 10, dt);
+    curRightBrowY = dampVal(curRightBrowY, targetRightBrowY, 10, dt);
+    curLeftBrowRot = dampVal(curLeftBrowRot, targetLeftBrowRot, 10, dt);
+    curRightBrowRot = dampVal(curRightBrowRot, targetRightBrowRot, 10, dt);
+
+    leftEye.browPivot.position.y = curLeftBrowY;
+    rightEye.browPivot.position.y = curRightBrowY;
+    leftEye.browPivot.rotation.z = curLeftBrowRot;
+    rightEye.browPivot.rotation.z = curRightBrowRot;
+
+    // Soft feathered blush glow (strong on shy, subtle warm tint on happy/wink)
+    const targetBlush = isShy ? 0.72 : isHappy || isWink ? 0.24 : 0;
+    blushMat.opacity = dampVal(blushMat.opacity, targetBlush, 6.5, dt);
+
+    // 6. Multi-harmonic organic speech mouth + smooth emotion morphing
+    const speechWave =
+      0.34 +
+      Math.abs(Math.sin(t * 9.8)) * 0.34 +
+      Math.abs(Math.sin(t * 16.4 + 1.1)) * 0.24 +
+      Math.max(0, Math.sin(t * 4.2)) * 0.14;
     mouthSpring.target = isTalking
-      ? 0.42 + Math.abs(Math.sin(t * 13.5)) * 0.6
+      ? speechWave
       : isSurprised
-        ? 0.68
+        ? 0.72
         : 0;
     const mOpen = mouthSpring.value;
-    if (mOpen > 0.14) {
+    if (mOpen > 0.16) {
       smileCurve.visible = false;
       mouthOpenMesh.visible = true;
-      mouthOpenMesh.scale.set(1.04 + mOpen * 0.2, 0.34 + mOpen * 0.72, 0.35);
+      const vowelWidth = 0.96 + Math.sin(t * 7.2) * 0.16 + mOpen * 0.14;
+      mouthOpenMesh.scale.set(
+        isSurprised ? 0.88 : vowelWidth,
+        0.28 + mOpen * 0.78,
+        0.35,
+      );
+      tongueMesh.visible = mOpen > 0.36;
     } else {
       smileCurve.visible = true;
       mouthOpenMesh.visible = false;
       curSmileRot = dampVal(
         curSmileRot,
-        isSmug ? Math.PI + 0.18 : isDizzy ? Math.PI * 0.85 : Math.PI,
+        isSmug
+          ? Math.PI + 0.2
+          : isDizzy
+            ? Math.PI * 0.86 + Math.sin(t * 5.2) * 0.1
+            : isWink
+              ? Math.PI + 0.08
+              : Math.PI,
         10,
         dt,
       );
-      curSmileSx = dampVal(curSmileSx, isShy ? 0.78 : 1, 10, dt);
-      curSmileSy = dampVal(curSmileSy, isDizzy ? 0.55 : 1, 10, dt);
+      curSmileSx = dampVal(
+        curSmileSx,
+        isShy ? 0.76 : isHappy ? 1.12 : isSmug ? 0.92 : 1,
+        10,
+        dt,
+      );
+      curSmileSy = dampVal(
+        curSmileSy,
+        isDizzy ? 0.45 : isHappy ? 1.1 : isShy ? 0.78 : 0.92,
+        10,
+        dt,
+      );
       smileCurve.rotation.z = curSmileRot;
       smileCurve.scale.set(curSmileSx, curSmileSy, 1);
     }
@@ -959,6 +1105,7 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     },
     dispose: () => {
       cancelAnimationFrame(rafId);
+      blushTex.dispose();
       headGeo.dispose();
       chromeMat.dispose();
       renderer.dispose();
