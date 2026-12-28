@@ -6,6 +6,7 @@ export interface BuddyController {
   setOutfit: (outfit: BuddyOutfit) => void;
   setProp: (prop: BuddyProp) => void;
   setTalking: (talking: boolean) => void;
+  setReadingProgress: (progress: number) => void;
   setDarkMode: (isDark: boolean) => void;
   setFlightLean: (leanX: number, leanY: number) => void;
   lookToward: (nx: number, ny: number) => void;
@@ -353,6 +354,7 @@ function createFallback2DController(container: HTMLElement): BuddyController {
     setOutfit: (o) => { outfit = o; },
     setProp: () => {},
     setTalking: (v) => { talking = v; },
+    setReadingProgress: () => {},
     setDarkMode: () => {},
     setFlightLean: () => {},
     lookToward: (nx, ny) => { gazeX = nx; gazeY = ny; },
@@ -775,6 +777,11 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
   let eyeGazeX = 0;
   let eyeGazeY = 0;
   let lastPointerMoveAt = -10;
+  let readProgress = 0;
+  let wasTalking = false;
+  let finishedSmileUntil = -1;
+  let nextWinkAt = 0;
+  let winkStartAt = -1;
   let curJawDrop = 0;
   let curSpeechNod = 0;
   let curSpeechTilt = 0;
@@ -811,15 +818,24 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     chromeUniforms.uTime.value = t;
     chromeUniforms.uLight.value = dampVal(chromeUniforms.uLight.value, isDark ? 0 : 1, 8, dt);
 
-    // 2. True human eye-head coordination: eyes snap swiftly to cursor, head follows smoothly behind
-    const cursorActive = t - lastPointerMoveAt < 3.0;
-    const ambientX = cursorActive ? Math.sin(t * 0.55) * 0.015 : Math.sin(t * 0.62) * 0.09;
-    const ambientY = cursorActive ? Math.cos(t * 0.45) * 0.01 : Math.cos(t * 0.48) * 0.06;
+    // Track finish of a spoken line to play a warm satisfied closing smile & nod
+    if (wasTalking && !isTalking) {
+      finishedSmileUntil = t + 1.15;
+    }
+    wasTalking = isTalking;
+    const isClosingSmile = t < finishedSmileUntil;
 
-    eyeGazeX = dampVal(eyeGazeX, targetGazeX + ambientX, 18, dt);
-    eyeGazeY = dampVal(eyeGazeY, targetGazeY + ambientY, 18, dt);
-    curGazeX = dampVal(curGazeX, targetGazeX + ambientX, 8.5, dt);
-    curGazeY = dampVal(curGazeY, targetGazeY + ambientY, 8.5, dt);
+    // 2. True human eye-head coordination + gentle left-to-right reading eye scan
+    const cursorActive = t - lastPointerMoveAt < 2.6;
+    const readScanX = isTalking && !cursorActive ? (Math.sin(readProgress * Math.PI * 2 - Math.PI / 2) * 0.34) : 0;
+    const readScanY = isTalking && !cursorActive ? -0.14 + Math.sin(t * 2.4) * 0.03 : 0;
+    const ambientX = cursorActive ? Math.sin(t * 0.55) * 0.015 : isTalking ? readScanX : Math.sin(t * 0.62) * 0.09;
+    const ambientY = cursorActive ? Math.cos(t * 0.45) * 0.01 : isTalking ? readScanY : Math.cos(t * 0.48) * 0.06;
+
+    eyeGazeX = dampVal(eyeGazeX, (cursorActive ? targetGazeX : targetGazeX * 0.35) + ambientX, 18, dt);
+    eyeGazeY = dampVal(eyeGazeY, (cursorActive ? targetGazeY : targetGazeY * 0.35) + ambientY, 18, dt);
+    curGazeX = dampVal(curGazeX, (cursorActive ? targetGazeX : targetGazeX * 0.4) + ambientX, 8.5, dt);
+    curGazeY = dampVal(curGazeY, (cursorActive ? targetGazeY : targetGazeY * 0.4) + ambientY, 8.5, dt);
     curLeanX = dampVal(curLeanX, targetLeanX, 9, dt);
     curLeanY = dampVal(curLeanY, targetLeanY, 9, dt);
 
@@ -878,8 +894,9 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     mouthSpring.target = targetSpeechOpen;
     const mOpen = Math.max(0, mouthSpring.value);
 
-    // Subtle speaking head-nod & playful tilt coupled smoothly to syllable energy
-    curSpeechNod = dampVal(curSpeechNod, isTalking ? (mOpen - 0.35) * 0.12 : 0, 7.5, dt);
+    // Subtle speaking head-nod & playful tilt coupled smoothly to syllable energy (+ warm closing nod)
+    const closingNod = isClosingSmile ? Math.sin(((finishedSmileUntil - t) / 1.15) * Math.PI) * 0.14 : 0;
+    curSpeechNod = dampVal(curSpeechNod, (isTalking ? (mOpen - 0.35) * 0.12 : 0) + closingNod, 7.5, dt);
     curSpeechTilt = dampVal(curSpeechTilt, isTalking ? Math.sin(t * 2.8) * 0.062 : 0, 6.5, dt);
 
     const idleBob = Math.sin(t * 2.0) * 0.052;
@@ -982,24 +999,49 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     }
     const blinkScale = isBlinking ? Math.max(0.06, Math.cos(blinkProgress) * 0.5 + 0.5) : 1;
 
-    // 5. Lifelike smoothly morphed expressions (Duchenne eye squint, curved wink, articulated brows)
+    // 5. Lifelike smoothly morphed expressions + animated playful wink cycle
     const showStars = expression === "starry";
-    const isWink = expression === "wink";
+    const wantsWink = expression === "wink";
     const isSmug = expression === "smug";
     const isSkeptic = expression === "skeptic";
     const isSurprised = expression === "surprised";
     const isDizzy = expression === "dizzy";
     const isShy = expression === "shy";
-    const isHappy = expression === "happy";
+    const isHappy = expression === "happy" || isClosingSmile;
+
+    // Animated timed wink envelope (0 = open, 1 = warmly winked closed) — never frozen!
+    let winkAmount = 0;
+    if (wantsWink) {
+      if (winkStartAt < 0 && t >= nextWinkAt) {
+        winkStartAt = t;
+      }
+      if (winkStartAt >= 0) {
+        const wt = t - winkStartAt;
+        if (wt < 0.16) {
+          winkAmount = smoothBand(wt, 0, 0.16);
+        } else if (wt < 0.68) {
+          winkAmount = 1;
+        } else if (wt < 0.88) {
+          winkAmount = 1 - smoothBand(wt, 0.68, 0.88);
+        } else {
+          winkStartAt = -1;
+          nextWinkAt = t + 3.4 + Math.random() * 1.4;
+        }
+      }
+    } else {
+      winkStartAt = -1;
+      nextWinkAt = t + 0.35;
+    }
+    const isWinkClosed = winkAmount > 0.55;
 
     leftEye.pupil.visible = !showStars;
-    rightEye.pupil.visible = !showStars && !isWink;
+    rightEye.pupil.visible = !showStars && !isWinkClosed;
     leftEye.catchlight.visible = !showStars && !isDizzy;
     leftEye.catchlightSub.visible = !showStars && !isDizzy;
-    rightEye.catchlight.visible = !showStars && !isDizzy && !isWink;
-    rightEye.catchlightSub.visible = !showStars && !isDizzy && !isWink;
+    rightEye.catchlight.visible = !showStars && !isDizzy && !isWinkClosed;
+    rightEye.catchlightSub.visible = !showStars && !isDizzy && !isWinkClosed;
     leftEye.winkArc.visible = false;
-    rightEye.winkArc.visible = isWink;
+    rightEye.winkArc.visible = isWinkClosed;
     leftEye.starMesh.visible = showStars;
     rightEye.starMesh.visible = showStars;
 
@@ -1031,37 +1073,38 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
       rightEye.starMesh.rotation.z = -t * 1.25;
     }
 
-    const baseEyeY = isSurprised
-      ? 1.22
-      : isSmug
-        ? 0.72
-        : isHappy
-          ? 0.92
-          : isShy
-            ? 0.88
-            : 1.0;
-    const baseEyeX = isSurprised ? 1.12 : isHappy ? 1.04 : 1.0;
+    // Duchenne smile eye squint + playful wink dip
+    const smileSquint = isHappy ? 0.9 : isTalking && eBlend > 0.25 ? 0.94 : 1.0;
+    const baseEyeY = (isSurprised ? 1.22 : isSmug ? 0.72 : isShy ? 0.88 : 1.0) * smileSquint;
+    const baseEyeX = isSurprised ? 1.12 : isHappy || (isTalking && eBlend > 0.25) ? 1.06 : 1.0;
     const tLeftY = baseEyeY * blinkScale;
-    const tRightY = isWink ? 1.0 : baseEyeY * blinkScale * (isSkeptic ? 0.68 : 1);
+    const rightWinkScale = isWinkClosed ? 1.0 : Math.max(0.18, 1 - winkAmount * 1.15);
+    const tRightY = (isWinkClosed ? 1.0 : baseEyeY * blinkScale * (isSkeptic ? 0.68 : 1)) * rightWinkScale;
 
     curLeftEyeX = dampVal(curLeftEyeX, baseEyeX, 14, dt);
-    curLeftEyeY = dampVal(curLeftEyeY, tLeftY, 20, dt);
-    curRightEyeX = dampVal(curRightEyeX, isWink ? 1.0 : baseEyeX, 14, dt);
-    curRightEyeY = dampVal(curRightEyeY, tRightY, 20, dt);
+    curLeftEyeY = dampVal(curLeftEyeY, tLeftY, 22, dt);
+    curRightEyeX = dampVal(curRightEyeX, isWinkClosed ? 1.08 : baseEyeX, 14, dt);
+    curRightEyeY = dampVal(curRightEyeY, tRightY, 22, dt);
 
     leftEye.group.scale.set(curLeftEyeX, curLeftEyeY, 1);
     rightEye.group.scale.set(curRightEyeX, curRightEyeY, 1);
 
-    // Articulated eyebrows react to both mood AND stressed speaking syllables
-    const browTalkLift = isTalking ? Math.max(0, mOpen - 0.3) * 0.055 : 0;
+    // Subtle playful head tilt right toward the winking eye
+    if (winkAmount > 0.01) {
+      headGroup.rotation.z -= winkAmount * 0.085;
+    }
+
+    // Articulated eyebrows react to mood, wink dip, AND stressed speaking syllables
+    const browTalkLift = isTalking ? Math.max(0, mOpen - 0.25) * 0.055 : 0;
     const targetLeftBrowY =
-      (isSurprised ? 0.295 : isSkeptic ? 0.19 : isSmug ? 0.215 : isHappy ? 0.24 : isShy ? 0.225 : 0.22) +
+      (isSurprised ? 0.295 : isSkeptic ? 0.19 : isSmug ? 0.215 : isHappy ? 0.245 : isShy ? 0.225 : 0.22) +
       browTalkLift;
     const targetRightBrowY =
-      (isSurprised ? 0.295 : isSkeptic ? 0.29 : isSmug ? 0.258 : isWink ? 0.185 : isHappy ? 0.24 : isShy ? 0.225 : 0.22) +
-      browTalkLift * (isSkeptic ? 1.2 : 1);
+      (isSurprised ? 0.295 : isSkeptic ? 0.29 : isSmug ? 0.258 : isHappy ? 0.245 : isShy ? 0.225 : 0.22) +
+      browTalkLift * (isSkeptic ? 1.2 : 1) -
+      winkAmount * 0.055;
     const targetLeftBrowRot = isSmug ? -0.14 : isSkeptic ? 0.16 : isShy ? 0.22 : isDizzy ? Math.sin(t * 5) * 0.14 : 0.04;
-    const targetRightBrowRot = isSmug ? 0.22 : isSkeptic ? -0.06 : isShy ? -0.22 : isWink ? -0.16 : isDizzy ? Math.cos(t * 5) * 0.14 : -0.04;
+    const targetRightBrowRot = isSmug ? 0.22 : isSkeptic ? -0.06 : isShy ? -0.22 : isDizzy ? Math.cos(t * 5) * 0.14 : -0.04 - winkAmount * 0.14;
 
     curLeftBrowY = dampVal(curLeftBrowY, targetLeftBrowY, 12, dt);
     curRightBrowY = dampVal(curRightBrowY, targetRightBrowY, 12, dt);
@@ -1073,14 +1116,15 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     leftEye.browPivot.rotation.z = curLeftBrowRot;
     rightEye.browPivot.rotation.z = curRightBrowRot;
 
-    // Soft feathered blush glow + silky cheek lift blended smoothly with eBlend
-    const targetBlush = Math.min(0.85, (isShy ? 0.72 : isHappy || isWink ? 0.26 : 0) + (isTalking ? eBlend * 0.2 : 0));
-    blushMat.opacity = dampVal(blushMat.opacity, targetBlush, 5.5, dt);
-    const cheekLift = -0.14 + (isTalking ? eBlend * 0.024 : 0);
-    leftBlush.position.y = dampVal(leftBlush.position.y, cheekLift, 6.5, dt);
-    rightBlush.position.y = dampVal(rightBlush.position.y, cheekLift, 6.5, dt);
+    // Soft feathered blush glow + asymmetric wink cheek lift
+    const targetBlush = Math.min(0.88, (isShy ? 0.72 : isHappy || wantsWink ? 0.28 : 0) + (isTalking ? eBlend * 0.2 : 0) + winkAmount * 0.24);
+    blushMat.opacity = dampVal(blushMat.opacity, targetBlush, 6, dt);
+    const leftCheekLift = -0.14 + (isHappy ? 0.022 : 0) + (isTalking ? eBlend * 0.02 : 0);
+    const rightCheekLift = leftCheekLift + winkAmount * 0.032;
+    leftBlush.position.y = dampVal(leftBlush.position.y, leftCheekLift, 7.5, dt);
+    rightBlush.position.y = dampVal(rightBlush.position.y, rightCheekLift, 7.5, dt);
 
-    // 6. Silky continuous vowel/viseme speaking mouth + physical jaw drop
+    // 6. Seamless smile <-> speaking mouth cross-scale (zero hard snap!)
     const targetJawDrop = isTalking ? mOpen * 0.078 : isSurprised ? 0.055 : 0;
     curJawDrop = dampVal(curJawDrop, targetJawDrop, 11, dt);
     mouthGroup.position.y = -0.22 - curJawDrop;
@@ -1094,46 +1138,49 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     smoothDamp(mouthWidthSpring, 0.095, dt);
     smoothDamp(mouthHeightSpring, 0.09, dt);
 
-    if (mOpen > 0.14) {
-      smileCurve.visible = false;
-      mouthOpenMesh.visible = true;
+    const openBlend = smoothBand(mOpen, 0.08, 0.26);
+    const smileBlend = 1 - openBlend;
+
+    mouthOpenMesh.visible = openBlend > 0.02;
+    if (mouthOpenMesh.visible) {
       mouthOpenMesh.scale.set(
-        Math.max(0.55, mouthWidthSpring.value),
-        Math.max(0.24, mouthHeightSpring.value),
+        Math.max(0.55, mouthWidthSpring.value * (0.78 + 0.22 * openBlend)),
+        Math.max(0.14, mouthHeightSpring.value * openBlend),
         0.36,
       );
       mouthOpenMesh.rotation.z = isTalking ? Math.sin(t * 4.1) * 0.07 : 0;
-      tongueMesh.visible = mOpen > 0.28;
+      tongueMesh.visible = mOpen > 0.28 && openBlend > 0.35;
       tongueMesh.position.y = -0.042 - Math.max(0, mouthHeightSpring.value - 0.5) * 0.014;
-    } else {
-      smileCurve.visible = true;
-      mouthOpenMesh.visible = false;
+    }
+
+    smileCurve.visible = smileBlend > 0.02;
+    if (smileCurve.visible) {
       curSmileRot = dampVal(
         curSmileRot,
         isSmug
           ? Math.PI + 0.2
           : isDizzy
             ? Math.PI * 0.86 + Math.sin(t * 5.2) * 0.1
-            : isWink
-              ? Math.PI + 0.08
+            : wantsWink
+              ? Math.PI + 0.06 + winkAmount * 0.08
               : Math.PI,
         10,
         dt,
       );
       curSmileSx = dampVal(
         curSmileSx,
-        isShy ? 0.76 : isHappy ? 1.14 : isSmug ? 0.92 : 1,
+        (isShy ? 0.78 : isHappy ? 1.16 : isSmug ? 0.92 : 1.0) + winkAmount * 0.08,
         10,
         dt,
       );
       curSmileSy = dampVal(
         curSmileSy,
-        isDizzy ? 0.45 : isHappy ? 1.14 : isShy ? 0.78 : 0.94,
+        (isDizzy ? 0.45 : isHappy ? 1.16 : isShy ? 0.8 : 0.95) + winkAmount * 0.1,
         10,
         dt,
       );
       smileCurve.rotation.z = curSmileRot;
-      smileCurve.scale.set(curSmileSx, curSmileSy, 1);
+      smileCurve.scale.set(curSmileSx, Math.max(0.08, curSmileSy * smileBlend), 1);
     }
 
     // 7. Coffee prop animation
@@ -1163,6 +1210,7 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     setOutfit: (next) => { outfit = next; },
     setProp: (next) => { prop = next; },
     setTalking: (talking) => { isTalking = talking; },
+    setReadingProgress: (p) => { readProgress = Math.max(0, Math.min(1, p)); },
     setDarkMode: (dark) => { isDark = dark; },
     setFlightLean: (leanX, leanY) => {
       targetLeanX = Math.max(-1, Math.min(1, leanX));

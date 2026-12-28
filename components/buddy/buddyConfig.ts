@@ -62,7 +62,7 @@ export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
       {
         line: "Ohh, Hiii I'm Buddy !",
         expression: "surprised",
-        pauseMs: 850,
+        pauseMs: 320,
       },
       {
         line: "That's Paul He made me. He built me with Antigravity, Codex and a little bit of love. Mostly the first two.",

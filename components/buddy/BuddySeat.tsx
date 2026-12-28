@@ -19,7 +19,7 @@ function smoothstep01(x: number): number {
 }
 
 const MIN_OPACITY = 0.22;
-const FEATHER_WORDS = 3.2;
+const FEATHER_WORDS = 2.4;
 
 /**
  * Marks a waypoint slot inside a portfolio section where the persistent 3D

@@ -24,6 +24,10 @@ import {
   updateBuddyState,
 } from "./buddyStore";
 import { mountBuddyScene, type BuddyController } from "./buddyScene";
+import {
+  stopInworldSpeech,
+  streamInworldSpeech,
+} from "@/lib/inworldTtsClient";
 
 const subscribeNoop = () => () => {};
 const BASE_CANVAS_PX = 148;
@@ -120,14 +124,14 @@ function isDarkDocument(): boolean {
 
 function estimateRevealDurationMs(text: string): number {
   const words = text.split(/\s+/).filter(Boolean);
-  // Relaxed, smooth visual reading sweep (~220ms/word + slight punctuation breath)
-  let ms = 650;
+  // Crisp, lively real-time sweep (~125-155ms/word with brief punctuation breaths)
+  let ms = 180;
   for (const w of words) {
-    ms += 175 + Math.min(w.length, 10) * 14;
-    if (/[.!?…]$/.test(w)) ms += 220;
-    else if (/[,;:—–]$/.test(w)) ms += 110;
+    ms += 105 + Math.min(w.length, 9) * 8;
+    if (/[.!?…]$/.test(w)) ms += 115;
+    else if (/[,;:—–]$/.test(w)) ms += 55;
   }
-  return Math.max(1600, ms);
+  return Math.max(900, ms);
 }
 
 /**
@@ -217,7 +221,7 @@ export default function BuddyGuide() {
   }, []);
 
   const scheduleMobileCollapse = useCallback(
-    (delayMs = 1550) => {
+    (delayMs = 850) => {
       clearAutoCollapse();
       autoCollapseTimerRef.current = window.setTimeout(() => {
         autoCollapseTimerRef.current = null;
@@ -248,26 +252,16 @@ export default function BuddyGuide() {
     }
   }, []);
 
-  const presentLine = useCallback(
+  const runSilentSweep = useCallback(
     (
       seatId: string | null,
       text: string,
-      expression: BuddyExpression,
-      opts?: { hop?: boolean; transientPerch?: boolean; onComplete?: () => void },
+      opts?: { transientPerch?: boolean; onComplete?: () => void },
     ) => {
-      clearLineTimers();
       const ctrl = sceneRef.current;
-      ctrl?.setExpression(expression);
-      if (opts?.hop) ctrl?.hop(1);
-
       const durationMs = estimateRevealDurationMs(text);
 
-      if (opts?.transientPerch) {
-        updateBuddyState({
-          expression,
-          perchLine: text,
-          isTalking: true,
-        });
+      if (opts?.transientPerch || !seatId) {
         ctrl?.setTalking(true);
         if (perchToastTimerRef.current !== null) {
           window.clearTimeout(perchToastTimerRef.current);
@@ -276,59 +270,20 @@ export default function BuddyGuide() {
           updateBuddyState({ perchLine: null, isTalking: false });
           ctrl?.setTalking(false);
           opts?.onComplete?.();
-        }, Math.max(2600, durationMs));
+        }, Math.max(1600, durationMs + 350));
         return;
       }
 
-      if (seatId === "__mobile__") {
-        updateBuddyState({
-          expression,
-          mobileLine: text,
-          revealProgress: 0,
-          isTalking: true,
-          perchLine: null,
-        });
-        ctrl?.setTalking(true);
-      } else if (!seatId) {
-        updateBuddyState({
-          expression,
-          perchLine: text,
-          isTalking: true,
-        });
-        ctrl?.setTalking(true);
-        if (perchToastTimerRef.current !== null) {
-          window.clearTimeout(perchToastTimerRef.current);
-        }
-        perchToastTimerRef.current = window.setTimeout(() => {
-          updateBuddyState({ perchLine: null, isTalking: false });
-          ctrl?.setTalking(false);
-          opts?.onComplete?.();
-        }, Math.max(2600, durationMs));
-        return;
-      } else {
-        updateBuddyState({
-          activeSeatId: seatId,
-          seatLine: text,
-          expression,
-          revealProgress: 0,
-          isTalking: true,
-          perchLine: null,
-        });
-        ctrl?.setTalking(true);
-      }
-
-      // Throttled ~30fps state sweep paired with smooth CSS opacity transition
-      // keeps the visual wipe silky at 60-120Hz without starving the main thread.
       const startAt = performance.now();
       let lastPushAt = 0;
       const stepSweep = (now: number) => {
         const raw = Math.min(1, (now - startAt) / durationMs);
-        const eased = raw < 0.5
-          ? 2 * raw * raw
-          : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+        const eased =
+          raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
 
-        if (raw >= 1 || now - lastPushAt >= 32) {
+        if (raw >= 1 || now - lastPushAt >= 20) {
           lastPushAt = now;
+          ctrl?.setReadingProgress(eased);
           updateBuddyState({
             revealProgress: eased,
             isTalking: raw < 0.96,
@@ -347,7 +302,88 @@ export default function BuddyGuide() {
 
       revealRafRef.current = window.requestAnimationFrame(stepSweep);
     },
-    [clearLineTimers],
+    [],
+  );
+
+  const presentLine = useCallback(
+    (
+      seatId: string | null,
+      text: string,
+      expression: BuddyExpression,
+      opts?: { hop?: boolean; transientPerch?: boolean; onComplete?: () => void },
+    ) => {
+      clearLineTimers();
+      stopInworldSpeech();
+      const ctrl = sceneRef.current;
+      ctrl?.setExpression(expression);
+      if (opts?.hop) ctrl?.hop(1);
+
+      const voiceOn = getBuddySnapshot().voiceEnabled;
+
+      if (opts?.transientPerch || !seatId) {
+        updateBuddyState({
+          expression,
+          perchLine: text,
+          isTalking: !voiceOn,
+        });
+      } else if (seatId === "__mobile__") {
+        updateBuddyState({
+          expression,
+          mobileLine: text,
+          revealProgress: 0,
+          isTalking: !voiceOn,
+          perchLine: null,
+        });
+      } else {
+        updateBuddyState({
+          activeSeatId: seatId,
+          seatLine: text,
+          expression,
+          revealProgress: 0,
+          isTalking: !voiceOn,
+          perchLine: null,
+        });
+      }
+
+      if (voiceOn) {
+        ctrl?.setTalking(false);
+        void streamInworldSpeech({
+          text,
+          speakingRate: 1.16,
+          onProgress: (progress, isBuffering) => {
+            const talking = !isBuffering && progress < 0.98;
+            ctrl?.setTalking(talking);
+            ctrl?.setReadingProgress(progress);
+            if (!opts?.transientPerch && seatId) {
+              updateBuddyState({
+                revealProgress: progress,
+                isTalking: talking,
+              });
+            } else {
+              updateBuddyState({ isTalking: talking });
+            }
+          },
+          onEnd: () => {
+            ctrl?.setTalking(false);
+            if (opts?.transientPerch || !seatId) {
+              updateBuddyState({ perchLine: null, isTalking: false });
+            } else {
+              updateBuddyState({ revealProgress: 1, isTalking: false });
+            }
+            opts?.onComplete?.();
+          },
+          onError: () => {
+            // Missing INWORLD_API_KEY or transient error — fall back cleanly to silent text sweep
+            runSilentSweep(seatId, text, opts);
+          },
+        });
+        return;
+      }
+
+      ctrl?.setTalking(true);
+      runSilentSweep(seatId, text, opts);
+    },
+    [clearLineTimers, runSilentSweep],
   );
 
   // Unified mobile helper: expands navbar, plays contextual desktop message, then auto-contracts
@@ -389,10 +425,10 @@ export default function BuddyGuide() {
               ? () => {
                   sequenceTimerRef.current = window.setTimeout(
                     () => playStep(stepIdx + 1),
-                    beat.pauseMs ?? 850,
+                    beat.pauseMs ?? 320,
                   );
                 }
-              : () => scheduleMobileCollapse(1600),
+              : () => scheduleMobileCollapse(850),
           });
         };
         playStep(0);
@@ -439,7 +475,7 @@ export default function BuddyGuide() {
       lastMobileLineRef.current = fresh.line;
       presentLine("__mobile__", fresh.line, fresh.expression, {
         hop: false,
-        onComplete: () => scheduleMobileCollapse(1600),
+        onComplete: () => scheduleMobileCollapse(850),
       });
     },
     [pathname, presentLine, scheduleMobileCollapse],
@@ -487,6 +523,7 @@ export default function BuddyGuide() {
       clearLineTimers();
       clearIdleTimer();
       clearScrollIdle();
+      stopInworldSpeech();
       if (perchToastTimerRef.current !== null) {
         window.clearTimeout(perchToastTimerRef.current);
       }
@@ -498,6 +535,32 @@ export default function BuddyGuide() {
     };
   }, [clearIdleTimer, clearLineTimers, clearScrollIdle, mounted]);
 
+  // Immediately speak Buddy's visible line when user turns Arthur's voice on
+  useEffect(() => {
+    if (!mounted) return;
+    const onVoiceEnabled = () => {
+      const s = getBuddySnapshot();
+      if (s.mobileExpanded && s.mobileLine) {
+        presentLine("__mobile__", s.mobileLine, s.expression, { hop: false });
+      } else if (activeSeatRef.current && s.seatLine) {
+        presentLine(activeSeatRef.current, s.seatLine, s.expression, { hop: false });
+      } else if (s.perchLine) {
+        presentLine(null, s.perchLine, s.expression, { hop: false, transientPerch: true });
+      } else {
+        const secId = detectActiveSectionId();
+        const wp = secId ? BUDDY_WAYPOINTS[secId] : BUDDY_WAYPOINTS.hero;
+        if (wp) {
+          presentLine(secId ?? null, wp.line, wp.expression, {
+            hop: true,
+            transientPerch: !secId,
+          });
+        }
+      }
+    };
+    window.addEventListener("buddy:voice-enabled", onVoiceEnabled);
+    return () => window.removeEventListener("buddy:voice-enabled", onVoiceEnabled);
+  }, [mounted, presentLine]);
+
   // Reset state on route navigation & trigger contextual greeting once settled (and not scrolling)
   useEffect(() => {
     if (!mounted) return;
@@ -508,6 +571,7 @@ export default function BuddyGuide() {
     clearIdleTimer();
     clearScrollIdle();
     clearLineTimers();
+    stopInworldSpeech();
     updateBuddyState({ mobileExpanded: false, mobileLine: null });
 
     const greeting = PAGE_GREETINGS[pathname];
@@ -525,7 +589,7 @@ export default function BuddyGuide() {
           hop: true,
           transientPerch: true,
         });
-      }, 650);
+      }, 280);
       return () => window.clearTimeout(timer);
     }
 
@@ -537,10 +601,10 @@ export default function BuddyGuide() {
           if (getBuddySnapshot().heroIntroReady) {
             openMobileBuddyForCurrentSection(false);
           } else {
-            scrollIdleTimerRef.current = window.setTimeout(pollReady, 220);
+            scrollIdleTimerRef.current = window.setTimeout(pollReady, 110);
           }
         };
-        scrollIdleTimerRef.current = window.setTimeout(pollReady, 300);
+        scrollIdleTimerRef.current = window.setTimeout(pollReady, 140);
       }
 
       // Wait for Hero GSAP animation to finish before scheduling idle nudge (desktop only)
@@ -597,6 +661,7 @@ export default function BuddyGuide() {
         // Never stay expanded while actively scrolling — smoothly contract right away
         if (getBuddySnapshot().mobileExpanded) {
           clearLineTimers();
+          stopInworldSpeech();
           updateBuddyState({ mobileExpanded: false });
         }
 
@@ -611,7 +676,7 @@ export default function BuddyGuide() {
             return;
           }
           openMobileBuddyForCurrentSection(false);
-        }, 620);
+        }, 280);
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -733,7 +798,7 @@ export default function BuddyGuide() {
                     ? () => {
                         sequenceTimerRef.current = window.setTimeout(
                           () => playStep(stepIdx + 1),
-                          beat.pauseMs ?? 700,
+                          beat.pauseMs ?? 300,
                         );
                       }
                     : undefined,
@@ -797,7 +862,7 @@ export default function BuddyGuide() {
       lastMobileLineRef.current = outfitMeta.line;
       presentLine("__mobile__", outfitMeta.line, outfitMeta.expression, {
         hop: false,
-        onComplete: () => scheduleMobileCollapse(1600),
+        onComplete: () => scheduleMobileCollapse(850),
       });
       return;
     }

@@ -14,6 +14,8 @@ export interface BuddySnapshot {
   isTalking: boolean;
   /** Brief floating toast line shown beside the perch when tapping Buddy while perched */
   perchLine: string | null;
+  /** Whether Inworld TTS (Arthur) voice playback is enabled */
+  voiceEnabled: boolean;
   /** On `/`, waits until the Hero GSAP loading animation is almost done before leaving Navbar */
   heroIntroReady: boolean;
   /** On mobile, expands the top Navbar like a ContextMeter card with big Buddy left & text right */
@@ -33,6 +35,7 @@ let state: BuddySnapshot = {
   revealProgress: 0,
   isTalking: false,
   perchLine: null,
+  voiceEnabled: true,
   heroIntroReady: false,
   mobileExpanded: false,
   mobileLine: null,
