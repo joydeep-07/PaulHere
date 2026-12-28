@@ -10,6 +10,7 @@ export interface BuddyController {
   setFlightLean: (leanX: number, leanY: number) => void;
   lookToward: (nx: number, ny: number) => void;
   hop: (strength?: number) => void;
+  spin: (nextOutfit?: BuddyOutfit) => void;
   dispose: () => void;
 }
 
@@ -356,6 +357,9 @@ function createFallback2DController(container: HTMLElement): BuddyController {
     setFlightLean: () => {},
     lookToward: (nx, ny) => { gazeX = nx; gazeY = ny; },
     hop: () => {},
+    spin: (nextOutfit) => {
+      if (nextOutfit) outfit = nextOutfit;
+    },
     dispose: () => {
       cancelAnimationFrame(rafId);
       canvas.remove();
@@ -681,6 +685,13 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
   const dapperScale: SmoothSpring = { value: 0, velocity: 0, target: 0 };
   const coolScale: SmoothSpring = { value: 0, velocity: 0, target: 0 };
 
+  // Tilted-axis 360° outfit-change spin state
+  let isSpinning = false;
+  let spinElapsed = 0;
+  const SPIN_DURATION = 0.72;
+  let pendingOutfit: BuddyOutfit | null = null;
+  let outfitSwapped = false;
+
   let curLeftEyeX = 1;
   let curLeftEyeY = 1;
   let curRightEyeX = 1;
@@ -750,6 +761,37 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     const sxz = 1 / Math.sqrt(sy);
     headGroup.scale.set(sxz, sy, sxz);
 
+    // Advance tilted-axis 360° spin animation (swaps outfit smoothly mid-turn)
+    let spinYaw = 0;
+    let spinTiltZ = 0;
+    let spinPitchX = 0;
+    if (isSpinning) {
+      spinElapsed += dt;
+      const p = Math.min(1, spinElapsed / SPIN_DURATION);
+      // Silky ease-in-out quintic curve for a snappy yet buttery turntable spin
+      const eased =
+        p < 0.5
+          ? 16 * p * p * p * p * p
+          : 1 - Math.pow(-2 * p + 2, 5) / 2;
+      spinYaw = eased * Math.PI * 2;
+      // Tilted vertical axis arc (leans gracefully into the spin and settles back upright)
+      const tiltEnv = Math.sin(p * Math.PI);
+      spinTiltZ = tiltEnv * 0.28;
+      spinPitchX = tiltEnv * 0.14;
+
+      if (!outfitSwapped && p >= 0.42 && pendingOutfit !== null) {
+        outfit = pendingOutfit;
+        outfitSwapped = true;
+      }
+
+      if (p >= 1) {
+        isSpinning = false;
+        spinElapsed = 0;
+        pendingOutfit = null;
+        outfitSwapped = false;
+      }
+    }
+
     const exprTilt = expression === "skeptic" ? 0.11 : expression === "shy" ? -0.09 : 0;
     curRotY = dampVal(curRotY, curGazeX * 0.34 + curLeanX * 0.18, 9, dt);
     curRotX = dampVal(curRotX, -curGazeY * 0.22 + curLeanY * 0.14, 9, dt);
@@ -759,7 +801,11 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
       8.5,
       dt,
     );
-    headGroup.rotation.set(curRotX, curRotY, curTiltZ);
+    headGroup.rotation.set(
+      curRotX + spinPitchX,
+      curRotY + spinYaw,
+      curTiltZ + spinTiltZ,
+    );
 
     // 4. Blinking
     if (t >= nextBlinkAt && !isBlinking) {
@@ -902,6 +948,14 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     hop: (strength = 1) => {
       liftSpring.velocity = 2.0 * strength;
       squashSpring.velocity = 1.65 * strength;
+    },
+    spin: (nextOutfit) => {
+      isSpinning = true;
+      spinElapsed = 0;
+      outfitSwapped = false;
+      pendingOutfit = nextOutfit ?? null;
+      liftSpring.velocity = 1.8;
+      squashSpring.velocity = 1.45;
     },
     dispose: () => {
       cancelAnimationFrame(rafId);

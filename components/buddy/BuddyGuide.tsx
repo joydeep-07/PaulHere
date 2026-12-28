@@ -12,10 +12,10 @@ import { usePathname } from "next/navigation";
 import {
   BUDDY_WAYPOINTS,
   HERO_IDLE_LINE,
-  MOBILE_EXPAND_SEQUENCE,
   OUTFIT_SEQUENCE,
   PAGE_GREETINGS,
   type BuddyExpression,
+  type BuddyWaypointSpec,
 } from "./buddyConfig";
 import {
   getBuddySnapshot,
@@ -66,6 +66,46 @@ function findVisibleMobileSpot(): HTMLElement | null {
   return r.width > 0 && r.height > 0 ? el : null;
 }
 
+/**
+ * Detects the currently visible desktop waypoint section on any screen width
+ * by checking each `[data-waypoint]` element or its enclosing `<section>`.
+ */
+function detectActiveSectionId(): string | null {
+  const vh = window.innerHeight;
+  const focusY = vh * 0.42;
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-waypoint]"));
+
+  let bestId: string | null = null;
+  let bestDist = Infinity;
+
+  for (const node of nodes) {
+    const id = node.dataset.waypoint;
+    if (!id || !BUDDY_WAYPOINTS[id]) continue;
+
+    // On mobile the seat wrapper itself may be `hidden`, so measure its section
+    let rect = node.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) {
+      const section = node.closest("section") ?? node.parentElement;
+      if (!section) continue;
+      rect = section.getBoundingClientRect();
+    }
+    if (rect.width === 0 || rect.height === 0) continue;
+    if (rect.bottom < 70 || rect.top > vh - 20) continue;
+
+    // Prefer section containing the reading line; otherwise nearest center
+    const containsFocus = rect.top <= focusY && rect.bottom >= focusY;
+    const centerY = rect.top + rect.height / 2;
+    const dist = containsFocus ? 0 : Math.abs(centerY - focusY);
+
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestId = id;
+    }
+  }
+
+  return bestId;
+}
+
 function isDarkDocument(): boolean {
   if (typeof document === "undefined") return false;
   return document.documentElement.classList.contains("dark");
@@ -112,6 +152,9 @@ export default function BuddyGuide() {
   const hasScrolledRef = useRef(false);
   const activeSeatRef = useRef<string | null>(null);
   const isDockedRef = useRef(false);
+  const lastMobileLineRef = useRef<string | null>(null);
+  const lastMobileSectionRef = useRef<string | null>(null);
+  const mobileOpenScrollYRef = useRef<number>(0);
 
   const [perchBubblePos, setPerchBubblePos] = useState<{ top: number; right: number } | null>(null);
 
@@ -284,6 +327,8 @@ export default function BuddyGuide() {
     if (greeting) {
       updateBuddyState({ activeSeatId: null, seatLine: null, revealProgress: 0 });
       const timer = window.setTimeout(() => {
+        // Stay completely silent while collapsed on mobile
+        if (window.innerWidth < 768) return;
         if (activeSeatRef.current) return;
         presentLine(null, greeting.line, greeting.expression, {
           hop: true,
@@ -294,8 +339,9 @@ export default function BuddyGuide() {
     }
 
     if (pathname === "/") {
-      // Wait for Hero GSAP animation to finish before scheduling idle nudge
+      // Wait for Hero GSAP animation to finish before scheduling idle nudge (desktop only)
       idleTimerRef.current = window.setTimeout(() => {
+        if (window.innerWidth < 768) return;
         if (!hasScrolledRef.current && activeSeatRef.current === "hero") {
           presentLine("hero", HERO_IDLE_LINE, "skeptic", { hop: true });
         }
@@ -333,7 +379,12 @@ export default function BuddyGuide() {
           updateBuddyState({ heroIntroReady: true });
         }
       }
-      if (window.innerWidth < 768 && window.scrollY > 90 && getBuddySnapshot().mobileExpanded) {
+      if (
+        window.innerWidth < 768 &&
+        getBuddySnapshot().mobileExpanded &&
+        Math.abs(window.scrollY - mobileOpenScrollYRef.current) > 90
+      ) {
+        clearLineTimers();
         updateBuddyState({ mobileExpanded: false });
       }
     };
@@ -430,37 +481,46 @@ export default function BuddyGuide() {
       wrap.style.opacity = isVisible ? "1" : "0";
       wrap.style.pointerEvents = isVisible ? "auto" : "none";
 
+      // Trigger waypoint dialogue + expression + 3D prop on seat change (desktop only — mobile stays silent when collapsed)
       if (nextSeatId !== activeSeatRef.current) {
         activeSeatRef.current = nextSeatId;
-        clearLineTimers();
-        if (nextSeatId) {
-          const spec = BUDDY_WAYPOINTS[nextSeatId];
+        if (vw < 768 && !mobileExpanded) {
+          const spec = nextSeatId ? BUDDY_WAYPOINTS[nextSeatId] : undefined;
           sceneRef.current?.setProp(spec?.prop ?? "none");
-          if (spec?.sequence && spec.sequence.length > 0) {
-            const playStep = (stepIdx: number) => {
-              if (activeSeatRef.current !== nextSeatId) return;
-              const beat = spec.sequence?.[stepIdx];
-              if (!beat) return;
-              const nextBeat = spec.sequence?.[stepIdx + 1];
-              presentLine(nextSeatId, beat.line, beat.expression, {
-                hop: true,
-                onComplete: nextBeat
-                  ? () => {
-                      sequenceTimerRef.current = window.setTimeout(
-                        () => playStep(stepIdx + 1),
-                        beat.pauseMs ?? 700,
-                      );
-                    }
-                  : undefined,
-              });
-            };
-            playStep(0);
-          } else if (spec) {
-            presentLine(nextSeatId, spec.line, spec.expression, { hop: true });
+          if (!nextSeatId) {
+            updateBuddyState({ activeSeatId: null, revealProgress: 0 });
           }
-        } else {
-          sceneRef.current?.setProp("none");
-          updateBuddyState({ activeSeatId: null, revealProgress: 0 });
+        } else if (!mobileExpanded) {
+          clearLineTimers();
+          if (nextSeatId) {
+            const spec = BUDDY_WAYPOINTS[nextSeatId];
+            sceneRef.current?.setProp(spec?.prop ?? "none");
+            if (spec?.sequence && spec.sequence.length > 0) {
+              const playStep = (stepIdx: number) => {
+                if (activeSeatRef.current !== nextSeatId) return;
+                const beat = spec.sequence?.[stepIdx];
+                if (!beat) return;
+                const nextBeat = spec.sequence?.[stepIdx + 1];
+                presentLine(nextSeatId, beat.line, beat.expression, {
+                  hop: true,
+                  onComplete: nextBeat
+                    ? () => {
+                        sequenceTimerRef.current = window.setTimeout(
+                          () => playStep(stepIdx + 1),
+                          beat.pauseMs ?? 700,
+                        );
+                      }
+                    : undefined,
+                });
+              };
+              playStep(0);
+            } else if (spec) {
+              presentLine(nextSeatId, spec.line, spec.expression, { hop: true });
+            }
+          } else {
+            sceneRef.current?.setProp("none");
+            updateBuddyState({ activeSeatId: null, revealProgress: 0 });
+          }
         }
       }
 
@@ -483,33 +543,92 @@ export default function BuddyGuide() {
     };
   }, [clearIdleTimer, clearLineTimers, mounted, presentLine]);
 
-  // Tap Buddy: on mobile expand the Navbar first (then tap again to cycle outfits)
+  // Tap Buddy: on mobile expand Navbar with contextual message from current page/section (reusing desktop config)
   const handleTapBuddy = useCallback(() => {
     hasScrolledRef.current = true;
     clearIdleTimer();
 
     const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
     if (isMobile && !getBuddySnapshot().mobileExpanded) {
+      mobileOpenScrollYRef.current = window.scrollY;
+      const sectionId = detectActiveSectionId();
+      const spec: BuddyWaypointSpec | undefined = sectionId
+        ? BUDDY_WAYPOINTS[sectionId]
+        : undefined;
+      const pageGreeting = PAGE_GREETINGS[pathname];
+      const sameSection = sectionId !== null && sectionId === lastMobileSectionRef.current;
+
       updateBuddyState({ mobileExpanded: true });
+      sceneRef.current?.setProp(spec?.prop ?? "none");
       sceneRef.current?.hop(1.15);
-      const playStep = (stepIdx: number) => {
-        if (!getBuddySnapshot().mobileExpanded) return;
-        const beat = MOBILE_EXPAND_SEQUENCE[stepIdx];
-        if (!beat) return;
-        const nextBeat = MOBILE_EXPAND_SEQUENCE[stepIdx + 1];
-        presentLine("__mobile__", beat.line, beat.expression, {
-          hop: stepIdx === 0 ? false : true,
-          onComplete: nextBeat
-            ? () => {
-                sequenceTimerRef.current = window.setTimeout(
-                  () => playStep(stepIdx + 1),
-                  beat.pauseMs ?? 850,
-                );
-              }
-            : undefined,
+
+      // First time on a sequenced section (e.g., Hero): play desktop's exact sequence
+      if (spec?.sequence && spec.sequence.length > 0 && !sameSection) {
+        lastMobileSectionRef.current = sectionId;
+        const seq = spec.sequence;
+        const playStep = (stepIdx: number) => {
+          if (!getBuddySnapshot().mobileExpanded) return;
+          const beat = seq[stepIdx];
+          if (!beat) return;
+          const nextBeat = seq[stepIdx + 1];
+          lastMobileLineRef.current = beat.line;
+          presentLine("__mobile__", beat.line, beat.expression, {
+            hop: stepIdx > 0,
+            onComplete: nextBeat
+              ? () => {
+                  sequenceTimerRef.current = window.setTimeout(
+                    () => playStep(stepIdx + 1),
+                    beat.pauseMs ?? 850,
+                  );
+                }
+              : undefined,
+          });
+        };
+        playStep(0);
+        return;
+      }
+
+      // Build contextual non-repeating candidate list directly from existing desktop config
+      const pageWaypointLines: { line: string; expression: BuddyExpression }[] = [];
+      if (spec) {
+        if (spec.sequence && spec.sequence.length > 0) {
+          for (const b of spec.sequence) {
+            pageWaypointLines.push({ line: b.line, expression: b.expression });
+          }
+        } else {
+          pageWaypointLines.push({ line: spec.line, expression: spec.expression });
+        }
+      }
+      if (sectionId === "hero") {
+        pageWaypointLines.push({ line: HERO_IDLE_LINE, expression: "skeptic" });
+      }
+      if (pageGreeting) {
+        pageWaypointLines.push(pageGreeting);
+      }
+      // Include other visible section waypoints on the current page so reopening stays fresh
+      const pageNodes = document.querySelectorAll<HTMLElement>("[data-waypoint]");
+      for (const node of pageNodes) {
+        const id = node.dataset.waypoint;
+        const wp = id ? BUDDY_WAYPOINTS[id] : undefined;
+        if (wp && !wp.sequence) {
+          pageWaypointLines.push({ line: wp.line, expression: wp.expression });
+        }
+      }
+      // Ultimate fallback from existing hero greeting
+      if (pageWaypointLines.length === 0 && BUDDY_WAYPOINTS.hero) {
+        pageWaypointLines.push({
+          line: BUDDY_WAYPOINTS.hero.line,
+          expression: BUDDY_WAYPOINTS.hero.expression,
         });
-      };
-      playStep(0);
+      }
+
+      const fresh =
+        pageWaypointLines.find((c) => c.line !== lastMobileLineRef.current) ??
+        pageWaypointLines[0];
+
+      lastMobileSectionRef.current = sectionId;
+      lastMobileLineRef.current = fresh.line;
+      presentLine("__mobile__", fresh.line, fresh.expression, { hop: false });
       return;
     }
 
@@ -517,11 +636,12 @@ export default function BuddyGuide() {
     outfitIdxRef.current = nextIdx;
     const outfitMeta = OUTFIT_SEQUENCE[nextIdx];
 
-    sceneRef.current?.setOutfit(outfitMeta.id);
-    sceneRef.current?.hop(1.35);
+    // Smooth tilted-axis 360° spin that swaps outfit seamlessly mid-turn
+    sceneRef.current?.spin(outfitMeta.id);
     updateBuddyState({ outfit: outfitMeta.id });
 
     if (isMobile && getBuddySnapshot().mobileExpanded) {
+      lastMobileLineRef.current = outfitMeta.line;
       presentLine("__mobile__", outfitMeta.line, outfitMeta.expression, { hop: false });
       return;
     }
@@ -535,7 +655,7 @@ export default function BuddyGuide() {
         transientPerch: true,
       });
     }
-  }, [clearIdleTimer, presentLine]);
+  }, [clearIdleTimer, pathname, presentLine]);
 
   if (!mounted) return null;
 
@@ -570,7 +690,7 @@ export default function BuddyGuide() {
         <div
           role="status"
           aria-live="polite"
-          className="buddy-perch-toast"
+          className="buddy-perch-toast hidden md:block"
           style={
             perchBubblePos
               ? { top: `${perchBubblePos.top}px`, right: `${perchBubblePos.right}px` }
