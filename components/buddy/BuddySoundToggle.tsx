@@ -35,7 +35,11 @@ export default function BuddySoundToggle({
   );
   const reduceMotion = useReducedMotion();
 
+  const isExhausted = snap.voiceLimitExhausted;
+  const isOn = !isExhausted && snap.voiceEnabled;
+
   const handleToggleVoice = () => {
+    if (isExhausted) return;
     const next = !snap.voiceEnabled;
     saveSoundPreference(next ? "on" : "off");
     updateBuddyState({ voiceEnabled: next });
@@ -52,19 +56,34 @@ export default function BuddySoundToggle({
     }
   };
 
-  const isOn = snap.voiceEnabled;
-
   return (
     <motion.button
       type="button"
       onClick={handleToggleVoice}
+      disabled={isExhausted}
+      aria-disabled={isExhausted}
       aria-pressed={isOn}
-      aria-label={isOn ? "Turn Buddy sound off" : "Turn Buddy sound on"}
-      whileTap={reduceMotion ? undefined : { scale: 1 }}
-      className={`flex h-9 cursor-pointer items-center gap-3 whitespace-nowrap rounded-full border pl-3.5 pr-1 py-1 text-[10.5px] font-medium uppercase tracking-[0.06em] backdrop-blur-xl shadow-lg bg-[var(--bg-main)]/85 ${
-        isOn
-          ? "border-[var(--border-light)]"
-          : "border-[var(--border-subtle)]"
+      title={
+        isExhausted
+          ? "Voice limit reached — sound is temporarily unavailable"
+          : isOn
+            ? "Turn Buddy sound off"
+            : "Turn Buddy sound on"
+      }
+      aria-label={
+        isExhausted
+          ? "Buddy sound disabled: free-tier voice limit reached"
+          : isOn
+            ? "Turn Buddy sound off"
+            : "Turn Buddy sound on"
+      }
+      whileTap={reduceMotion || isExhausted ? undefined : { scale: 1 }}
+      className={`flex h-9 items-center gap-3 whitespace-nowrap rounded-full border pl-3.5 pr-1 py-1 text-[10.5px] font-medium uppercase tracking-[0.06em] backdrop-blur-xl shadow-lg bg-[var(--bg-main)]/85 transition-opacity duration-200 ${
+        isExhausted
+          ? "cursor-not-allowed opacity-50 border-[var(--border-subtle)]"
+          : isOn
+            ? "cursor-pointer border-[var(--border-light)]"
+            : "cursor-pointer border-[var(--border-subtle)]"
       } ${className}`}
     >
       {/* Left label */}

@@ -65,6 +65,9 @@ export interface BuddyWaypointSpec {
 export const PRELOADER_INTRO_LINE =
   "Oh! Hiii, I'm Buddy! Paul's creation. Don't worry, I'm friendly... mostly!";
 
+export const BROKEN_VOICE_LINE =
+  "Sorry, bro ! My voice is broken. I need to visit my developer!";
+
 export const PAUL_INTRO_LINE =
   "That's Paul! He made me. He built me with Antigravity, Codex and a little bit of love. Mostly the first two.";
 

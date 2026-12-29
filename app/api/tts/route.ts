@@ -15,7 +15,14 @@ const UPSTREAM_TIMEOUT_MS = 18_000;
 const UPSTREAM_MAX_ATTEMPTS = 2;
 
 function isRetryableStatus(status: number): boolean {
-  return status === 429 || status === 408 || status >= 500;
+  return status === 408 || status >= 500;
+}
+
+function isQuotaExhaustedMessage(status: number, bodyText: string): boolean {
+  if (status === 402 || status === 429) return true;
+  return /quota|rate.?limit|credit|billing|insufficient|exhausted|exceeded|free.?tier/i.test(
+    bodyText,
+  );
 }
 
 function createCombinedSignal(parent: AbortSignal, timeoutMs: number): {
@@ -129,6 +136,7 @@ export async function POST(req: Request) {
 
   let upstream: Response | null = null;
   let lastUpstreamStatus = 0;
+  let quotaExhausted = false;
 
   for (let attempt = 1; attempt <= UPSTREAM_MAX_ATTEMPTS; attempt++) {
     if (req.signal.aborted) {
@@ -169,8 +177,12 @@ export async function POST(req: Request) {
       }
 
       lastUpstreamStatus = res.status;
+      const errText = await res.text().catch(() => "");
+      if (isQuotaExhaustedMessage(res.status, errText)) {
+        quotaExhausted = true;
+        break;
+      }
       if (attempt < UPSTREAM_MAX_ATTEMPTS && isRetryableStatus(res.status)) {
-        void res.body?.cancel().catch(() => {});
         await new Promise((r) => setTimeout(r, 250 * attempt));
         continue;
       }
@@ -198,20 +210,19 @@ export async function POST(req: Request) {
   }
 
   if (!upstream || !upstream.body) {
-    const status =
-      lastUpstreamStatus === 429
-        ? 429
-        : lastUpstreamStatus === 401
-          ? 401
-          : 502;
+    if (quotaExhausted) {
+      return NextResponse.json(
+        {
+          error: "quota_exhausted",
+          message: "Inworld TTS free-tier limit has been reached.",
+        },
+        { status: 429 },
+      );
+    }
+    const status = lastUpstreamStatus === 401 ? 401 : 502;
     return NextResponse.json(
       {
-        error:
-          status === 429
-            ? "rate_limited"
-            : status === 401
-              ? "unauthorized"
-              : "tts_failed",
+        error: status === 401 ? "unauthorized" : "tts_failed",
         message: "Inworld TTS request failed.",
       },
       { status },

@@ -1,5 +1,12 @@
 "use client";
 
+import { getBuddySnapshot, updateBuddyState } from "@/components/buddy/buddyStore";
+import {
+  isVoiceLimitPersisted,
+  saveSoundPreference,
+  saveVoiceLimitState,
+} from "@/components/buddy/buddyPreferences";
+
 /**
  * Shared singleton Inworld TTS HTTP-streaming client for Buddy (voice: Arthur).
  *
@@ -39,10 +46,44 @@ function isRetryableClientReason(reason: string): boolean {
     reason === "network_error" ||
     reason === "timeout" ||
     reason === "empty_stream" ||
-    reason === "rate_limited" ||
     reason === "http_502" ||
     reason === "http_504"
   );
+}
+
+function isQuotaExhaustedStatus(status: number): boolean {
+  return status === 429 || status === 402;
+}
+
+function isVoiceLimitLocked(): boolean {
+  if (getBuddySnapshot().voiceLimitExhausted) return true;
+  if (isVoiceLimitPersisted()) {
+    updateBuddyState({
+      voiceLimitExhausted: true,
+      voiceEnabled: false,
+      isTalking: false,
+    });
+    return true;
+  }
+  return false;
+}
+
+function markVoiceLimitExhausted() {
+  saveVoiceLimitState(true);
+  saveSoundPreference("off");
+  updateBuddyState({
+    voiceLimitExhausted: true,
+    voiceEnabled: false,
+    isTalking: false,
+  });
+  stopInworldSpeech();
+}
+
+function clearVoiceLimitIfSet() {
+  saveVoiceLimitState(false);
+  if (getBuddySnapshot().voiceLimitExhausted) {
+    updateBuddyState({ voiceLimitExhausted: false });
+  }
 }
 
 function extractMp3ChunksFromNdjson(ndjson: string): Uint8Array[] {
@@ -360,6 +401,7 @@ export function prefetchInworldSpeech(
   speakingRate = 1.0,
 ): Promise<Uint8Array | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
+  if (isVoiceLimitLocked()) return Promise.resolve(null);
   const text = rawText.trim();
   if (!text) return Promise.resolve(null);
 
@@ -372,6 +414,7 @@ export function prefetchInworldSpeech(
 
   const promise = (async (): Promise<Uint8Array | null> => {
     for (let attempt = 1; attempt <= CLIENT_MAX_ATTEMPTS; attempt++) {
+      if (isVoiceLimitLocked()) return null;
       const controller = new AbortController();
       const timeoutId = window.setTimeout(
         () => controller.abort(),
@@ -387,8 +430,11 @@ export function prefetchInworldSpeech(
         window.clearTimeout(timeoutId);
 
         if (!res.ok) {
-          const retryable =
-            res.status === 429 || res.status === 502 || res.status === 504;
+          if (isQuotaExhaustedStatus(res.status)) {
+            markVoiceLimitExhausted();
+            return null;
+          }
+          const retryable = res.status === 502 || res.status === 504;
           if (attempt < CLIENT_MAX_ATTEMPTS && retryable) {
             await new Promise((r) => setTimeout(r, 350 * attempt));
             continue;
@@ -396,6 +442,7 @@ export function prefetchInworldSpeech(
           return null;
         }
 
+        clearVoiceLimitIfSet();
         const bodyText = await res.text();
         const chunks = extractMp3ChunksFromNdjson(bodyText);
         if (chunks.length === 0) {
@@ -704,6 +751,11 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
     return;
   }
 
+  if (isVoiceLimitLocked()) {
+    opts.onError?.("quota_exhausted");
+    return;
+  }
+
   const sessionId = activeSessionId;
   activeOnCancel = opts.onCancel ?? null;
   const activeRate = opts.speakingRate ?? 1.0;
@@ -755,14 +807,17 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
       if (sessionId !== activeSessionId) return;
 
       if (!res.ok || !res.body) {
+        if (isQuotaExhaustedStatus(res.status)) {
+          markVoiceLimitExhausted();
+          opts.onError?.("quota_exhausted");
+          return;
+        }
         const reason =
           res.status === 503
             ? "missing_key"
-            : res.status === 429
-              ? "rate_limited"
-              : res.status === 401
-                ? "unauthorized"
-                : `http_${res.status}`;
+            : res.status === 401
+              ? "unauthorized"
+              : `http_${res.status}`;
         if (attempt < CLIENT_MAX_ATTEMPTS && isRetryableClientReason(reason)) {
           await new Promise((r) => setTimeout(r, 350 * attempt));
           continue;
@@ -770,6 +825,8 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
         opts.onError?.(reason);
         return;
       }
+
+      clearVoiceLimitIfSet();
 
       const ctx = getAudioContext();
       const reader = res.body.getReader();

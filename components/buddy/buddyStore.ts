@@ -23,6 +23,8 @@ export interface BuddySnapshot {
   perchLine: string | null;
   /** Whether Inworld TTS (Arthur) voice playback is enabled */
   voiceEnabled: boolean;
+  /** True when the TTS provider's free-tier quota/limit is exhausted; locks the sound toggle off */
+  voiceLimitExhausted: boolean;
   /** Whether the initial preloader overlay is currently mounted/blocking */
   preloaderActive: boolean;
   /** Exact phase of the card -> morph -> continuous speaking flight -> done sequence */
@@ -53,6 +55,7 @@ let state: BuddySnapshot = {
   isTalking: false,
   perchLine: null,
   voiceEnabled: false,
+  voiceLimitExhausted: false,
   preloaderActive: false,
   preloaderPhase: "idle",
   preloaderLine: null,

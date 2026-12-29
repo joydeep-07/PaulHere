@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  BROKEN_VOICE_LINE,
   BUDDY_WAYPOINTS,
   HERO_IDLE_LINE,
   OUTFIT_SEQUENCE,
@@ -220,6 +221,21 @@ export default function BuddyGuide() {
   const navSpeakUnlockAtRef = useRef(0);
   const isScrollingRef = useRef(false);
   const prevPathnameRef = useRef<string>(pathname);
+  const brokenVoiceActiveRef = useRef(false);
+  const brokenVoicePopOutRef = useRef(false);
+  const brokenVoiceTimerRef = useRef<number | null>(null);
+  const brokenVoiceReleaseTimerRef = useRef<number | null>(null);
+
+  const clearBrokenVoiceTimers = useCallback(() => {
+    if (brokenVoiceTimerRef.current !== null) {
+      window.clearTimeout(brokenVoiceTimerRef.current);
+      brokenVoiceTimerRef.current = null;
+    }
+    if (brokenVoiceReleaseTimerRef.current !== null) {
+      window.clearTimeout(brokenVoiceReleaseTimerRef.current);
+      brokenVoiceReleaseTimerRef.current = null;
+    }
+  }, []);
 
   const [perchBubblePos, setPerchBubblePos] = useState<{ top: number; right: number } | null>(null);
   const [hoverTip, setHoverTip] = useState<{
@@ -507,6 +523,7 @@ export default function BuddyGuide() {
   const openMobileBuddyForCurrentSection = useCallback(
     (isManualTap = false) => {
       if (typeof window === "undefined" || window.innerWidth >= 768) return;
+      if (!getBuddySnapshot().voiceEnabled) return;
       if (isScrollingRef.current && !isManualTap) return;
       if (getBuddySnapshot().mobileExpanded && !isManualTap) return;
 
@@ -663,6 +680,7 @@ export default function BuddyGuide() {
 
     return () => {
       clearLineTimers();
+      clearBrokenVoiceTimers();
       clearIdleTimer();
       clearScrollIdle();
       clearMobileNavDelay();
@@ -676,7 +694,50 @@ export default function BuddyGuide() {
       controller.dispose();
       sceneRef.current = null;
     };
-  }, [clearIdleTimer, clearLineTimers, clearMobileNavDelay, clearScrollIdle, mounted]);
+  }, [clearBrokenVoiceTimers, clearIdleTimer, clearLineTimers, clearMobileNavDelay, clearScrollIdle, mounted]);
+
+  // Keep Buddy quietly seated in the navbar whenever sound is OFF (and clean up pop-out if turned back ON)
+  useEffect(() => {
+    if (!mounted) return;
+    if (!snap.preloaderDone || snap.preloaderActive) return;
+
+    if (!snap.voiceEnabled) {
+      if (!brokenVoiceActiveRef.current) {
+        clearLineTimers();
+        clearIdleTimer();
+        clearMobileNavDelay();
+        stopInworldSpeech();
+        activeSeatRef.current = null;
+        isDockedRef.current = false;
+        sceneRef.current?.setTalking(false);
+        sceneRef.current?.setSpeechTone("normal");
+        sceneRef.current?.setProp("none");
+        sceneRef.current?.setExpression("happy");
+        updateBuddyState({
+          activeSeatId: null,
+          revealProgress: 0,
+          isTalking: false,
+          mobileExpanded: false,
+          perchLine: null,
+        });
+      }
+    } else if (brokenVoiceActiveRef.current || brokenVoicePopOutRef.current) {
+      clearBrokenVoiceTimers();
+      brokenVoiceActiveRef.current = false;
+      brokenVoicePopOutRef.current = false;
+      sceneRef.current?.setSpeechTone("normal");
+      updateBuddyState({ perchLine: null, mobileExpanded: false });
+    }
+  }, [
+    clearBrokenVoiceTimers,
+    clearIdleTimer,
+    clearLineTimers,
+    clearMobileNavDelay,
+    mounted,
+    snap.preloaderActive,
+    snap.preloaderDone,
+    snap.voiceEnabled,
+  ]);
 
   // Continuous single-take preloader handoff: Buddy starts speaking ONCE at screen center,
   // smoothly flies right while the backdrop fades out & Hero reveals behind him, and never
@@ -699,6 +760,37 @@ export default function BuddyGuide() {
     const ctrl = sceneRef.current;
     ctrl?.setProp("none");
     ctrl?.lookToward(0, 0);
+
+    // When sound is OFF (or free-tier limit exhausted), glide quietly straight to the navbar perch
+    // without speaking or running automatic talking animations.
+    if (!getBuddySnapshot().voiceEnabled) {
+      introFlightActiveRef.current = false;
+      const backdrop = document.querySelector<HTMLElement>(
+        "[data-buddy-preloader-backdrop]",
+      );
+      if (backdrop) backdrop.style.opacity = "0";
+      if (wrapperRef.current) wrapperRef.current.style.zIndex = "";
+      activeSeatRef.current = null;
+      isDockedRef.current = false;
+      ctrl?.setTalking(false);
+      ctrl?.setSpeechTone("normal");
+      ctrl?.setExpression("happy");
+      updateBuddyState({
+        preloaderActive: false,
+        preloaderPhase: "done",
+        preloaderLine: null,
+        preloaderDone: true,
+        heroRevealStarted: true,
+        heroIntroReady: true,
+        activeSeatId: null,
+        seatLine: null,
+        revealProgress: 0,
+        isTalking: false,
+        mobileExpanded: false,
+      });
+      window.dispatchEvent(new Event("buddy:preloader-flight-done"));
+      return;
+    }
 
     presentLine("__preloader__", PRELOADER_INTRO_LINE, "surprised", {
       hop: true,
@@ -780,6 +872,8 @@ export default function BuddyGuide() {
     return subscribeBuddyCues((cue) => {
       const s = getBuddySnapshot();
       if (s.preloaderPhase === "card" || s.preloaderPhase === "morph") return;
+      // Stay completely quiet when sound is off
+      if (!s.voiceEnabled) return;
 
       if (cue.type === "clear-gaze") {
         gazeTargetRef.current = null;
@@ -905,12 +999,26 @@ export default function BuddyGuide() {
     clearIdleTimer();
     clearScrollIdle();
     clearMobileNavDelay();
+    clearBrokenVoiceTimers();
     clearLineTimers();
+    brokenVoiceActiveRef.current = false;
+    brokenVoicePopOutRef.current = false;
     stopInworldSpeech();
-    updateBuddyState({ mobileExpanded: false, mobileLine: null });
+    updateBuddyState({ mobileExpanded: false, mobileLine: null, perchLine: null });
 
     const isMobileViewport = window.innerWidth < 768;
     const greeting = PAGE_GREETINGS[pathname];
+    const voiceEnabledNow = getBuddySnapshot().voiceEnabled;
+
+    if (!voiceEnabledNow) {
+      updateBuddyState({
+        activeSeatId: null,
+        seatLine: null,
+        revealProgress: 0,
+        heroIntroReady: true,
+      });
+      return;
+    }
 
     if (greeting) {
       updateBuddyState({ activeSeatId: null, seatLine: null, revealProgress: 0 });
@@ -963,6 +1071,7 @@ export default function BuddyGuide() {
       clearMobileNavDelay();
     };
   }, [
+    clearBrokenVoiceTimers,
     clearIdleTimer,
     clearLineTimers,
     clearMobileNavDelay,
@@ -1008,6 +1117,7 @@ export default function BuddyGuide() {
       }
 
       if (window.innerWidth < 768) {
+        if (!getBuddySnapshot().voiceEnabled) return;
         const currentY = window.scrollY;
         // Ignore sub-4px rubber-band jitter or tap layout nudges
         if (Math.abs(currentY - lastMobileScrollY) < 4) return;
@@ -1244,8 +1354,9 @@ export default function BuddyGuide() {
         window.location.pathname === "/" &&
         !getBuddySnapshot().heroIntroReady &&
         window.scrollY < 40;
+      const allowSectionDock = curSnap.voiceEnabled && vw >= 768;
 
-      if (!onHomeWaitingForIntro) {
+      if (allowSectionDock && !onHomeWaitingForIntro) {
         for (const spot of spots) {
           const rect = spot.getBoundingClientRect();
           if (rect.width === 0 || rect.height === 0) continue;
@@ -1290,7 +1401,7 @@ export default function BuddyGuide() {
         targetScale = Math.max(0.46, (r.width / BASE_CANVAS_PX) * 1.42);
         nextSeatId = activeSeatRef.current; // preserve current seat id
         isDockedRef.current = true;
-      } else if (bestSpot && bestDist < vh * 0.6) {
+      } else if (bestSpot && bestDist < vh * 0.6 && allowSectionDock) {
         const r = bestSpot.getBoundingClientRect();
         targetX = r.left + r.width / 2;
         targetY = r.top + r.height / 2;
@@ -1298,6 +1409,13 @@ export default function BuddyGuide() {
         targetScale = Math.max(0.4, (Math.max(r.width, r.height) / BASE_CANVAS_PX) * 1.48 * spotK);
         nextSeatId = bestSpot.dataset.buddySpot ?? null;
         isDockedRef.current = true;
+      } else if (perch && brokenVoicePopOutRef.current && vw >= 768) {
+        // Sound is OFF and user clicked Buddy: smoothly pop out from the navbar to show the message
+        const r = perch.getBoundingClientRect();
+        targetX = Math.max(64, Math.min(vw - 64, r.left + r.width / 2 - 28));
+        targetY = r.bottom + 54;
+        targetScale = 0.56;
+        isDockedRef.current = false;
       } else if (perch) {
         const r = perch.getBoundingClientRect();
         targetX = r.left + r.width / 2;
@@ -1417,13 +1535,26 @@ export default function BuddyGuide() {
 
       if (perch && getBuddySnapshot().perchLine) {
         const pr = perch.getBoundingClientRect();
-        const right = Math.max(16, vw - pr.right);
-        const top = pr.bottom + 14;
-        setPerchBubblePos((prev) =>
-          prev && Math.abs(prev.top - top) < 2 && Math.abs(prev.right - right) < 2
-            ? prev
-            : { top, right },
-        );
+        if (brokenVoicePopOutRef.current) {
+          const buddyCx = Math.max(64, Math.min(vw - 64, pr.left + pr.width / 2 - 28));
+          const buddyCy = pr.bottom + 54;
+          const sphereR = (BASE_CANVAS_PX * 0.6 * 0.56) / 2;
+          const right = Math.max(16, vw - (buddyCx - sphereR - 14));
+          const top = buddyCy;
+          setPerchBubblePos((prev) =>
+            prev && Math.abs(prev.top - top) < 2 && Math.abs(prev.right - right) < 2
+              ? prev
+              : { top, right },
+          );
+        } else {
+          const right = Math.max(16, vw - pr.left + 12);
+          const top = pr.top + pr.height / 2;
+          setPerchBubblePos((prev) =>
+            prev && Math.abs(prev.top - top) < 2 && Math.abs(prev.right - right) < 2
+              ? prev
+              : { top, right },
+          );
+        }
       }
       if (isHoveredRef.current) {
         updateHoverTipPosition();
@@ -1437,14 +1568,76 @@ export default function BuddyGuide() {
     };
   }, [clearIdleTimer, clearLineTimers, clearScrollIdle, hideHoverTip, mounted, openMobileBuddyForCurrentSection, presentLine, updateHoverTipPosition]);
 
-  // Tap Buddy: on mobile expand Navbar with contextual message (or cycle outfits if already open)
+  // Tap Buddy:
+  // - When sound is OFF: play the broken-voice interaction (laptop pops out of navbar, mobile expands navbar)
+  // - When sound is ON: on mobile expand Navbar with contextual message (or cycle outfits if already open)
   const handleTapBuddy = useCallback(() => {
     hideHoverTip();
     hasScrolledRef.current = true;
     clearIdleTimer();
 
     const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-    if (isMobile && !getBuddySnapshot().mobileExpanded) {
+    const snapNow = getBuddySnapshot();
+
+    if (!snapNow.voiceEnabled) {
+      if (brokenVoiceActiveRef.current) return;
+      brokenVoiceActiveRef.current = true;
+      clearBrokenVoiceTimers();
+      clearLineTimers();
+      stopInworldSpeech();
+
+      sceneRef.current?.setTalking(false);
+      sceneRef.current?.setSpeechTone("playful");
+      sceneRef.current?.setExpression("dizzy");
+      sceneRef.current?.hop(0.95);
+
+      if (isMobile) {
+        updateBuddyState({
+          mobileExpanded: true,
+          mobileLine: BROKEN_VOICE_LINE,
+          expression: "dizzy",
+          revealProgress: 1,
+          isTalking: false,
+          perchLine: null,
+        });
+
+        brokenVoiceTimerRef.current = window.setTimeout(() => {
+          brokenVoiceTimerRef.current = null;
+          updateBuddyState({ mobileExpanded: false, expression: "happy" });
+          sceneRef.current?.setExpression("happy");
+          sceneRef.current?.setSpeechTone("normal");
+          brokenVoiceReleaseTimerRef.current = window.setTimeout(() => {
+            brokenVoiceReleaseTimerRef.current = null;
+            brokenVoiceActiveRef.current = false;
+          }, 480);
+        }, 3600);
+        return;
+      }
+
+      brokenVoicePopOutRef.current = true;
+      updateBuddyState({
+        perchLine: BROKEN_VOICE_LINE,
+        expression: "dizzy",
+        isTalking: false,
+        activeSeatId: null,
+        revealProgress: 0,
+      });
+
+      brokenVoiceTimerRef.current = window.setTimeout(() => {
+        brokenVoiceTimerRef.current = null;
+        brokenVoicePopOutRef.current = false;
+        updateBuddyState({ perchLine: null, expression: "happy" });
+        sceneRef.current?.setExpression("happy");
+        sceneRef.current?.setSpeechTone("normal");
+        brokenVoiceReleaseTimerRef.current = window.setTimeout(() => {
+          brokenVoiceReleaseTimerRef.current = null;
+          brokenVoiceActiveRef.current = false;
+        }, 520);
+      }, 3600);
+      return;
+    }
+
+    if (isMobile && !snapNow.mobileExpanded) {
       isScrollingRef.current = false;
       openMobileBuddyForCurrentSection(true);
       return;
@@ -1476,7 +1669,7 @@ export default function BuddyGuide() {
         transientPerch: true,
       });
     }
-  }, [clearIdleTimer, hideHoverTip, openMobileBuddyForCurrentSection, presentLine, scheduleMobileCollapse]);
+  }, [clearBrokenVoiceTimers, clearIdleTimer, clearLineTimers, hideHoverTip, openMobileBuddyForCurrentSection, presentLine, scheduleMobileCollapse]);
 
   if (!mounted) return null;
 
@@ -1580,10 +1773,16 @@ export default function BuddyGuide() {
                 className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--google-green)]"
               />
               <span className="whitespace-nowrap text-[11.5px] font-medium tracking-[-0.01em] text-[var(--text-main)]">
-                Tap Buddy for{" "}
-                <span className="text-[var(--text-secondary)]">
-                  {nextOutfit?.label ?? "a new look"}
-                </span>
+                {snap.voiceEnabled ? (
+                  <>
+                    Tap Buddy for{" "}
+                    <span className="text-[var(--text-secondary)]">
+                      {nextOutfit?.label ?? "a new look"}
+                    </span>
+                  </>
+                ) : (
+                  "Tap Buddy"
+                )}
               </span>
             </motion.div>
           </div>
@@ -1630,16 +1829,31 @@ export default function BuddyGuide() {
 
       {snap.perchLine && !snap.mobileExpanded && (
         <div
-          role="status"
-          aria-live="polite"
-          className="buddy-perch-toast hidden md:block"
-          style={
-            perchBubblePos
-              ? { top: `${perchBubblePos.top}px`, right: `${perchBubblePos.right}px` }
-              : { top: "70px", right: "20px" }
-          }
+          className="pointer-events-none fixed z-[65] hidden -translate-y-1/2 md:block"
+          style={{
+            top: perchBubblePos ? `${perchBubblePos.top}px` : "70px",
+            right: perchBubblePos ? `${perchBubblePos.right}px` : "84px",
+          }}
         >
-          {snap.perchLine}
+          <motion.p
+            key={snap.perchLine}
+            role="status"
+            aria-live="polite"
+            initial={reduceMotion ? false : { opacity: 0, x: 8 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="buddy-say buddy-say-right w-[min(320px,calc(100vw-140px))] text-right"
+            style={{
+              margin: 0,
+              color: "var(--text-main)",
+            }}
+          >
+            {snap.perchLine}
+          </motion.p>
         </div>
       )}
     </>,

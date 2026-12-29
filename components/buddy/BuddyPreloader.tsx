@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { ChevronRight, CornerDownLeft } from "lucide-react";
 import {
   getSavedSoundPreference,
+  isVoiceLimitPersisted,
   saveSoundPreference,
   type BuddySoundPreference,
 } from "./buddyPreferences";
@@ -124,7 +125,10 @@ export default function BuddyPreloader() {
   // Measure viewport-safe dimensions & initialize preloader on EVERY reload
   useEffect(() => {
     const saved = getSavedSoundPreference();
-    const initialPref: BuddySoundPreference = saved ?? "on";
+    const limitExhausted = isVoiceLimitPersisted();
+    const initialPref: BuddySoundPreference = limitExhausted
+      ? "off"
+      : (saved ?? "on");
 
     const computeSizes = () => {
       const vw = window.innerWidth;
@@ -136,6 +140,7 @@ export default function BuddyPreloader() {
 
     updateBuddyState({
       voiceEnabled: initialPref === "on",
+      voiceLimitExhausted: limitExhausted,
       preloaderActive: true,
       preloaderPhase: "card",
       preloaderLine: null,
@@ -146,7 +151,7 @@ export default function BuddyPreloader() {
     document.documentElement.style.overflow = "hidden";
 
     // Warm up /api/tts and cache both intro lines while the user reads the preloader
-    if (initialPref === "on") {
+    if (initialPref === "on" && !limitExhausted) {
       void prefetchInworldSpeech(PRELOADER_INTRO_LINE);
       void prefetchInworldSpeech(PAUL_INTRO_LINE);
     }
@@ -274,7 +279,8 @@ export default function BuddyPreloader() {
     }
 
     clearAllTimers();
-    const soundOn = getBuddySnapshot().voiceEnabled;
+    const snapNow = getBuddySnapshot();
+    const soundOn = snapNow.voiceEnabled && !snapNow.voiceLimitExhausted;
     saveSoundPreference(soundOn ? "on" : "off");
 
     if (soundOn) {
