@@ -63,7 +63,7 @@ export interface BuddyWaypointSpec {
 }
 
 export const PRELOADER_INTRO_LINE =
-  "Oh! Hiii, I'm Buddy! Paul's creation. Don't worry, I'm friendly... mostly!";
+  "Oh! Hi, I'm Buddy! Paul's creation. Don't worry, I'm friendly... mostly!";
 
 export const BROKEN_VOICE_LINE =
   "Sorry, bro ! My voice is broken. I need to visit my developer!";
