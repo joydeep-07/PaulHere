@@ -253,7 +253,7 @@ export const THEME_LIGHT_QUIPS: readonly BuddyFeaturedQuip[] = [
     hop: true,
   },
   {
-    line: "Bright and shiny! Wink wink, just like me.",
+    line: "Bright and shiny! just like me.",
     expression: "wink",
     hop: true,
   },
