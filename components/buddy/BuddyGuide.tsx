@@ -102,13 +102,26 @@ function findVisibleMobileSpot(): HTMLElement | null {
   return r.width > 0 && r.height > 0 ? el : null;
 }
 
+const ROUTE_ALLOWED_WAYPOINTS: Record<string, readonly string[]> = {
+  "/": ["hero", "about", "featured", "reviews"],
+  "/about": ["about-banner", "design-process", "tech-experience", "milestones"],
+  "/projects": ["projects-header"],
+  "/contact": ["contact-form", "contact-faq"],
+  "/blogs": ["blogs-header"],
+};
+
 /**
  * Detects the currently visible waypoint section on any screen width
  * by checking each `[data-waypoint]` element or its enclosing `<section>`.
  * Prefers whichever section spans the vertical focus line (45% down the viewport),
  * falling back to largest visible overlap.
  */
-function detectActiveSectionId(includeSilent = false): string | null {
+function detectActiveSectionId(
+  includeSilent = false,
+  allowedIds?: readonly string[],
+): string | null {
+  if (allowedIds && allowedIds.length === 0) return null;
+  const allowedSet = allowedIds ? new Set(allowedIds) : null;
   const vh = window.innerHeight;
   const topBound = 68;
   const bottomBound = vh - 16;
@@ -122,6 +135,7 @@ function detectActiveSectionId(includeSilent = false): string | null {
   for (const node of nodes) {
     const id = node.dataset.waypoint;
     if (!id || !BUDDY_WAYPOINTS[id]) continue;
+    if (allowedSet && !allowedSet.has(id)) continue;
     if (!includeSilent && BUDDY_WAYPOINTS[id].silent) continue;
 
     // On mobile the seat wrapper itself may be `hidden`, so climb to the closest visible section/ancestor
@@ -221,6 +235,8 @@ export default function BuddyGuide() {
   const introCaptionRef = useRef<HTMLParagraphElement | null>(null);
   const introPrevPosRef = useRef<{ x: number; y: number } | null>(null);
   const navSpeakUnlockAtRef = useRef(0);
+  const navScrollIgnoreUntilRef = useRef(0);
+  const lastMobileScrollYRef = useRef(0);
   const isScrollingRef = useRef(false);
   const prevPathnameRef = useRef<string>(pathname);
   const brokenVoiceActiveRef = useRef(false);
@@ -531,9 +547,14 @@ export default function BuddyGuide() {
       if (!getBuddySnapshot().voiceEnabled) return;
       if (isScrollingRef.current && !isManualTap) return;
       if (getBuddySnapshot().mobileExpanded && !isManualTap) return;
+      if (getBuddySnapshot().isTalking && !isManualTap) return;
 
-      // Include silent sections (e.g. About Me) so we never misidentify them as a neighbor section
-      const detectedSectionId = detectActiveSectionId(true);
+      const currentPath = window.location.pathname;
+      const allowedWaypoints = ROUTE_ALLOWED_WAYPOINTS[currentPath] ?? [];
+
+      // Include silent sections (e.g. About Me) so we never misidentify them as a neighbor section,
+      // and restrict to waypoints belonging strictly to the active route.
+      const detectedSectionId = detectActiveSectionId(true, allowedWaypoints);
       const detectedSpec: BuddyWaypointSpec | undefined = detectedSectionId
         ? BUDDY_WAYPOINTS[detectedSectionId]
         : undefined;
@@ -545,12 +566,12 @@ export default function BuddyGuide() {
       const spec: BuddyWaypointSpec | undefined = sectionId
         ? BUDDY_WAYPOINTS[sectionId]
         : undefined;
-      const sectionKey = sectionId ?? `route:${pathname}`;
+      const sectionKey = sectionId ?? `route:${currentPath}`;
 
       // Don't auto-pop again on the same section once Buddy already spoke there
       if (!isManualTap && spokenMobileSectionsRef.current.has(sectionKey)) return;
 
-      const pageGreeting = PAGE_GREETINGS[pathname];
+      const pageGreeting = PAGE_GREETINGS[currentPath];
       // On auto-trigger with no matching section waypoint, only speak the route greeting (never a random section's line)
       if (!isManualTap && !spec && !pageGreeting) return;
 
@@ -566,7 +587,8 @@ export default function BuddyGuide() {
         lastMobileSectionRef.current = sectionId;
         const seq = spec.sequence;
         const playStep = (stepIdx: number) => {
-          if (!getBuddySnapshot().mobileExpanded || isScrollingRef.current) return;
+          // Do not abort an already-playing sequence just because the user started scrolling
+          if (!getBuddySnapshot().mobileExpanded) return;
           const beat = seq[stepIdx];
           if (!beat) return;
           const nextBeat = seq[stepIdx + 1];
@@ -638,7 +660,7 @@ export default function BuddyGuide() {
         onComplete: () => scheduleMobileCollapse(850),
       });
     },
-    [pathname, presentLine, scheduleMobileCollapse],
+    [presentLine, scheduleMobileCollapse],
   );
 
   // Mount Three.js scene once
@@ -1028,7 +1050,11 @@ export default function BuddyGuide() {
     if (introFlightActiveRef.current) return;
 
     navSpeakUnlockAtRef.current = performance.now() + 2000;
+    navScrollIgnoreUntilRef.current = performance.now() + 350;
+    lastMobileScrollYRef.current = window.scrollY;
     activeSeatRef.current = null;
+    lastMobileSectionRef.current = null;
+    lastMobileLineRef.current = null;
     hasScrolledRef.current = false;
     spokenMobileSectionsRef.current.clear();
     spokenDesktopSeatsRef.current.clear();
@@ -1040,11 +1066,22 @@ export default function BuddyGuide() {
     clearMobileNavDelay();
     clearBrokenVoiceTimers();
     clearLineTimers();
+    if (perchToastTimerRef.current !== null) {
+      window.clearTimeout(perchToastTimerRef.current);
+      perchToastTimerRef.current = null;
+    }
     brokenVoiceActiveRef.current = false;
     brokenVoicePopOutRef.current = false;
     unmuteGreetingActiveRef.current = false;
     stopInworldSpeech();
-    updateBuddyState({ mobileExpanded: false, mobileLine: null, perchLine: null });
+    sceneRef.current?.setTalking(false);
+    sceneRef.current?.setSpeechTone("normal");
+    updateBuddyState({
+      mobileExpanded: false,
+      mobileLine: null,
+      perchLine: null,
+      isTalking: false,
+    });
 
     const isMobileViewport = window.innerWidth < 768;
     const greeting = PAGE_GREETINGS[pathname];
@@ -1063,11 +1100,29 @@ export default function BuddyGuide() {
     if (greeting) {
       updateBuddyState({ activeSeatId: null, seatLine: null, revealProgress: 0 });
       if (isMobileViewport) {
+        const targetPath = pathname;
         mobileNavDelayTimerRef.current = window.setTimeout(() => {
           mobileNavDelayTimerRef.current = null;
-          if (!isScrollingRef.current) {
-            openMobileBuddyForCurrentSection(false);
+          if (window.location.pathname !== targetPath) return;
+          if (isScrollingRef.current) return;
+          if (getBuddySnapshot().mobileExpanded || getBuddySnapshot().isTalking) return;
+          if (!getBuddySnapshot().voiceEnabled) return;
+          if (window.scrollY < 40) {
+            const topSection = ROUTE_ALLOWED_WAYPOINTS[targetPath]?.[0];
+            if (topSection) spokenMobileSectionsRef.current.add(topSection);
+            spokenMobileSectionsRef.current.add(`route:${targetPath}`);
+            lastMobileSectionRef.current = topSection ?? null;
+            lastMobileLineRef.current = greeting.line;
+            sceneRef.current?.setProp("none");
+            sceneRef.current?.hop(1.1);
+            updateBuddyState({ mobileExpanded: true, perchLine: null });
+            presentLine("__mobile__", greeting.line, greeting.expression, {
+              hop: false,
+              onComplete: () => scheduleMobileCollapse(850),
+            });
+            return;
           }
+          openMobileBuddyForCurrentSection(false);
         }, 2000);
         return () => clearMobileNavDelay();
       }
@@ -1085,7 +1140,9 @@ export default function BuddyGuide() {
     if (pathname === "/") {
       if (isMobileViewport) {
         const pollReady = () => {
+          if (window.location.pathname !== "/") return;
           if (isScrollingRef.current) return;
+          if (getBuddySnapshot().mobileExpanded || getBuddySnapshot().isTalking) return;
           if (getBuddySnapshot().heroIntroReady) {
             openMobileBuddyForCurrentSection(false);
           } else {
@@ -1120,6 +1177,7 @@ export default function BuddyGuide() {
     openMobileBuddyForCurrentSection,
     pathname,
     presentLine,
+    scheduleMobileCollapse,
   ]);
 
   // Main flight + waypoint docking loop
@@ -1138,7 +1196,7 @@ export default function BuddyGuide() {
     let velScale = 0;
     let rafId = 0;
     let lastTime = performance.now();
-    let lastMobileScrollY = window.scrollY;
+    lastMobileScrollYRef.current = window.scrollY;
 
     const onScroll = () => {
       const s = getBuddySnapshot();
@@ -1159,26 +1217,24 @@ export default function BuddyGuide() {
       if (window.innerWidth < 768) {
         if (!getBuddySnapshot().voiceEnabled) return;
         const currentY = window.scrollY;
+        // Ignore programmatic scroll-to-top triggered by route navigation
+        if (performance.now() < navScrollIgnoreUntilRef.current && currentY <= 4) {
+          lastMobileScrollYRef.current = currentY;
+          return;
+        }
         // Ignore sub-4px rubber-band jitter or tap layout nudges
-        if (Math.abs(currentY - lastMobileScrollY) < 4) return;
-        lastMobileScrollY = currentY;
+        if (Math.abs(currentY - lastMobileScrollYRef.current) < 4) return;
+        lastMobileScrollYRef.current = currentY;
 
         isScrollingRef.current = true;
         clearScrollIdle();
 
-        // User is actively scrolling: stop speaking immediately and collapse the mobile navbar
-        if (getBuddySnapshot().mobileExpanded || getBuddySnapshot().isTalking) {
-          clearLineTimers();
-          stopInworldSpeech();
-          sceneRef.current?.setTalking(false);
-          sceneRef.current?.setSpeechTone("normal");
-          updateBuddyState({ mobileExpanded: false, isTalking: false });
-        }
-
-        // Wait until scrolling completely settles before checking which section is opened and speaking
+        // Keep Buddy talking if he is already saying something; never cut him off on scroll.
+        // Wait until scrolling completely settles before checking for a new section.
         scrollIdleTimerRef.current = window.setTimeout(() => {
           isScrollingRef.current = false;
           if (performance.now() < navSpeakUnlockAtRef.current) return;
+          if (getBuddySnapshot().mobileExpanded || getBuddySnapshot().isTalking) return;
           if (
             window.location.pathname === "/" &&
             !getBuddySnapshot().heroIntroReady &&
