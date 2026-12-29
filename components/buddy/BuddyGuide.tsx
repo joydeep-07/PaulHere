@@ -99,21 +99,26 @@ function findVisibleMobileSpot(): HTMLElement | null {
 }
 
 /**
- * Detects the currently visible desktop waypoint section on any screen width
+ * Detects the currently visible waypoint section on any screen width
  * by checking each `[data-waypoint]` element or its enclosing `<section>`.
+ * Prefers whichever section spans the vertical focus line (45% down the viewport),
+ * falling back to largest visible overlap.
  */
-function detectActiveSectionId(): string | null {
+function detectActiveSectionId(includeSilent = false): string | null {
   const vh = window.innerHeight;
   const topBound = 68;
   const bottomBound = vh - 16;
+  const focusY = topBound + (bottomBound - topBound) * 0.42;
   const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-waypoint]"));
 
+  let centerId: string | null = null;
   let bestId: string | null = null;
   let bestOverlap = 0;
 
   for (const node of nodes) {
     const id = node.dataset.waypoint;
-    if (!id || !BUDDY_WAYPOINTS[id] || BUDDY_WAYPOINTS[id].silent) continue;
+    if (!id || !BUDDY_WAYPOINTS[id]) continue;
+    if (!includeSilent && BUDDY_WAYPOINTS[id].silent) continue;
 
     // On mobile the seat wrapper itself may be `hidden`, so climb to the closest visible section/ancestor
     let rect = node.getBoundingClientRect();
@@ -131,6 +136,10 @@ function detectActiveSectionId(): string | null {
     }
     if (rect.width === 0 || rect.height === 0) continue;
 
+    if (rect.top <= focusY && rect.bottom >= focusY) {
+      centerId = id;
+    }
+
     const visibleTop = Math.max(rect.top, topBound);
     const visibleBottom = Math.min(rect.bottom, bottomBound);
     const overlap = visibleBottom - visibleTop;
@@ -141,7 +150,7 @@ function detectActiveSectionId(): string | null {
     }
   }
 
-  return bestId;
+  return centerId ?? bestId;
 }
 
 function isDarkDocument(): boolean {
@@ -492,23 +501,36 @@ export default function BuddyGuide() {
     [clearLineTimers, handleIntroProgress, runSilentSweep],
   );
 
-  // Unified mobile helper: expands navbar, plays contextual desktop message, then auto-contracts
+  // Unified mobile helper: inspects the actual opened section, stays silent on
+  // scrolling or silent sections, and speaks that exact section's line once settled.
   const openMobileBuddyForCurrentSection = useCallback(
     (isManualTap = false) => {
       if (typeof window === "undefined" || window.innerWidth >= 768) return;
       if (isScrollingRef.current && !isManualTap) return;
       if (getBuddySnapshot().mobileExpanded && !isManualTap) return;
 
-      const sectionId = detectActiveSectionId();
+      // Include silent sections (e.g. About Me) so we never misidentify them as a neighbor section
+      const detectedSectionId = detectActiveSectionId(true);
+      const detectedSpec: BuddyWaypointSpec | undefined = detectedSectionId
+        ? BUDDY_WAYPOINTS[detectedSectionId]
+        : undefined;
+
+      // Never auto-speak in silent sections (e.g. About Me)
+      if (detectedSpec?.silent && !isManualTap) return;
+
+      const sectionId = detectedSpec?.silent ? null : detectedSectionId;
+      const spec: BuddyWaypointSpec | undefined = sectionId
+        ? BUDDY_WAYPOINTS[sectionId]
+        : undefined;
       const sectionKey = sectionId ?? `route:${pathname}`;
 
       // Don't auto-pop again on the same section once Buddy already spoke there
       if (!isManualTap && spokenMobileSectionsRef.current.has(sectionKey)) return;
 
-      const spec: BuddyWaypointSpec | undefined = sectionId
-        ? BUDDY_WAYPOINTS[sectionId]
-        : undefined;
       const pageGreeting = PAGE_GREETINGS[pathname];
+      // On auto-trigger with no matching section waypoint, only speak the route greeting (never a random section's line)
+      if (!isManualTap && !spec && !pageGreeting) return;
+
       const sameSection = sectionId !== null && sectionId === lastMobileSectionRef.current;
 
       spokenMobileSectionsRef.current.add(sectionKey);
@@ -516,12 +538,12 @@ export default function BuddyGuide() {
       sceneRef.current?.setProp(spec?.prop ?? "none");
       sceneRef.current?.hop(1.1);
 
-      // Play full sequence (e.g. Hero's 2-beat intro) on first visit to that section
+      // Play full sequence (e.g. Hero's intro) on first visit to that section
       if (spec?.sequence && spec.sequence.length > 0 && !sameSection) {
         lastMobileSectionRef.current = sectionId;
         const seq = spec.sequence;
         const playStep = (stepIdx: number) => {
-          if (!getBuddySnapshot().mobileExpanded) return;
+          if (!getBuddySnapshot().mobileExpanded || isScrollingRef.current) return;
           const beat = seq[stepIdx];
           if (!beat) return;
           const nextBeat = seq[stepIdx + 1];
@@ -544,7 +566,21 @@ export default function BuddyGuide() {
         return;
       }
 
-      // Build contextual non-repeating candidate list from existing desktop config
+      // Speak the exact opened section's line automatically
+      if (!isManualTap) {
+        const line = spec?.line ?? pageGreeting?.line;
+        const expression = spec?.expression ?? pageGreeting?.expression ?? "happy";
+        if (!line) return;
+        lastMobileSectionRef.current = sectionId;
+        lastMobileLineRef.current = line;
+        presentLine("__mobile__", line, expression, {
+          hop: false,
+          onComplete: () => scheduleMobileCollapse(850),
+        });
+        return;
+      }
+
+      // Manual tap: build contextual non-repeating candidate list for this page
       const pageWaypointLines: { line: string; expression: BuddyExpression }[] = [];
       if (spec) {
         if (spec.sequence && spec.sequence.length > 0) {
@@ -560,14 +596,6 @@ export default function BuddyGuide() {
       }
       if (pageGreeting) {
         pageWaypointLines.push(pageGreeting);
-      }
-      const pageNodes = document.querySelectorAll<HTMLElement>("[data-waypoint]");
-      for (const node of pageNodes) {
-        const id = node.dataset.waypoint;
-        const wp = id ? BUDDY_WAYPOINTS[id] : undefined;
-        if (wp && !wp.silent && !wp.sequence) {
-          pageWaypointLines.push({ line: wp.line, expression: wp.expression });
-        }
       }
       if (pageWaypointLines.length === 0 && BUDDY_WAYPOINTS.hero) {
         pageWaypointLines.push({
@@ -791,9 +819,24 @@ export default function BuddyGuide() {
       if (cue.type === "speak") {
         if (introFlightActiveRef.current) return;
         if (performance.now() < navSpeakUnlockAtRef.current) return;
+        const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+        // On mobile, never speak while the user is actively scrolling
+        if (isMobile && isScrollingRef.current) return;
         if (cue.onceKey && spokenCueKeysRef.current.has(cue.onceKey)) return;
         if (cue.onceKey) spokenCueKeysRef.current.add(cue.onceKey);
         spokenDesktopSeatsRef.current.add(cue.seatId);
+        if (isMobile) {
+          updateBuddyState({ mobileExpanded: true });
+          lastMobileLineRef.current = cue.line;
+          lastMobileSectionRef.current = cue.seatId;
+          presentLine("__mobile__", cue.line, cue.expression, {
+            hop: cue.hop ?? true,
+            gazeSelector: cue.gazeSelector,
+            gazeDurationMs: cue.gazeDurationMs,
+            onComplete: () => scheduleMobileCollapse(850),
+          });
+          return;
+        }
         presentLine(cue.seatId, cue.line, cue.expression, {
           hop: cue.hop ?? true,
           gazeSelector: cue.gazeSelector,
@@ -936,6 +979,7 @@ export default function BuddyGuide() {
     let velScale = 0;
     let rafId = 0;
     let lastTime = performance.now();
+    let lastMobileScrollY = window.scrollY;
 
     const onScroll = () => {
       const s = getBuddySnapshot();
@@ -954,31 +998,36 @@ export default function BuddyGuide() {
       }
 
       if (window.innerWidth < 768) {
+        const currentY = window.scrollY;
+        // Ignore sub-4px rubber-band jitter or tap layout nudges
+        if (Math.abs(currentY - lastMobileScrollY) < 4) return;
+        lastMobileScrollY = currentY;
+
         isScrollingRef.current = true;
         clearScrollIdle();
 
-        // Keep the expanded navbar open while Buddy is speaking so scrolling never interrupts him;
-        // `scheduleMobileCollapse` automatically contracts it once Buddy finishes talking.
-        if (!getBuddySnapshot().mobileExpanded) {
-          // Wait until user stops scrolling before expanding with the visible section's line
-          scrollIdleTimerRef.current = window.setTimeout(() => {
-            isScrollingRef.current = false;
-            if (performance.now() < navSpeakUnlockAtRef.current) return;
-            if (
-              window.location.pathname === "/" &&
-              !getBuddySnapshot().heroIntroReady &&
-              window.scrollY < 40
-            ) {
-              return;
-            }
-            openMobileBuddyForCurrentSection(false);
-          }, 280);
-        } else {
-          // Track when scrolling settles without interrupting Buddy's active line
-          scrollIdleTimerRef.current = window.setTimeout(() => {
-            isScrollingRef.current = false;
-          }, 280);
+        // User is actively scrolling: stop speaking immediately and collapse the mobile navbar
+        if (getBuddySnapshot().mobileExpanded || getBuddySnapshot().isTalking) {
+          clearLineTimers();
+          stopInworldSpeech();
+          sceneRef.current?.setTalking(false);
+          sceneRef.current?.setSpeechTone("normal");
+          updateBuddyState({ mobileExpanded: false, isTalking: false });
         }
+
+        // Wait until scrolling completely settles before checking which section is opened and speaking
+        scrollIdleTimerRef.current = window.setTimeout(() => {
+          isScrollingRef.current = false;
+          if (performance.now() < navSpeakUnlockAtRef.current) return;
+          if (
+            window.location.pathname === "/" &&
+            !getBuddySnapshot().heroIntroReady &&
+            window.scrollY < 40
+          ) {
+            return;
+          }
+          openMobileBuddyForCurrentSection(false);
+        }, 650);
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
