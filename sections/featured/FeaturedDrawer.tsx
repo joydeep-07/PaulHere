@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -812,6 +819,8 @@ const FeaturedDrawerContent: React.FC<{
   );
 };
 
+const subscribeNoop = () => () => {};
+
 const FeaturedDrawer: React.FC<FeaturedDrawerProps> = ({
   selectedCategory,
   categories,
@@ -820,6 +829,11 @@ const FeaturedDrawer: React.FC<FeaturedDrawerProps> = ({
   onClose,
   onSelectCategory,
 }) => {
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
   const tabRefs = useRef<Record<CategoryId, HTMLButtonElement | null>>({
@@ -890,7 +904,9 @@ const FeaturedDrawer: React.FC<FeaturedDrawerProps> = ({
     ? bannerComponents[selectedCategory.id]
     : null;
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {selectedCategory && SelectedBanner && (
         <>
@@ -901,7 +917,7 @@ const FeaturedDrawer: React.FC<FeaturedDrawerProps> = ({
             transition={{ duration: 0.24, ease: [0.4, 0, 0.2, 1] }}
             onClick={onClose}
             aria-hidden="true"
-            className="fixed inset-0 z-50 bg-black/10 backdrop-blur-[3px]"
+            className="fixed inset-0 z-[9994] bg-black/10 backdrop-blur-[3px]"
           />
 
           <motion.div
@@ -912,7 +928,7 @@ const FeaturedDrawer: React.FC<FeaturedDrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-lg flex-col border-l"
+            className="fixed inset-y-0 right-0 z-[9995] flex h-dvh w-full max-w-lg flex-col border-l"
             style={{
               backgroundColor: "var(--bg-main)",
               borderColor: "var(--border-light)",
@@ -1039,7 +1055,8 @@ const FeaturedDrawer: React.FC<FeaturedDrawerProps> = ({
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };
 

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { DownloadCloud, ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { awards } from "@/data/awards";
@@ -15,7 +16,14 @@ const GOOGLE_PARTNERS = [
   "var(--google-red)",
 ] as const;
 
+const subscribeNoop = () => () => {};
+
 const MilestonesAndResume: React.FC = () => {
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
   const [showModal, setShowModal] = useState(false);
 
   const confirmDownload = () => {
@@ -132,17 +140,19 @@ const MilestonesAndResume: React.FC = () => {
         </div>
       </section>
 
-      {/* Download Confirmation Modal */}
-      <AnimatePresence>
-        {showModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.24, ease: [0.4, 0, 0.2, 1] }}
-            onClick={() => setShowModal(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 p-4 backdrop-blur-[3px]"
-          >
+      {/* Download Confirmation Modal (portaled so no section stacking context traps it beneath Buddy) */}
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {showModal && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.24, ease: [0.4, 0, 0.2, 1] }}
+                onClick={() => setShowModal(false)}
+                className="fixed inset-0 z-[9995] flex items-center justify-center bg-black/10 p-4 backdrop-blur-[3px]"
+              >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -200,7 +210,9 @@ const MilestonesAndResume: React.FC = () => {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body,
+        )}
     </>
   );
 };

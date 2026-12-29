@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -126,6 +127,8 @@ const revealProps = {
   transition: { duration: 0.34, ease: [0.22, 1, 0.36, 1] as const },
 };
 
+const subscribeNoop = () => () => {};
+
 export default function ProjectDetailsClient({
   project,
   projectIndex,
@@ -134,6 +137,11 @@ export default function ProjectDetailsClient({
   nextProject,
   relatedProjects = [],
 }: ProjectDetailsClientProps) {
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -1587,21 +1595,23 @@ export default function ProjectDetailsClient({
         )}
       </article>
 
-      {/* FULLSCREEN SCREENSHOT LIGHTBOX */}
-      <AnimatePresence>
-        {lightboxOpen && currentMedia && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => setLightboxOpen(false)}
-            data-lenis-prevent
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${project.title} screenshot viewer`}
-            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/85 p-3 sm:p-8 backdrop-blur-sm"
-          >
+      {/* FULLSCREEN SCREENSHOT LIGHTBOX (portaled so no stacking context traps it beneath Buddy) */}
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {lightboxOpen && currentMedia && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setLightboxOpen(false)}
+                data-lenis-prevent
+                role="dialog"
+                aria-modal="true"
+                aria-label={`${project.title} screenshot viewer`}
+                className="fixed inset-0 z-[9995] flex flex-col items-center justify-center bg-black/85 p-3 sm:p-8 backdrop-blur-sm"
+              >
             <div
               onClick={(event) => event.stopPropagation()}
               className="relative flex w-full max-w-6xl flex-col gap-3"
@@ -1667,7 +1677,9 @@ export default function ProjectDetailsClient({
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body,
+        )}
     </>
   );
 }
