@@ -101,7 +101,7 @@ export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
   },
   reviews: {
     id: "reviews",
-    line: "Real humans, real words, zero bribery. I verified. My investigation skills are questionable.",
+    line: "All reviews are human-verified, no bots involved... except me, but I was bribed to approve them! Shhhhh!",
     expression: "wink",
     scale: 0.92,
   },
