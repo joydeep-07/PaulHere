@@ -128,7 +128,7 @@ export default function Navbar() {
             overflow-hidden
             border
             border-[var(--border-subtle)]/50
-            bg-[var(--bg-main)]/85
+            bg-[var(--bg-secondary)]/85
             backdrop-blur-xl
             shadow-lg
             md:!rounded-full

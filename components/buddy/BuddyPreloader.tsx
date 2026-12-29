@@ -348,7 +348,7 @@ export default function BuddyPreloader() {
       <div
         data-buddy-preloader-backdrop=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[var(--bg-main)]"
+        className="pointer-events-none absolute inset-0 bg-[var(--bg-secondary)]"
         style={{ opacity: 1, willChange: "opacity" }}
       >
         <div
