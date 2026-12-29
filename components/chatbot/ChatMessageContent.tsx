@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Copy } from "lucide-react";
+import {
+  DEFAULT_TYPEWRITER_FEATHER,
+  sliceTextWithFeather,
+  useTypewriter,
+} from "@/hooks/useTypewriter";
 import {
   decodeHtmlEntities,
   normalizeMarkdownResponse,
@@ -1253,27 +1258,35 @@ function renderInlineNodes(
     }
 
     if (node.type === "text") {
-      const slice =
-        cursor.remaining === Infinity
-          ? node.value
-          : node.value.slice(0, cursor.remaining);
-      if (slice.length > 0) {
-        if (cursor.remaining !== Infinity) {
-          cursor.remaining -= slice.length;
-        }
-        output.push(<React.Fragment key={key}>{slice}</React.Fragment>);
+      const seg = sliceTextWithFeather(
+        node.value,
+        cursor,
+        DEFAULT_TYPEWRITER_FEATHER,
+      );
+      if (seg.visibleCount > 0) {
+        output.push(
+          <React.Fragment key={key}>
+            {seg.solid}
+            {seg.fading.map((item) => (
+              <span key={item.index} style={{ opacity: item.opacity }}>
+                {item.char}
+              </span>
+            ))}
+          </React.Fragment>,
+        );
       }
       continue;
     }
 
     if (node.type === "code") {
-      const slice =
+      const sliceLen =
         cursor.remaining === Infinity
-          ? node.value
-          : node.value.slice(0, cursor.remaining);
+          ? node.value.length
+          : Math.min(node.value.length, Math.floor(cursor.remaining));
+      const slice = node.value.slice(0, sliceLen);
       if (slice.length > 0) {
         if (cursor.remaining !== Infinity) {
-          cursor.remaining -= slice.length;
+          cursor.remaining = Math.max(0, cursor.remaining - slice.length);
         }
         output.push(
           <code
@@ -1669,87 +1682,14 @@ export default function ChatMessageContent({
   const blocks = useMemo(() => parseMarkdownBlocks(content), [content]);
   const totalChars = useMemo(() => countBlockChars(blocks), [blocks]);
 
-  const [revealedState, setRevealedState] = useState<{
-    content: string;
-    count: number;
-  }>(() => ({
-    content,
-    count: animateTypewriter ? 0 : totalChars,
-  }));
-
-  const revealedChars =
-    revealedState.content === content ? revealedState.count : 0;
-
-  const completedCallbackRef = useRef(onTypewriterComplete);
-  const progressCallbackRef = useRef(onTypewriterProgress);
-  const hasCompletedRef = useRef(false);
-
-  useEffect(() => {
-    completedCallbackRef.current = onTypewriterComplete;
-  }, [onTypewriterComplete]);
-
-  useEffect(() => {
-    progressCallbackRef.current = onTypewriterProgress;
-  }, [onTypewriterProgress]);
-
-  useEffect(() => {
-    if (!animateTypewriter) {
-      hasCompletedRef.current = false;
-      return;
-    }
-
-    hasCompletedRef.current = false;
-
-    let rafId = 0;
-    let lastTime = performance.now();
-    let currentFloat = 0;
-    let lastCommitted = -1;
-
-    // Adaptive typing speed: crisp & natural for short replies, smooth for long replies
-    const charsPerSecond = Math.min(420, Math.max(120, totalChars / 3.2));
-
-    const tick = (now: number) => {
-      if (totalChars === 0) {
-        setRevealedState({ content, count: 0 });
-        if (!hasCompletedRef.current) {
-          hasCompletedRef.current = true;
-          completedCallbackRef.current?.();
-        }
-        return;
-      }
-
-      const dt = Math.min(64, Math.max(0, now - lastTime));
-      lastTime = now;
-
-      currentFloat = Math.min(
-        totalChars,
-        currentFloat + (dt / 1000) * charsPerSecond,
-      );
-      const nextInt = Math.floor(currentFloat);
-
-      if (nextInt > lastCommitted) {
-        lastCommitted = nextInt;
-        setRevealedState({ content, count: nextInt });
-        progressCallbackRef.current?.();
-      }
-
-      if (nextInt >= totalChars) {
-        if (!hasCompletedRef.current) {
-          hasCompletedRef.current = true;
-          completedCallbackRef.current?.();
-        }
-        return;
-      }
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-    };
-  }, [content, animateTypewriter, totalChars]);
+  const revealedChars = useTypewriter({
+    totalChars,
+    resetKey: content,
+    animate: animateTypewriter,
+    featherChars: DEFAULT_TYPEWRITER_FEATHER,
+    onProgress: onTypewriterProgress,
+    onComplete: onTypewriterComplete,
+  });
 
   const effectiveBudget = animateTypewriter ? revealedChars : Infinity;
   const renderedElements = useMemo(

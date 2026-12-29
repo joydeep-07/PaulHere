@@ -11,8 +11,41 @@ import {
 import { updateBuddyState } from "./buddyStore";
 import { PRELOADER_INTRO_LINE } from "./buddyConfig";
 import { stopInworldSpeech, unlockInworldAudio } from "@/lib/inworldTtsClient";
+import {
+  DEFAULT_TYPEWRITER_FEATHER,
+  sliceTextWithFeather,
+  type TypewriterSegment,
+  useTypewriter,
+} from "@/hooks/useTypewriter";
 
-const COMMAND_TEXT = "npx start @paulhere";
+const EYEBROW_TEXT = "Meet Buddy, your personal guide";
+const HEADLINE_TEXT = "Welcome to Paul's portfolio";
+const BODY_TEXT =
+  "Best experienced with sound on. Press Enter whenever you're ready to step inside.";
+
+const INTRO_TOTAL_CHARS =
+  EYEBROW_TEXT.length + HEADLINE_TEXT.length + BODY_TEXT.length;
+
+const INTRO_CHARS_PER_SECOND = 82;
+const BOOT_CHARS_PER_SECOND = 110;
+
+function SmoothTypedText({ segment }: { segment: TypewriterSegment }) {
+  return (
+    <>
+      {segment.solid}
+      {segment.fading.map((item) => (
+        <span key={item.index} style={{ opacity: item.opacity }}>
+          {item.char}
+        </span>
+      ))}
+      {segment.hidden && (
+        <span aria-hidden="true" style={{ opacity: 0 }}>
+          {segment.hidden}
+        </span>
+      )}
+    </>
+  );
+}
 
 /**
  * Exact pixel constants synced mathematically with Buddy's Three.js camera
@@ -26,16 +59,24 @@ export function getIntroBuddyMetrics(vw: number) {
 }
 
 const BOOT_LINES = (soundOn: boolean) => [
-  { label: "buddy", detail: "waking liquid-chrome guide", tone: "ok" as const },
   {
-    label: "voice",
+    label: "Guide",
+    detail: "Waking up Buddy, your AI guide",
+    tone: "ok" as const,
+  },
+  {
+    label: "Audio",
     detail: soundOn
-      ? "arthur enabled · synced captions"
-      : "muted · captions only",
+      ? "Voice enabled with synced captions"
+      : "Muted · captions only",
     tone: soundOn ? ("ok" as const) : ("muted" as const),
   },
-  { label: "sync", detail: "hero timeline standing by", tone: "ok" as const },
-  { label: "ready", detail: "paul-here.vercel.app", tone: "accent" as const },
+  { label: "Stage", detail: "Preparing the experience", tone: "ok" as const },
+  {
+    label: "Ready",
+    detail: "Opening paul-here.vercel.app",
+    tone: "accent" as const,
+  },
 ];
 
 function clearPreloaderAttr() {
@@ -45,10 +86,10 @@ function clearPreloaderAttr() {
 }
 
 /**
- * Continuous single-take MetallicPaint preloader shown on every reload.
- * 1. Auto-types `npx start @paulhere` on a liquid-chrome squircle card matching Buddy.
- * 2. On Enter: plays brief boot output, then morphs the metallic card directly into
- *    the EXACT pixel center & diameter of the real 3D Buddy sphere.
+ * Continuous single-take glass preloader shown on every reload.
+ * 1. Smoothly types a friendly welcome message on a liquid-glass card matching Buddy.
+ * 2. On Enter: shows brief plain-English status updates, then morphs the card directly
+ *    into the EXACT pixel center & diameter of the real 3D Buddy sphere.
  * 3. Cross-fades seamlessly into Buddy (`intro-flight`), who starts speaking ONCE
  *    while smoothly moving right and fading out the preloader backdrop to reveal the site.
  */
@@ -58,8 +99,7 @@ export default function BuddyPreloader() {
   const [stage, setStage] = useState<
     "typing" | "ready" | "booting" | "morph" | "handoff" | "done"
   >("typing");
-  const [typedCount, setTypedCount] = useState(0);
-  const [bootCount, setBootCount] = useState(0);
+  const [bootSoundOn, setBootSoundOn] = useState(true);
   const [soundChoice, setSoundChoice] = useState<BuddySoundPreference>("on");
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [cardTarget, setCardTarget] = useState({
@@ -122,30 +162,63 @@ export default function BuddyPreloader() {
     };
   }, []);
 
-  // Auto-type `npx start @paulhere`
+  const handleIntroTypingComplete = useCallback(() => {
+    setStage((current) => (current === "typing" ? "ready" : current));
+  }, []);
+
+  const handleBootTypingComplete = useCallback(() => {
+    if (finishedRef.current) return;
+
+    // 1. Morph glass card smoothly into the EXACT pixel circle matching Buddy
+    const morphTimer = window.setTimeout(() => {
+      setTilt({ x: 0, y: 0 });
+      setStage("morph");
+      updateBuddyState({ preloaderPhase: "morph" });
+    }, 220);
+    timersRef.current.push(morphTimer);
+
+    // 2. Seamless pixel-matched crossfade into real 3D Buddy + immediate speech & continuous glide
+    const handoffTimer = window.setTimeout(() => {
+      setStage("handoff");
+      updateBuddyState({
+        preloaderPhase: "intro-flight",
+        preloaderLine: PRELOADER_INTRO_LINE,
+        revealProgress: 0,
+      });
+    }, 220 + 520);
+    timersRef.current.push(handoffTimer);
+  }, []);
+
+  // Move straight to "ready" when reduced motion is enabled
   useEffect(() => {
-    if (!visible || stage !== "typing") return;
+    if (!visible || stage !== "typing" || !reduceMotion) return;
 
-    if (reduceMotion) {
-      const id = window.setTimeout(() => {
-        setTypedCount(COMMAND_TEXT.length);
-        setStage("ready");
-      }, 60);
-      timersRef.current.push(id);
-      return;
-    }
+    const id = window.setTimeout(() => setStage("ready"), 60);
+    timersRef.current.push(id);
+  }, [reduceMotion, stage, visible]);
 
-    if (typedCount < COMMAND_TEXT.length) {
-      const id = window.setTimeout(
-        () => setTypedCount((c) => c + 1),
-        32 + Math.random() * 22,
-      );
-      timersRef.current.push(id);
-    } else {
-      const id = window.setTimeout(() => setStage("ready"), 180);
-      timersRef.current.push(id);
-    }
-  }, [reduceMotion, stage, typedCount, visible]);
+  const introRevealedProgress = useTypewriter({
+    totalChars: INTRO_TOTAL_CHARS,
+    resetKey: "preloader-intro",
+    animate: visible && stage === "typing" && !reduceMotion,
+    charsPerSecond: INTRO_CHARS_PER_SECOND,
+    featherChars: DEFAULT_TYPEWRITER_FEATHER,
+    onComplete: handleIntroTypingComplete,
+  });
+
+  const bootLines = BOOT_LINES(bootSoundOn);
+  const bootTotalChars = bootLines.reduce(
+    (sum, line) => sum + line.label.length + line.detail.length,
+    0,
+  );
+  const bootRevealedProgress = useTypewriter({
+    totalChars: bootTotalChars,
+    resetKey: "preloader-boot",
+    animate: visible && stage === "booting" && !reduceMotion,
+    charsPerSecond: BOOT_CHARS_PER_SECOND,
+    featherChars: DEFAULT_TYPEWRITER_FEATHER,
+    onComplete: handleBootTypingComplete,
+  });
 
   const finishPreloader = useCallback(
     (skipImmediate = false) => {
@@ -197,7 +270,6 @@ export default function BuddyPreloader() {
     }
 
     clearAllTimers();
-    setTypedCount(COMMAND_TEXT.length);
     const chosenPref = soundChoiceRef.current;
     saveSoundPreference(chosenPref);
     updateBuddyState({ voiceEnabled: chosenPref === "on" });
@@ -216,40 +288,8 @@ export default function BuddyPreloader() {
       return;
     }
 
+    setBootSoundOn(chosenPref === "on");
     setStage("booting");
-    setBootCount(0);
-
-    const lines = BOOT_LINES(chosenPref === "on");
-    lines.forEach((_, idx) => {
-      const t = window.setTimeout(
-        () => {
-          setBootCount(idx + 1);
-        },
-        95 + idx * 125,
-      );
-      timersRef.current.push(t);
-    });
-
-    const bootEndMs = 95 + lines.length * 125 + 200;
-
-    // 1. Morph metallic card smoothly into the EXACT pixel circle matching Buddy
-    const morphTimer = window.setTimeout(() => {
-      setTilt({ x: 0, y: 0 });
-      setStage("morph");
-      updateBuddyState({ preloaderPhase: "morph" });
-    }, bootEndMs);
-    timersRef.current.push(morphTimer);
-
-    // 2. Seamless pixel-matched crossfade into real 3D Buddy + immediate speech & continuous glide
-    const handoffTimer = window.setTimeout(() => {
-      setStage("handoff");
-      updateBuddyState({
-        preloaderPhase: "intro-flight",
-        preloaderLine: PRELOADER_INTRO_LINE,
-        revealProgress: 0,
-      });
-    }, bootEndMs + 520);
-    timersRef.current.push(handoffTimer);
   }, [clearAllTimers, reduceMotion, stage]);
 
   // Keyboard support: Enter starts the continuous sequence; Escape skips cleanly
@@ -281,7 +321,12 @@ export default function BuddyPreloader() {
 
   if (!visible) return null;
 
-  const bootLines = BOOT_LINES(soundChoice === "on");
+  const introCursor = { remaining: introRevealedProgress };
+  const eyebrowSegment = sliceTextWithFeather(EYEBROW_TEXT, introCursor);
+  const headlineSegment = sliceTextWithFeather(HEADLINE_TEXT, introCursor);
+  const bodySegment = sliceTextWithFeather(BODY_TEXT, introCursor);
+  const bootCursor = { remaining: bootRevealedProgress };
+
   const showHint = stage === "ready";
   const showBoot = stage === "booting";
   const isMorphOrHandoff = stage === "morph" || stage === "handoff";
@@ -322,19 +367,22 @@ export default function BuddyPreloader() {
         <div
           className="absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-[68%] -translate-y-[62%] rounded-full blur-[78px] opacity-38 dark:opacity-26"
           style={{
-            background: "radial-gradient(circle, rgba(66,133,244,0.45), transparent 68%)",
+            background:
+              "radial-gradient(circle, rgba(66,133,244,0.45), transparent 68%)",
           }}
         />
         <div
           className="absolute left-1/2 top-1/2 h-[320px] w-[320px] -translate-x-[30%] -translate-y-[30%] rounded-full blur-[76px] opacity-34 dark:opacity-22"
           style={{
-            background: "radial-gradient(circle, rgba(52,168,83,0.4), transparent 70%)",
+            background:
+              "radial-gradient(circle, rgba(52,168,83,0.4), transparent 70%)",
           }}
         />
         <div
           className="absolute left-1/2 top-1/2 h-[220px] w-[260px] -translate-x-[48%] -translate-y-[10%] rounded-full blur-[68px] opacity-28 dark:opacity-18"
           style={{
-            background: "radial-gradient(circle, rgba(251,188,5,0.34), transparent 72%)",
+            background:
+              "radial-gradient(circle, rgba(251,188,5,0.34), transparent 72%)",
           }}
         />
       </div>
@@ -359,7 +407,10 @@ export default function BuddyPreloader() {
                   ? {
                       width: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
                       height: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
-                      borderRadius: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
+                      borderRadius: {
+                        duration: 0.52,
+                        ease: [0.22, 1, 0.36, 1],
+                      },
                       opacity: { duration: 0.2 },
                     }
                   : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }
@@ -402,7 +453,7 @@ export default function BuddyPreloader() {
             }}
           />
 
-          {/* Crisp high-contrast terminal text floating directly above the liquid glass */}
+          {/* Card content floating directly above the liquid glass */}
           <motion.div
             initial={false}
             animate={{
@@ -412,67 +463,92 @@ export default function BuddyPreloader() {
             transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
             className="relative z-10 flex h-full w-full flex-col justify-between p-6 sm:p-7 pb-4 sm:pb-5"
           >
-            <div className="font-[var(--font-geist-mono)] text-[12px] sm:text-[12.5px] leading-[1.7] text-[var(--text-main)]">
-              <div
-                className="mb-4 flex items-center gap-1.5"
-                aria-hidden="true"
-              >
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--text-muted)]/45" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--text-muted)]/30" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--text-muted)]/20" />
+            <div className="text-[var(--text-main)]">
+              {/* macOS window dots */}
+              <div className="mb-5 flex items-center gap-2" aria-hidden="true">
+                <span className="h-3 w-3 rounded-full bg-[#FF5F57] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.14)]" />
+                <span className="h-3 w-3 rounded-full bg-[#FEBC2E] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.14)]" />
+                <span className="h-3 w-3 rounded-full bg-[#28C840] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.14)]" />
               </div>
 
-              <p className="text-[var(--text-muted)]">paul@portfolio ~ zsh</p>
-              <p className="text-[var(--text-muted)]"># meet buddy — best with sound on</p>
+              {/* Eyebrow in plain English using smooth feathered typewriter */}
+              <p
+                aria-label={EYEBROW_TEXT}
+                className="text-[12px] font-medium tracking-wide text-[var(--text-muted)]"
+              >
+                <SmoothTypedText segment={eyebrowSegment} />
+              </p>
 
-              <p className="mt-1.5 flex items-center font-medium text-[var(--text-main)]">
-                <span className="mr-1.5 text-[var(--text-muted)]">~ $</span>
-                <span>{COMMAND_TEXT.slice(0, typedCount)}</span>
-                {stage !== "booting" && (
-                  <span
-                    aria-hidden="true"
-                    className="ml-0.5 inline-block h-[14px] w-[7px] bg-[var(--text-main)] animate-pulse"
-                  />
-                )}
+              {/* Headline using the same smooth feathered typewriter */}
+              <h2
+                aria-label={HEADLINE_TEXT}
+                className="text-[20px] font-medium font-heading tracking-tight text-[var(--text-main)]/90"
+              >
+                <SmoothTypedText segment={headlineSegment} />
+              </h2>
+
+              <p
+                aria-label={BODY_TEXT}
+                className="mt-2.5 text-[12.5px] leading-relaxed text-[var(--text-muted)]"
+              >
+                <SmoothTypedText segment={bodySegment} />
               </p>
 
               {showBoot && (
                 <div
-                  className="mt-4 space-y-1.5 text-[11px] sm:text-[11.5px]"
+                  className="mt-5 space-y-2 text-[12px] sm:text-[12.5px]"
                   aria-live="polite"
                 >
-                  {bootLines.slice(0, bootCount).map((line) => (
-                    <motion.p
-                      key={line.label}
-                      initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.16 }}
-                      className="flex items-center gap-2"
-                    >
-                      <span
-                        className={
-                          line.tone === "accent"
-                            ? "text-[var(--google-green)]"
-                            : line.tone === "muted"
-                              ? "text-[var(--text-muted)]"
-                              : "text-[var(--google-green)]"
-                        }
+                  {bootLines.map((line) => {
+                    const iconOpacity = Math.min(
+                      1,
+                      Math.max(
+                        0,
+                        bootCursor.remaining / DEFAULT_TYPEWRITER_FEATHER,
+                      ),
+                    );
+                    const labelSegment = sliceTextWithFeather(
+                      line.label,
+                      bootCursor,
+                    );
+                    const detailSegment = sliceTextWithFeather(
+                      line.detail,
+                      bootCursor,
+                    );
+
+                    return (
+                      <p
+                        key={line.label}
+                        aria-label={`${line.label}: ${line.detail}`}
+                        className="flex items-center gap-2.5"
                       >
-                        {line.tone === "accent" ? "➜" : "✔"}
-                      </span>
-                      <span className="w-11 shrink-0 text-[var(--text-muted)]">
-                        {line.label}
-                      </span>
-                      <span className="truncate text-[var(--text-main)]">
-                        {line.detail}
-                      </span>
-                    </motion.p>
-                  ))}
+                        <span
+                          aria-hidden="true"
+                          style={{ opacity: iconOpacity }}
+                          className={
+                            line.tone === "accent"
+                              ? "text-[var(--google-green)]"
+                              : line.tone === "muted"
+                                ? "text-[var(--text-muted)]"
+                                : "text-[var(--google-green)]"
+                          }
+                        >
+                          {line.tone === "accent" ? "➜" : "✔"}
+                        </span>
+                        <span className="w-12 shrink-0 font-medium text-[var(--text-muted)]">
+                          <SmoothTypedText segment={labelSegment} />
+                        </span>
+                        <span className="truncate text-[var(--text-main)]">
+                          <SmoothTypedText segment={detailSegment} />
+                        </span>
+                      </p>
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            {/* Action pill anchored neatly at the very bottom of the liquid glass card */}
+            {/* Action pill anchored neatly at the bottom of the liquid glass card */}
             <motion.div
               initial={false}
               animate={
@@ -489,13 +565,13 @@ export default function BuddyPreloader() {
                 showHint ? "" : "pointer-events-none"
               }`}
             >
-              <span className="flex items-center gap-1.5 text-[11px] sm:text-[11.5px] text-[var(--text-muted)]">
+              <span className="flex items-center gap-1.5 text-[11.5px] sm:text-[12px] text-[var(--text-muted)]">
                 <span>Press</span>
-                <kbd className="inline-flex items-center gap-1 rounded-full border border-[var(--border-light)]/80 bg-[var(--bg-main)]/80 px-2 py-0.5 font-[var(--font-geist-mono)] text-[10.5px] font-medium text-[var(--text-main)]">
-                  return
+                <kbd className="inline-flex items-center gap-1 rounded-full border border-[var(--border-light)]/80 bg-[var(--bg-main)]/80 px-2 py-0.5 text-[11px] font-medium text-[var(--text-main)]">
+                  Return
                   <CornerDownLeft className="h-3 w-3" />
                 </kbd>
-                <span className="hidden sm:inline">to run</span>
+                <span className="hidden sm:inline">to begin</span>
               </span>
 
               <button
@@ -521,8 +597,8 @@ export default function BuddyPreloader() {
         transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeOut" }}
         className={showControls ? "" : "pointer-events-none"}
       >
-        <p className="fixed bottom-[60px] left-1/2 z-[125] w-full max-w-xs -translate-x-1/2 text-center text-[12px] text-[var(--text-muted)]">
-          Choose sound below, then press Enter to meet Buddy.
+        <p className="fixed bottom-[60px] left-1/2 z-[125] w-full max-w-sm -translate-x-1/2 text-center text-[12px] text-[var(--text-muted)]">
+          Choose your sound setting below, then press Enter to meet Buddy.
         </p>
 
         <div
