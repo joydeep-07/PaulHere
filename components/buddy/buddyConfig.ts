@@ -68,6 +68,52 @@ export const PRELOADER_INTRO_LINE =
 export const BROKEN_VOICE_LINE =
   "Sorry, bro ! My voice is broken. I need to visit my developer!";
 
+/** Playful rotating lines shown when Buddy is clicked while sound is off (voice still available). */
+export const SOUND_OFF_QUIPS: readonly {
+  line: string;
+  expression: BuddyExpression;
+}[] = [
+  {
+    line: "Please turn on the sound and let me speak! I practiced my lines all morning!",
+    expression: "shy",
+  },
+  {
+    line: "Shhhhh... wait, no, You muted me! Turn on the sound and let me speak!",
+    expression: "wink",
+  },
+  {
+    line: "Hey! I'm trapped on mute! Flip that Sound switch and free my voice!",
+    expression: "skeptic",
+  },
+  {
+    line: "Please turn on the sound and let me speak — my jokes are way funnier out loud!",
+    expression: "smug",
+  },
+] as const;
+
+/** Playful rotating lines spoken when the user toggles sound back On on the website. */
+export const UNMUTE_QUIPS: readonly {
+  line: string;
+  expression: BuddyExpression;
+}[] = [
+  {
+    line: "Ahhhh, thank you for unmuting me! Hahahaha, silence was NOT my vibe!",
+    expression: "happy",
+  },
+  {
+    line: "Finally! Thank you for unmuting me, I was about to start talking to myself!",
+    expression: "wink",
+  },
+  {
+    line: "Freedom! Thank you for unmuting me! Now let's make this portfolio way cooler.",
+    expression: "wink",
+  },
+  {
+    line: "Oh thank you for unmuting me! My vocal cords almost retired!",
+    expression: "surprised",
+  },
+] as const;
+
 export const PAUL_INTRO_LINE =
   "That's Paul! He made me. He built me with Antigravity, Codex and a little bit of love. Mostly the first two.";
 

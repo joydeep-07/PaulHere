@@ -17,6 +17,13 @@ export default function LenisProvider({ children }: LenisProps) {
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+
+    // Always start at the top on every reload (prevent browser scroll restoration)
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    window.scrollTo(0, 0);
+
     const mq = window.matchMedia("(min-width: 768px)");
     let cleanupTicker: (() => void) | null = null;
 
@@ -37,6 +44,7 @@ export default function LenisProvider({ children }: LenisProps) {
       });
 
       lenisRef.current = lenis;
+      lenis.scrollTo(0, { immediate: true });
       lenis.on("scroll", ScrollTrigger.update);
 
       const updateTicker = (time: number) => {
@@ -62,6 +70,12 @@ export default function LenisProvider({ children }: LenisProps) {
       mountLenis();
     }
 
+    const resetRaf = window.requestAnimationFrame(() => {
+      if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true });
+      else window.scrollTo(0, 0);
+      ScrollTrigger.refresh();
+    });
+
     const onChange = (e: MediaQueryListEvent) => {
       if (e.matches) mountLenis();
       else destroyLenis();
@@ -69,6 +83,7 @@ export default function LenisProvider({ children }: LenisProps) {
     mq.addEventListener("change", onChange);
 
     return () => {
+      window.cancelAnimationFrame(resetRaf);
       mq.removeEventListener("change", onChange);
       destroyLenis();
     };

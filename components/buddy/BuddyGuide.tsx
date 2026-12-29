@@ -18,6 +18,8 @@ import {
   PAGE_GREETINGS,
   PAUL_INTRO_LINE,
   PRELOADER_INTRO_LINE,
+  SOUND_OFF_QUIPS,
+  UNMUTE_QUIPS,
   type BuddyExpression,
   type BuddyWaypointSpec,
 } from "./buddyConfig";
@@ -225,6 +227,9 @@ export default function BuddyGuide() {
   const brokenVoicePopOutRef = useRef(false);
   const brokenVoiceTimerRef = useRef<number | null>(null);
   const brokenVoiceReleaseTimerRef = useRef<number | null>(null);
+  const soundOffQuipIdxRef = useRef(0);
+  const unmuteQuipIdxRef = useRef(0);
+  const unmuteGreetingActiveRef = useRef(false);
 
   const clearBrokenVoiceTimers = useCallback(() => {
     if (brokenVoiceTimerRef.current !== null) {
@@ -702,6 +707,7 @@ export default function BuddyGuide() {
     if (!snap.preloaderDone || snap.preloaderActive) return;
 
     if (!snap.voiceEnabled) {
+      unmuteGreetingActiveRef.current = false;
       if (!brokenVoiceActiveRef.current) {
         clearLineTimers();
         clearIdleTimer();
@@ -721,7 +727,10 @@ export default function BuddyGuide() {
           perchLine: null,
         });
       }
-    } else if (brokenVoiceActiveRef.current || brokenVoicePopOutRef.current) {
+    } else if (
+      !unmuteGreetingActiveRef.current &&
+      (brokenVoiceActiveRef.current || brokenVoicePopOutRef.current)
+    ) {
       clearBrokenVoiceTimers();
       brokenVoiceActiveRef.current = false;
       brokenVoicePopOutRef.current = false;
@@ -950,34 +959,64 @@ export default function BuddyGuide() {
     });
   }, [mounted, presentLine, scheduleMobileCollapse]);
 
-  // Immediately speak Buddy's visible line when user turns Arthur's voice on
+  // Greet humorously whenever the user unmutes Buddy from the website's sound toggle (never the preloader)
   useEffect(() => {
     if (!mounted) return;
     const onVoiceEnabled = () => {
       const s = getBuddySnapshot();
-      if (s.mobileExpanded && s.mobileLine) {
-        presentLine("__mobile__", s.mobileLine, s.expression, {
-          hop: false,
-          onComplete: () => scheduleMobileCollapse(850),
+      if (s.preloaderActive || !s.preloaderDone || !s.voiceEnabled) return;
+
+      // Clear any active sound-off / broken-voice pop-out so our thank-you line isn't wiped on the next render
+      clearBrokenVoiceTimers();
+      brokenVoiceActiveRef.current = false;
+      brokenVoicePopOutRef.current = false;
+      unmuteGreetingActiveRef.current = true;
+
+      const idx = unmuteQuipIdxRef.current;
+      unmuteQuipIdxRef.current = (idx + 1) % UNMUTE_QUIPS.length;
+      const quip = UNMUTE_QUIPS[idx];
+      const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+
+      if (isMobile) {
+        updateBuddyState({ mobileExpanded: true, perchLine: null });
+        lastMobileLineRef.current = quip.line;
+        presentLine("__mobile__", quip.line, quip.expression, {
+          hop: true,
+          onComplete: () => {
+            unmuteGreetingActiveRef.current = false;
+            scheduleMobileCollapse(850);
+          },
         });
-      } else if (activeSeatRef.current && s.seatLine) {
-        presentLine(activeSeatRef.current, s.seatLine, s.expression, { hop: false });
-      } else if (s.perchLine) {
-        presentLine(null, s.perchLine, s.expression, { hop: false, transientPerch: true });
+        return;
+      }
+
+      // Dock to the visible desktop section seat (if any) and speak the thank-you line uninterrupted
+      const secId = detectActiveSectionId();
+      const targetSeatId =
+        secId && !BUDDY_WAYPOINTS[secId]?.silent ? secId : activeSeatRef.current;
+
+      if (targetSeatId) {
+        activeSeatRef.current = targetSeatId;
+        isDockedRef.current = true;
+        presentLine(targetSeatId, quip.line, quip.expression, {
+          hop: true,
+          onComplete: () => {
+            unmuteGreetingActiveRef.current = false;
+          },
+        });
       } else {
-        const secId = detectActiveSectionId();
-        const wp = secId ? BUDDY_WAYPOINTS[secId] : BUDDY_WAYPOINTS.hero;
-        if (wp) {
-          presentLine(secId ?? null, wp.line, wp.expression, {
-            hop: true,
-            transientPerch: !secId,
-          });
-        }
+        presentLine(null, quip.line, quip.expression, {
+          hop: true,
+          transientPerch: true,
+          onComplete: () => {
+            unmuteGreetingActiveRef.current = false;
+          },
+        });
       }
     };
     window.addEventListener("buddy:voice-enabled", onVoiceEnabled);
     return () => window.removeEventListener("buddy:voice-enabled", onVoiceEnabled);
-  }, [mounted, presentLine, scheduleMobileCollapse]);
+  }, [clearBrokenVoiceTimers, mounted, presentLine, scheduleMobileCollapse]);
 
   // Reset state strictly on actual route navigation (never during preloader -> Hero handoff!)
   // Waits 2000ms after navigating between pages before starting Buddy's speech (cancelled on fast re-nav).
@@ -1003,6 +1042,7 @@ export default function BuddyGuide() {
     clearLineTimers();
     brokenVoiceActiveRef.current = false;
     brokenVoicePopOutRef.current = false;
+    unmuteGreetingActiveRef.current = false;
     stopInworldSpeech();
     updateBuddyState({ mobileExpanded: false, mobileLine: null, perchLine: null });
 
@@ -1469,7 +1509,7 @@ export default function BuddyGuide() {
       const navSettling =
         performance.now() < navSpeakUnlockAtRef.current &&
         !hasScrolledRef.current;
-      if (nextSeatId !== activeSeatRef.current) {
+      if (nextSeatId !== activeSeatRef.current && !unmuteGreetingActiveRef.current) {
         if (navSettling && vw >= 768 && !mobileExpanded) {
           // During the post-navigation settle window (before user scrolls), dock silently & wait
           const spec = nextSeatId ? BUDDY_WAYPOINTS[nextSeatId] : undefined;
@@ -1586,16 +1626,27 @@ export default function BuddyGuide() {
       clearLineTimers();
       stopInworldSpeech();
 
+      // Distinguish free-tier limit exhaustion vs. user simply having sound toggled Off
+      let mutedLine = BROKEN_VOICE_LINE;
+      let mutedExpression: BuddyExpression = "dizzy";
+      if (!snapNow.voiceLimitExhausted) {
+        const idx = soundOffQuipIdxRef.current;
+        soundOffQuipIdxRef.current = (idx + 1) % SOUND_OFF_QUIPS.length;
+        const quip = SOUND_OFF_QUIPS[idx];
+        mutedLine = quip.line;
+        mutedExpression = quip.expression;
+      }
+
       sceneRef.current?.setTalking(false);
       sceneRef.current?.setSpeechTone("playful");
-      sceneRef.current?.setExpression("dizzy");
+      sceneRef.current?.setExpression(mutedExpression);
       sceneRef.current?.hop(0.95);
 
       if (isMobile) {
         updateBuddyState({
           mobileExpanded: true,
-          mobileLine: BROKEN_VOICE_LINE,
-          expression: "dizzy",
+          mobileLine: mutedLine,
+          expression: mutedExpression,
           revealProgress: 1,
           isTalking: false,
           perchLine: null,
@@ -1616,8 +1667,8 @@ export default function BuddyGuide() {
 
       brokenVoicePopOutRef.current = true;
       updateBuddyState({
-        perchLine: BROKEN_VOICE_LINE,
-        expression: "dizzy",
+        perchLine: mutedLine,
+        expression: mutedExpression,
         isTalking: false,
         activeSeatId: null,
         revealProgress: 0,
