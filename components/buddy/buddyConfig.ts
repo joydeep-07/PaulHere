@@ -218,6 +218,44 @@ export const FEATURED_DRAWER_QUIPS: readonly BuddyFeaturedQuip[] = [
   },
 ] as const;
 
+/** Playful rotating lines when switching into dark mode. */
+export const THEME_DARK_QUIPS: readonly BuddyFeaturedQuip[] = [
+  {
+    line: "Ooh, dark mode! Finally, my chrome looks ten times more dramatic. Hahahaha!",
+    expression: "smug",
+    hop: true,
+  },
+  {
+    line: "Lights out! Pssst... don't worry, I glow in the dark. Allegedly.",
+    expression: "wink",
+    hop: true,
+  },
+  {
+    line: "Ah, welcome to the dark side. Better contrast and zero eye strain!",
+    expression: "happy",
+    hop: true,
+  },
+] as const;
+
+/** Playful rotating lines when switching into light mode. */
+export const THEME_LIGHT_QUIPS: readonly BuddyFeaturedQuip[] = [
+  {
+    line: "Whoa! My eyes! Who turned on the sun?! Hehe, still looks crisp though.",
+    expression: "surprised",
+    hop: true,
+  },
+  {
+    line: "Back to light mode! Hahahaha, flashbang survived!",
+    expression: "dizzy",
+    hop: true,
+  },
+  {
+    line: "Bright and shiny! Wink wink, just like me.",
+    expression: "wink",
+    hop: true,
+  },
+] as const;
+
 export const PAGE_GREETINGS: Record<string, { line: string; expression: BuddyExpression }> = {
   "/about": {
     line: "You don't have to buy your software anymore. Let me help you build yours.",

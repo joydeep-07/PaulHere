@@ -25,6 +25,12 @@ export type BuddyCue =
       onceKey?: string;
     }
   | {
+      type: "react";
+      line: string;
+      expression: BuddyExpression;
+      hop?: boolean;
+    }
+  | {
       type: "clear-gaze";
     };
 

@@ -762,6 +762,32 @@ export default function BuddyGuide() {
         return;
       }
 
+      if (cue.type === "react") {
+        if (introFlightActiveRef.current) return;
+        const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+        if (isMobile) {
+          updateBuddyState({ mobileExpanded: true });
+          lastMobileLineRef.current = cue.line;
+          presentLine("__mobile__", cue.line, cue.expression, {
+            hop: cue.hop ?? true,
+            onComplete: () => scheduleMobileCollapse(850),
+          });
+          return;
+        }
+        const seatId = activeSeatRef.current;
+        if (seatId && isDockedRef.current) {
+          presentLine(seatId, cue.line, cue.expression, {
+            hop: cue.hop ?? true,
+          });
+        } else {
+          presentLine(null, cue.line, cue.expression, {
+            hop: cue.hop ?? true,
+            transientPerch: true,
+          });
+        }
+        return;
+      }
+
       if (cue.type === "speak") {
         if (introFlightActiveRef.current) return;
         if (performance.now() < navSpeakUnlockAtRef.current) return;
@@ -775,7 +801,7 @@ export default function BuddyGuide() {
         });
       }
     });
-  }, [mounted, presentLine]);
+  }, [mounted, presentLine, scheduleMobileCollapse]);
 
   // Immediately speak Buddy's visible line when user turns Arthur's voice on
   useEffect(() => {

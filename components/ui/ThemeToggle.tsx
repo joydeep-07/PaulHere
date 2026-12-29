@@ -6,8 +6,15 @@ import { FiSun, FiMoon } from "react-icons/fi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { toggleTheme } from "@/store/themeSlice";
 import { switchThemeWithSync } from "@/store/StoreProvider";
+import { emitBuddyCue } from "@/components/buddy/buddyCueBus";
+import {
+  THEME_DARK_QUIPS,
+  THEME_LIGHT_QUIPS,
+} from "@/components/buddy/buddyConfig";
 
 const subscribeNoop = () => () => {};
+let darkQuipIndex = 0;
+let lightQuipIndex = 0;
 
 const ICON_SPIN = {
   duration: 0.45,
@@ -42,10 +49,27 @@ export default function ThemeToggle({
 
   const isDark = mode === "dark";
 
+  const handleToggleTheme = () => {
+    const switchingToDark = !isDark;
+    switchThemeWithSync(() => dispatch(toggleTheme()));
+
+    const pool = switchingToDark ? THEME_DARK_QUIPS : THEME_LIGHT_QUIPS;
+    const idx = switchingToDark ? darkQuipIndex++ : lightQuipIndex++;
+    const quip = pool[idx % pool.length];
+    if (quip) {
+      emitBuddyCue({
+        type: "react",
+        line: quip.line,
+        expression: quip.expression,
+        hop: quip.hop ?? true,
+      });
+    }
+  };
+
   return (
     <button
       type="button"
-      onClick={() => switchThemeWithSync(() => dispatch(toggleTheme()))}
+      onClick={handleToggleTheme}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
       className={`relative h-9 w-9 shrink-0 rounded-full flex items-center justify-center cursor-pointer text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-light)] ${className}`.trim()}
