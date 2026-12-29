@@ -137,14 +137,14 @@ function isDarkDocument(): boolean {
 
 function estimateRevealDurationMs(text: string): number {
   const words = text.split(/\s+/).filter(Boolean);
-  // Crisp, lively real-time sweep (~125-155ms/word with brief punctuation breaths)
-  let ms = 180;
+  // Natural, unhurried cadence with clear breaths at punctuation
+  let ms = 220;
   for (const w of words) {
-    ms += 105 + Math.min(w.length, 9) * 8;
-    if (/[.!?…]$/.test(w)) ms += 115;
-    else if (/[,;:—–]$/.test(w)) ms += 55;
+    ms += 150 + Math.min(w.length, 9) * 11;
+    if (/[.!?…]$/.test(w)) ms += 240;
+    else if (/[,;:—–]$/.test(w)) ms += 120;
   }
-  return Math.max(900, ms);
+  return Math.max(1100, ms);
 }
 
 /**
@@ -193,6 +193,7 @@ export default function BuddyGuide() {
   const introExprSwitchedRef = useRef(false);
   const introCaptionRef = useRef<HTMLParagraphElement | null>(null);
   const introPrevPosRef = useRef<{ x: number; y: number } | null>(null);
+  const navSpeakUnlockAtRef = useRef(0);
   const isScrollingRef = useRef(false);
   const prevPathnameRef = useRef<string>(pathname);
 
@@ -435,7 +436,7 @@ export default function BuddyGuide() {
         ctrl?.setTalking(false);
         void streamInworldSpeech({
           text,
-          speakingRate: 1.16,
+          speakingRate: 1.0,
           onProgress: (progress, isBuffering) => {
             const talking = !isBuffering && progress < 0.98;
             handleIntroProgress(seatId, progress);
@@ -746,6 +747,7 @@ export default function BuddyGuide() {
 
       if (cue.type === "speak") {
         if (introFlightActiveRef.current) return;
+        if (performance.now() < navSpeakUnlockAtRef.current) return;
         if (cue.onceKey && spokenCueKeysRef.current.has(cue.onceKey)) return;
         if (cue.onceKey) spokenCueKeysRef.current.add(cue.onceKey);
         spokenDesktopSeatsRef.current.add(cue.seatId);
@@ -788,7 +790,7 @@ export default function BuddyGuide() {
   }, [mounted, presentLine, scheduleMobileCollapse]);
 
   // Reset state strictly on actual route navigation (never during preloader -> Hero handoff!)
-  // On mobile page navigation, waits ~1s before starting Buddy's speech (cancelled on fast re-nav).
+  // Waits 2000ms after navigating between pages before starting Buddy's speech (cancelled on fast re-nav).
   useEffect(() => {
     if (!mounted) return;
     if (prevPathnameRef.current === pathname) return;
@@ -796,6 +798,7 @@ export default function BuddyGuide() {
 
     if (introFlightActiveRef.current) return;
 
+    navSpeakUnlockAtRef.current = performance.now() + 2000;
     activeSeatRef.current = null;
     hasScrolledRef.current = false;
     spokenMobileSectionsRef.current.clear();
@@ -821,7 +824,7 @@ export default function BuddyGuide() {
           if (!isScrollingRef.current) {
             openMobileBuddyForCurrentSection(false);
           }
-        }, 1050);
+        }, 2000);
         return () => clearMobileNavDelay();
       }
 
@@ -831,7 +834,7 @@ export default function BuddyGuide() {
           hop: true,
           transientPerch: true,
         });
-      }, 280);
+      }, 2000);
       return () => window.clearTimeout(timer);
     }
 
@@ -845,7 +848,7 @@ export default function BuddyGuide() {
             mobileNavDelayTimerRef.current = window.setTimeout(pollReady, 110);
           }
         };
-        mobileNavDelayTimerRef.current = window.setTimeout(pollReady, 1050);
+        mobileNavDelayTimerRef.current = window.setTimeout(pollReady, 2000);
       }
 
       idleTimerRef.current = window.setTimeout(() => {
@@ -917,6 +920,7 @@ export default function BuddyGuide() {
           // Wait until user stops scrolling before expanding with the visible section's line
           scrollIdleTimerRef.current = window.setTimeout(() => {
             isScrollingRef.current = false;
+            if (performance.now() < navSpeakUnlockAtRef.current) return;
             if (
               window.location.pathname === "/" &&
               !getBuddySnapshot().heroIntroReady &&
@@ -953,7 +957,7 @@ export default function BuddyGuide() {
         curSnap.preloaderPhase === "card" ||
         curSnap.preloaderPhase === "morph"
       ) {
-        // Pixel-exact lock behind the morphing MetallicCardCanvas center & sphere diameter
+        // Pixel-exact lock behind the morphing liquid glass card center & sphere diameter
         const { buddyScale } = getIntroBuddyMetrics(vw);
         posSpring.x = vw / 2;
         posSpring.y = vh / 2;
@@ -1224,7 +1228,13 @@ export default function BuddyGuide() {
       }
 
       // Trigger waypoint dialogue + expression + 3D prop on seat change (desktop only — mobile stays silent when collapsed)
+      const navSettling = performance.now() < navSpeakUnlockAtRef.current;
       if (nextSeatId !== activeSeatRef.current) {
+        if (navSettling && vw >= 768 && !mobileExpanded) {
+          // During the 2000ms post-navigation settle window, dock silently & wait to speak
+          const spec = nextSeatId ? BUDDY_WAYPOINTS[nextSeatId] : undefined;
+          sceneRef.current?.setProp(spec?.prop ?? "none");
+        } else {
         activeSeatRef.current = nextSeatId;
         if (vw < 768 && !mobileExpanded) {
           const spec = nextSeatId ? BUDDY_WAYPOINTS[nextSeatId] : undefined;
@@ -1294,6 +1304,7 @@ export default function BuddyGuide() {
               updateBuddyState({ activeSeatId: null, revealProgress: 0 });
             }
           }
+        }
         }
       }
 

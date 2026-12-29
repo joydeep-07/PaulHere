@@ -10,7 +10,6 @@ import {
 } from "./buddyPreferences";
 import { updateBuddyState } from "./buddyStore";
 import { PRELOADER_INTRO_LINE } from "./buddyConfig";
-import MetallicCardCanvas from "./MetallicCardCanvas";
 import { stopInworldSpeech, unlockInworldAudio } from "@/lib/inworldTtsClient";
 
 const COMMAND_TEXT = "npx start @paulhere";
@@ -18,14 +17,12 @@ const COMMAND_TEXT = "npx start @paulhere";
 /**
  * Exact pixel constants synced mathematically with Buddy's Three.js camera
  * (`fov = 34`, `z = 5.45`, `radius = 1` => sphere occupies 60.0% of canvas).
- * `MetallicCardCanvas` draws its morphed circle at radius `0.46` (92% diameter).
  */
 export function getIntroBuddyMetrics(vw: number) {
   const isMobile = vw < 768;
   const buddyDiameterPx = isMobile ? 116 : 136;
-  const canvasBoxPx = buddyDiameterPx / 0.92; // exact shader box so circle === buddyDiameterPx
   const buddyScale = buddyDiameterPx / (148 * 0.6); // exact 3D scale inside BASE_CANVAS_PX = 148
-  return { isMobile, buddyDiameterPx, canvasBoxPx, buddyScale };
+  return { isMobile, buddyDiameterPx, buddyScale };
 }
 
 const BOOT_LINES = (soundOn: boolean) => [
@@ -93,10 +90,10 @@ export default function BuddyPreloader() {
 
     const computeSizes = () => {
       const vw = window.innerWidth;
-      const { canvasBoxPx } = getIntroBuddyMetrics(vw);
+      const { buddyDiameterPx } = getIntroBuddyMetrics(vw);
       const cardW = Math.min(392, vw - 36);
-      const cardH = Math.round(cardW * 0.94);
-      setCardTarget({ cardW, cardH, circleBox: canvasBoxPx });
+      const cardH = Math.round(cardW * 0.92);
+      setCardTarget({ cardW, cardH, circleBox: buddyDiameterPx });
     };
 
     updateBuddyState({
@@ -321,6 +318,25 @@ export default function BuddyPreloader() {
               "radial-gradient(circle at center, black 25%, transparent 72%)",
           }}
         />
+        {/* Soft ambient light pools behind the liquid glass card for authentic refraction */}
+        <div
+          className="absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-[68%] -translate-y-[62%] rounded-full blur-[78px] opacity-38 dark:opacity-26"
+          style={{
+            background: "radial-gradient(circle, rgba(66,133,244,0.45), transparent 68%)",
+          }}
+        />
+        <div
+          className="absolute left-1/2 top-1/2 h-[320px] w-[320px] -translate-x-[30%] -translate-y-[30%] rounded-full blur-[76px] opacity-34 dark:opacity-22"
+          style={{
+            background: "radial-gradient(circle, rgba(52,168,83,0.4), transparent 70%)",
+          }}
+        />
+        <div
+          className="absolute left-1/2 top-1/2 h-[220px] w-[260px] -translate-x-[48%] -translate-y-[10%] rounded-full blur-[68px] opacity-28 dark:opacity-18"
+          style={{
+            background: "radial-gradient(circle, rgba(251,188,5,0.34), transparent 72%)",
+          }}
+        />
       </div>
 
       {/* Exact screen-center anchor (matches Buddy's center coordinates down to 0.5px) */}
@@ -330,6 +346,7 @@ export default function BuddyPreloader() {
           animate={{
             width: isMorphOrHandoff ? cardTarget.circleBox : cardTarget.cardW,
             height: isMorphOrHandoff ? cardTarget.circleBox : cardTarget.cardH,
+            borderRadius: isMorphOrHandoff ? 9999 : 34,
             opacity: stage === "handoff" ? 0 : 1,
             scale: 1,
           }}
@@ -342,14 +359,17 @@ export default function BuddyPreloader() {
                   ? {
                       width: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
                       height: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
+                      borderRadius: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
                       opacity: { duration: 0.2 },
                     }
                   : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }
           }
-          className={`relative will-change-[width,height,opacity] ${
+          className={`relative overflow-hidden border border-white/80 bg-white/48 backdrop-blur-2xl backdrop-saturate-[180%] ring-1 ring-black/[0.06] dark:border-white/[0.22] dark:bg-white/[0.07] dark:ring-white/[0.06] will-change-[width,height,border-radius,opacity] ${
             showControls ? "pointer-events-auto" : "pointer-events-none"
           }`}
           style={{
+            boxShadow:
+              "inset 0 1.5px 0 rgba(255,255,255,0.92), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 32px rgba(255,255,255,0.32), 0 28px 64px -24px rgba(15,23,42,0.22), 0 8px 22px -12px rgba(15,23,42,0.1)",
             transform: isMorphOrHandoff
               ? undefined
               : `perspective(950px) rotateX(${(-tilt.y * 4).toFixed(2)}deg) rotateY(${(tilt.x * 5).toFixed(2)}deg)`,
@@ -358,16 +378,31 @@ export default function BuddyPreloader() {
               : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
-          {/* WebGL2 MetallicPaint shader canvas — exact same chrome material as Buddy */}
-          <div className="pointer-events-none absolute inset-0 drop-shadow-[0_24px_56px_rgba(15,23,42,0.28)]">
-            <MetallicCardCanvas
-              morph={isMorphOrHandoff ? 1 : 0}
-              tiltX={tilt.x}
-              tiltY={tilt.y}
-            />
-          </div>
+          {/* Tilt-reactive liquid glass specular sheen layer */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: `
+                radial-gradient(62% 48% at ${28 + tilt.x * 16}% ${18 + tilt.y * 12}%, rgba(255,255,255,0.68), rgba(255,255,255,0.12) 45%, transparent 72%),
+                linear-gradient(${132 + tilt.x * 12}deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.04) 44%, rgba(255,255,255,0.2) 86%, rgba(255,255,255,0.02) 100%)
+              `,
+              opacity: isMorphOrHandoff ? 0.55 : 0.85,
+              transition: "opacity 320ms ease",
+            }}
+          />
 
-          {/* Terminal overlay — fades cleanly out before morph begins */}
+          {/* Subtle inner bottom edge refraction tint */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3"
+            style={{
+              background:
+                "linear-gradient(to top, rgba(255,255,255,0.24), transparent)",
+            }}
+          />
+
+          {/* Crisp high-contrast terminal text floating directly above the liquid glass */}
           <motion.div
             initial={false}
             animate={{
@@ -375,35 +410,35 @@ export default function BuddyPreloader() {
               scale: isMorphOrHandoff ? 0.94 : 1,
             }}
             transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
-            className="relative z-10 flex h-full w-full flex-col justify-between p-9 sm:p-11"
+            className="relative z-10 flex h-full w-full flex-col justify-between p-6 sm:p-7 pb-4 sm:pb-5"
           >
-            <div className="font-[var(--font-geist-mono)] text-[11.5px] sm:text-[12.5px] leading-[1.68] text-white mix-blend-difference">
+            <div className="font-[var(--font-geist-mono)] text-[12px] sm:text-[12.5px] leading-[1.7] text-[var(--text-main)]">
               <div
                 className="mb-4 flex items-center gap-1.5"
                 aria-hidden="true"
               >
-                <span className="h-2.5 w-2.5 rounded-full bg-white/55" />
-                <span className="h-2.5 w-2.5 rounded-full bg-white/38" />
-                <span className="h-2.5 w-2.5 rounded-full bg-white/24" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--text-muted)]/45" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--text-muted)]/30" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--text-muted)]/20" />
               </div>
 
-              <p className="text-white/75">paul@portfolio ~ zsh</p>
-              <p className="text-white/75"># meet buddy — best with sound on</p>
+              <p className="text-[var(--text-muted)]">paul@portfolio ~ zsh</p>
+              <p className="text-[var(--text-muted)]"># meet buddy — best with sound on</p>
 
-              <p className="mt-1 flex items-center text-white font-medium">
-                <span className="mr-1.5 text-white/70">~ $</span>
+              <p className="mt-1.5 flex items-center font-medium text-[var(--text-main)]">
+                <span className="mr-1.5 text-[var(--text-muted)]">~ $</span>
                 <span>{COMMAND_TEXT.slice(0, typedCount)}</span>
                 {stage !== "booting" && (
                   <span
                     aria-hidden="true"
-                    className="ml-0.5 inline-block h-[14px] w-[7px] bg-white animate-pulse"
+                    className="ml-0.5 inline-block h-[14px] w-[7px] bg-[var(--text-main)] animate-pulse"
                   />
                 )}
               </p>
 
               {showBoot && (
                 <div
-                  className="mt-4 space-y-1.5 text-[10.5px] sm:text-[11px]"
+                  className="mt-4 space-y-1.5 text-[11px] sm:text-[11.5px]"
                   aria-live="polite"
                 >
                   {bootLines.slice(0, bootCount).map((line) => (
@@ -414,17 +449,30 @@ export default function BuddyPreloader() {
                       transition={{ duration: 0.16 }}
                       className="flex items-center gap-2"
                     >
-                      <span>{line.tone === "accent" ? "➜" : "✔"}</span>
-                      <span className="w-11 shrink-0 text-white/75">
+                      <span
+                        className={
+                          line.tone === "accent"
+                            ? "text-[var(--google-green)]"
+                            : line.tone === "muted"
+                              ? "text-[var(--text-muted)]"
+                              : "text-[var(--google-green)]"
+                        }
+                      >
+                        {line.tone === "accent" ? "➜" : "✔"}
+                      </span>
+                      <span className="w-11 shrink-0 text-[var(--text-muted)]">
                         {line.label}
                       </span>
-                      <span className="truncate">{line.detail}</span>
+                      <span className="truncate text-[var(--text-main)]">
+                        {line.detail}
+                      </span>
                     </motion.p>
                   ))}
                 </div>
               )}
             </div>
-            {/* Place it at teh very bottom of teh card  */}
+
+            {/* Action pill anchored neatly at the very bottom of the liquid glass card */}
             <motion.div
               initial={false}
               animate={
@@ -437,13 +485,13 @@ export default function BuddyPreloader() {
                   ? { duration: 0 }
                   : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }
               }
-              className={`flex items-center justify-between gap-2.5 rounded-full border border-black/10 bg-white/40 px-3 py-2 text-[#161615] backdrop-blur-md shadow-sm ${
+              className={`flex items-center justify-between gap-2.5 rounded-full border border-white/75 bg-white/60 pl-3.5 pr-1.5 py-1.5 text-[var(--text-main)] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_14px_-6px_rgba(15,23,42,0.16)] dark:border-white/15 dark:bg-white/10 ${
                 showHint ? "" : "pointer-events-none"
               }`}
             >
-              <span className="flex items-center gap-1.5 text-[11px] sm:text-[11.5px] text-[#52525b]">
+              <span className="flex items-center gap-1.5 text-[11px] sm:text-[11.5px] text-[var(--text-muted)]">
                 <span>Press</span>
-                <kbd className="inline-flex items-center gap-1 rounded-md border border-black/10 bg-[#f4f4f5] px-1.5 py-0.5 font-[var(--font-geist-mono)] text-[10.5px] font-medium text-[#18181b]">
+                <kbd className="inline-flex items-center gap-1 rounded-full border border-[var(--border-light)]/80 bg-[var(--bg-main)]/80 px-2 py-0.5 font-[var(--font-geist-mono)] text-[10.5px] font-medium text-[var(--text-main)]">
                   return
                   <CornerDownLeft className="h-3 w-3" />
                 </kbd>
@@ -453,7 +501,7 @@ export default function BuddyPreloader() {
               <button
                 type="button"
                 onClick={handleRun}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-black/15 bg-gradient-to-b from-white via-[#e5e7eb] to-[#cbd5e1] px-3.5 py-1.5 text-[11.5px] font-semibold text-[#111827] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.18)] transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--text-main)] px-3.5 py-1.5 text-[11.5px] font-semibold text-[var(--bg-main)] shadow-sm transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
               >
                 <span>Enter</span>
                 <CornerDownLeft className="h-3.5 w-3.5" />

@@ -16,40 +16,61 @@ export default function LenisProvider({ children }: LenisProps) {
   const prevPathnameRef = useRef(pathname);
 
   useEffect(() => {
-    // Hyper-smooth inertial scrolling tuned for both laptop (wheel/trackpad) and mobile (syncTouch)
-    const lenis = new Lenis({
-      lerp: 0.065,
-      orientation: "vertical",
-      gestureOrientation: "vertical",
-      smoothWheel: true,
-      syncTouch: true,
-      syncTouchLerp: 0.065,
-      touchInertiaExponent: 1.52,
-      wheelMultiplier: 0.95,
-      touchMultiplier: 1,
-      allowNestedScroll: "smooth",
-      anchors: true,
-      stopInertiaOnNavigate: true,
-      autoResize: true,
-    });
-
-    lenisRef.current = lenis;
-
-    // Synchronize Lenis with GSAP ScrollTrigger on a single unified ticker
     gsap.registerPlugin(ScrollTrigger);
-    lenis.on("scroll", ScrollTrigger.update);
+    const mq = window.matchMedia("(min-width: 768px)");
+    let cleanupTicker: (() => void) | null = null;
 
-    const updateTicker = (time: number) => {
-      lenis.raf(time * 1000);
+    const mountLenis = () => {
+      if (lenisRef.current) return;
+
+      const lenis = new Lenis({
+        lerp: 0.065,
+        orientation: "vertical",
+        gestureOrientation: "vertical",
+        smoothWheel: true,
+        syncTouch: false,
+        wheelMultiplier: 0.95,
+        allowNestedScroll: "smooth",
+        anchors: true,
+        stopInertiaOnNavigate: true,
+        autoResize: true,
+      });
+
+      lenisRef.current = lenis;
+      lenis.on("scroll", ScrollTrigger.update);
+
+      const updateTicker = (time: number) => {
+        lenis.raf(time * 1000);
+      };
+
+      gsap.ticker.add(updateTicker);
+      gsap.ticker.lagSmoothing(0);
+
+      cleanupTicker = () => {
+        gsap.ticker.remove(updateTicker);
+        lenis.destroy();
+        lenisRef.current = null;
+        cleanupTicker = null;
+      };
     };
 
-    gsap.ticker.add(updateTicker);
-    gsap.ticker.lagSmoothing(0);
+    const destroyLenis = () => {
+      cleanupTicker?.();
+    };
+
+    if (mq.matches) {
+      mountLenis();
+    }
+
+    const onChange = (e: MediaQueryListEvent) => {
+      if (e.matches) mountLenis();
+      else destroyLenis();
+    };
+    mq.addEventListener("change", onChange);
 
     return () => {
-      gsap.ticker.remove(updateTicker);
-      lenis.destroy();
-      lenisRef.current = null;
+      mq.removeEventListener("change", onChange);
+      destroyLenis();
     };
   }, []);
 
@@ -59,13 +80,12 @@ export default function LenisProvider({ children }: LenisProps) {
     prevPathnameRef.current = pathname;
 
     const lenis = lenisRef.current;
-    if (!lenis) return;
-
     if (!window.location.hash) {
-      lenis.scrollTo(0, { immediate: true });
+      if (lenis) lenis.scrollTo(0, { immediate: true });
+      else window.scrollTo(0, 0);
     }
     const rafId = window.requestAnimationFrame(() => {
-      lenis.resize();
+      lenis?.resize();
       ScrollTrigger.refresh();
     });
     return () => window.cancelAnimationFrame(rafId);

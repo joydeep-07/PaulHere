@@ -141,15 +141,15 @@ function concatBytes(chunks: Uint8Array[]): Uint8Array {
   return out;
 }
 
-function estimateSpeechSeconds(text: string, speakingRate = 1.16): number {
+function estimateSpeechSeconds(text: string, speakingRate = 1.0): number {
   const words = text.split(/\s+/).filter(Boolean);
-  let sec = 0.2;
+  let sec = 0.24;
   for (const w of words) {
-    sec += 0.165 + Math.min(w.length, 9) * 0.015;
-    if (/[.!?…]$/.test(w)) sec += 0.14;
-    else if (/[,;:—–]$/.test(w)) sec += 0.07;
+    sec += 0.19 + Math.min(w.length, 9) * 0.017;
+    if (/[.!?…]$/.test(w)) sec += 0.26;
+    else if (/[,;:—–]$/.test(w)) sec += 0.13;
   }
-  return Math.max(0.55, sec / Math.max(0.6, speakingRate));
+  return Math.max(0.65, sec / Math.max(0.6, speakingRate));
 }
 
 function playBlobWithHtmlAudio(
@@ -288,7 +288,7 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
 
   const sessionId = activeSessionId;
   activeOnCancel = opts.onCancel ?? null;
-  const activeRate = opts.speakingRate ?? 1.16;
+  const activeRate = opts.speakingRate ?? 1.0;
   const cacheKey = `${activeRate}::${text}`;
 
   opts.onProgress?.(0, true);
