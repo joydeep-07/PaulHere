@@ -48,8 +48,8 @@ function SmoothTypedText({ segment }: { segment: TypewriterSegment }) {
 }
 
 /**
- * Exact pixel constants synced mathematically with Buddy's Three.js camera
- * (`fov = 34`, `z = 5.45`, `radius = 1` => sphere occupies 60.0% of canvas).
+- Exact pixel constants synced mathematically with Buddy's Three.js camera
+- (`fov = 34`, `z = 5.45`, `radius = 1` => sphere occupies 60.0% of canvas).
  */
 export function getIntroBuddyMetrics(vw: number) {
   const isMobile = vw < 768;
@@ -86,12 +86,12 @@ function clearPreloaderAttr() {
 }
 
 /**
- * Continuous single-take glass preloader shown on every reload.
- * 1. Smoothly types a friendly welcome message on a liquid-glass card matching Buddy.
- * 2. On Enter: shows brief plain-English status updates, then morphs the card directly
- *    into the EXACT pixel center & diameter of the real 3D Buddy sphere.
- * 3. Cross-fades seamlessly into Buddy (`intro-flight`), who starts speaking ONCE
- *    while smoothly moving right and fading out the preloader backdrop to reveal the site.
+- Continuous single-take preloader shown on every reload.
+- 1. Smoothly types a friendly welcome message on a clean minimal card.
+- 2. On Enter: shows brief plain-English status updates, then morphs the card directly
+-    into the EXACT pixel center & diameter of the real 3D Buddy sphere.
+- 3. Cross-fades seamlessly into Buddy (`intro-flight`), who starts speaking ONCE
+-    while smoothly moving right and fading out the preloader backdrop to reveal the site.
  */
 export default function BuddyPreloader() {
   const reduceMotion = useReducedMotion();
@@ -101,7 +101,6 @@ export default function BuddyPreloader() {
   >("typing");
   const [bootSoundOn, setBootSoundOn] = useState(true);
   const [soundChoice, setSoundChoice] = useState<BuddySoundPreference>("on");
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [cardTarget, setCardTarget] = useState({
     cardW: 392,
     cardH: 372,
@@ -169,9 +168,8 @@ export default function BuddyPreloader() {
   const handleBootTypingComplete = useCallback(() => {
     if (finishedRef.current) return;
 
-    // 1. Morph glass card smoothly into the EXACT pixel circle matching Buddy
+    // 1. Morph card smoothly into the EXACT pixel circle matching Buddy
     const morphTimer = window.setTimeout(() => {
-      setTilt({ x: 0, y: 0 });
       setStage("morph");
       updateBuddyState({ preloaderPhase: "morph" });
     }, 220);
@@ -312,13 +310,6 @@ export default function BuddyPreloader() {
     return () => clearAllTimers();
   }, [clearAllTimers]);
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reduceMotion || stage === "morph" || stage === "handoff") return;
-    const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-    setTilt({ x: nx, y: ny });
-  };
-
   if (!visible) return null;
 
   const introCursor = { remaining: introRevealedProgress };
@@ -339,12 +330,11 @@ export default function BuddyPreloader() {
       role="dialog"
       aria-modal="true"
       aria-label="Welcome to Joydeep Paul's portfolio"
-      onPointerMove={handlePointerMove}
       className={`fixed inset-0 z-[120] select-none overflow-hidden ${
         stage === "handoff" ? "pointer-events-none" : ""
       }`}
     >
-      {/* Solid backdrop layer faded smoothly at 60fps directly by BuddyGuide's flight progress */}
+      {/* Clean solid backdrop faded smoothly by BuddyGuide's flight progress */}
       <div
         data-buddy-preloader-backdrop=""
         aria-hidden="true"
@@ -352,10 +342,10 @@ export default function BuddyPreloader() {
         style={{ opacity: 1, willChange: "opacity" }}
       >
         <div
-          className="absolute inset-0 opacity-45 dark:opacity-30"
+          className="absolute inset-0 opacity-40 dark:opacity-25"
           style={{
             backgroundImage:
-              "radial-gradient(color-mix(in srgb, var(--text-muted) 45%, transparent) 1px, transparent 1px)",
+              "radial-gradient(color-mix(in srgb, var(--text-muted) 40%, transparent) 1px, transparent 1px)",
             backgroundSize: "18px 18px",
             maskImage:
               "radial-gradient(circle at center, black 25%, transparent 72%)",
@@ -363,38 +353,16 @@ export default function BuddyPreloader() {
               "radial-gradient(circle at center, black 25%, transparent 72%)",
           }}
         />
-        {/* Soft ambient light pools behind the liquid glass card for authentic refraction */}
-        <div
-          className="absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-[68%] -translate-y-[62%] rounded-full blur-[78px] opacity-38 dark:opacity-26"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(66,133,244,0.45), transparent 68%)",
-          }}
-        />
-        <div
-          className="absolute left-1/2 top-1/2 h-[320px] w-[320px] -translate-x-[30%] -translate-y-[30%] rounded-full blur-[76px] opacity-34 dark:opacity-22"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(52,168,83,0.4), transparent 70%)",
-          }}
-        />
-        <div
-          className="absolute left-1/2 top-1/2 h-[220px] w-[260px] -translate-x-[48%] -translate-y-[10%] rounded-full blur-[68px] opacity-28 dark:opacity-18"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(251,188,5,0.34), transparent 72%)",
-          }}
-        />
       </div>
 
       {/* Exact screen-center anchor (matches Buddy's center coordinates down to 0.5px) */}
       <div className="pointer-events-none fixed left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
         <motion.div
-          initial={reduceMotion ? false : { opacity: 0, scale: 0.94 }}
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
           animate={{
             width: isMorphOrHandoff ? cardTarget.circleBox : cardTarget.cardW,
             height: isMorphOrHandoff ? cardTarget.circleBox : cardTarget.cardH,
-            borderRadius: isMorphOrHandoff ? 9999 : 34,
+            borderRadius: isMorphOrHandoff ? 9999 : 28,
             opacity: stage === "handoff" ? 0 : 1,
             scale: 1,
           }}
@@ -413,52 +381,18 @@ export default function BuddyPreloader() {
                       },
                       opacity: { duration: 0.2 },
                     }
-                  : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }
+                  : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
           }
-          className={`relative overflow-hidden border border-white/80 bg-white/48 backdrop-blur-2xl backdrop-saturate-[180%] ring-1 ring-black/[0.06] dark:border-white/[0.22] dark:bg-white/[0.07] dark:ring-white/[0.06] will-change-[width,height,border-radius,opacity] ${
+          className={`relative overflow-hidden border border-[var(--border-light)] bg-[var(--bg-main)] shadow-[0_18px_40px_-24px_rgba(15,23,42,0.18)] will-change-[width,height,border-radius,opacity] ${
             showControls ? "pointer-events-auto" : "pointer-events-none"
           }`}
-          style={{
-            boxShadow:
-              "inset 0 1.5px 0 rgba(255,255,255,0.92), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 32px rgba(255,255,255,0.32), 0 28px 64px -24px rgba(15,23,42,0.22), 0 8px 22px -12px rgba(15,23,42,0.1)",
-            transform: isMorphOrHandoff
-              ? undefined
-              : `perspective(950px) rotateX(${(-tilt.y * 4).toFixed(2)}deg) rotateY(${(tilt.x * 5).toFixed(2)}deg)`,
-            transition: isMorphOrHandoff
-              ? undefined
-              : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
-          }}
         >
-          {/* Tilt-reactive liquid glass specular sheen layer */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background: `
-                radial-gradient(62% 48% at ${28 + tilt.x * 16}% ${18 + tilt.y * 12}%, rgba(255,255,255,0.68), rgba(255,255,255,0.12) 45%, transparent 72%),
-                linear-gradient(${132 + tilt.x * 12}deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.04) 44%, rgba(255,255,255,0.2) 86%, rgba(255,255,255,0.02) 100%)
-              `,
-              opacity: isMorphOrHandoff ? 0.55 : 0.85,
-              transition: "opacity 320ms ease",
-            }}
-          />
-
-          {/* Subtle inner bottom edge refraction tint */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3"
-            style={{
-              background:
-                "linear-gradient(to top, rgba(255,255,255,0.24), transparent)",
-            }}
-          />
-
-          {/* Card content floating directly above the liquid glass */}
+          {/* Card content */}
           <motion.div
             initial={false}
             animate={{
               opacity: isMorphOrHandoff ? 0 : 1,
-              scale: isMorphOrHandoff ? 0.94 : 1,
+              scale: isMorphOrHandoff ? 0.96 : 1,
             }}
             transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
             className="relative z-10 flex h-full w-full flex-col justify-between p-6 sm:p-7 pb-4 sm:pb-5"
@@ -466,12 +400,12 @@ export default function BuddyPreloader() {
             <div className="text-[var(--text-main)]">
               {/* macOS window dots */}
               <div className="mb-5 flex items-center gap-2" aria-hidden="true">
-                <span className="h-3 w-3 rounded-full bg-[#FF5F57] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.14)]" />
-                <span className="h-3 w-3 rounded-full bg-[#FEBC2E] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.14)]" />
-                <span className="h-3 w-3 rounded-full bg-[#28C840] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.14)]" />
+                <span className="h-3 w-3 rounded-full bg-[#FF5F57]" />
+                <span className="h-3 w-3 rounded-full bg-[#FEBC2E]" />
+                <span className="h-3 w-3 rounded-full bg-[#28C840]" />
               </div>
 
-              {/* Eyebrow in plain English using smooth feathered typewriter */}
+              {/* Eyebrow */}
               <p
                 aria-label={EYEBROW_TEXT}
                 className="text-[12px] font-medium tracking-wide text-[var(--text-muted)]"
@@ -479,10 +413,10 @@ export default function BuddyPreloader() {
                 <SmoothTypedText segment={eyebrowSegment} />
               </p>
 
-              {/* Headline using the same smooth feathered typewriter */}
+              {/* Headline */}
               <h2
                 aria-label={HEADLINE_TEXT}
-                className="text-[20px] font-medium font-heading tracking-tight text-[var(--text-main)]/90"
+                className="text-[20px] font-medium font-heading tracking-tight text-[var(--text-main)]"
               >
                 <SmoothTypedText segment={headlineSegment} />
               </h2>
@@ -526,11 +460,9 @@ export default function BuddyPreloader() {
                           aria-hidden="true"
                           style={{ opacity: iconOpacity }}
                           className={
-                            line.tone === "accent"
-                              ? "text-[var(--google-green)]"
-                              : line.tone === "muted"
-                                ? "text-[var(--text-muted)]"
-                                : "text-[var(--google-green)]"
+                            line.tone === "muted"
+                              ? "text-[var(--text-muted)]"
+                              : "text-[var(--google-green)]"
                           }
                         >
                           {line.tone === "accent" ? "➜" : "✔"}
@@ -548,26 +480,22 @@ export default function BuddyPreloader() {
               )}
             </div>
 
-            {/* Action pill anchored neatly at the bottom of the liquid glass card */}
+            {/* Clean flat action pill */}
             <motion.div
               initial={false}
-              animate={
-                showHint
-                  ? { opacity: 1, y: 0, filter: "blur(0px)" }
-                  : { opacity: 0, y: 8, filter: "blur(4px)" }
-              }
+              animate={showHint ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
               transition={
                 reduceMotion
                   ? { duration: 0 }
-                  : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }
+                  : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
               }
-              className={`flex items-center justify-between gap-2.5 rounded-full border border-white/75 bg-white/60 pl-3.5 pr-1.5 py-1.5 text-[var(--text-main)] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_14px_-6px_rgba(15,23,42,0.16)] dark:border-white/15 dark:bg-white/10 ${
+              className={`flex items-center justify-between gap-2.5 rounded-full border border-[var(--border-light)] bg-[var(--bg-secondary)] pl-3.5 pr-1.5 py-1.5 text-[var(--text-main)] ${
                 showHint ? "" : "pointer-events-none"
               }`}
             >
               <span className="flex items-center gap-1.5 text-[11.5px] sm:text-[12px] text-[var(--text-muted)]">
                 <span>Press</span>
-                <kbd className="inline-flex items-center gap-1 rounded-full border border-[var(--border-light)]/80 bg-[var(--bg-main)]/80 px-2 py-0.5 text-[11px] font-medium text-[var(--text-main)]">
+                <kbd className="inline-flex items-center gap-1 rounded-full border border-[var(--border-light)] bg-[var(--bg-main)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-main)]">
                   Return
                   <CornerDownLeft className="h-3 w-3" />
                 </kbd>
@@ -577,7 +505,7 @@ export default function BuddyPreloader() {
               <button
                 type="button"
                 onClick={handleRun}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--text-main)] px-3.5 py-1.5 text-[11.5px] font-semibold text-[var(--bg-main)] shadow-sm transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--text-main)] px-3.5 py-1.5 text-[11.5px] font-semibold text-[var(--bg-main)] transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
               >
                 <span>Enter</span>
                 <CornerDownLeft className="h-3.5 w-3.5" />
@@ -587,7 +515,7 @@ export default function BuddyPreloader() {
         </motion.div>
       </div>
 
-      {/* Sound permission pill + helper note (fade out cleanly as card morphs) */}
+      {/* Sound permission pill + helper note */}
       <motion.div
         initial={false}
         animate={{
@@ -605,7 +533,7 @@ export default function BuddyPreloader() {
           role="group"
           aria-label="Sound preference"
           style={{ borderRadius: 9999 }}
-          className="fixed bottom-3.5 left-1/2 z-[125] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--border-light)]/90 bg-[var(--bg-main)]/90 px-1.5 py-1 text-[12.5px] shadow-[0_10px_28px_-12px_rgba(0,0,0,0.22)] backdrop-blur-xl"
+          className="fixed bottom-3.5 left-1/2 z-[125] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--border-light)] bg-[var(--bg-main)] px-1.5 py-1 text-[12.5px] shadow-sm"
         >
           <span className="flex items-center gap-1.5 pl-2.5 pr-1 text-[var(--text-muted)]">
             {soundChoice === "on" ? (
@@ -655,7 +583,7 @@ export default function BuddyPreloader() {
         <button
           type="button"
           onClick={() => finishPreloader(true)}
-          className="fixed bottom-5 right-5 sm:right-8 z-[125] cursor-pointer text-[12px] text-[var(--text-muted)] underline-offset-4 transition-colors hover:text-[var(--text-main)] hover:underline hidden sm:inline-block"
+          className="fixed bottom-5 right-5 sm:right-8 z-[125] hidden cursor-pointer text-[12px] text-[var(--text-muted)] underline-offset-4 transition-colors hover:text-[var(--text-main)] hover:underline sm:inline-block"
         >
           Skip intro
         </button>
