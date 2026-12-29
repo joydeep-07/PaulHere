@@ -1,11 +1,15 @@
 import * as THREE from "three";
 import type { BuddyExpression, BuddyOutfit, BuddyProp } from "./buddyConfig";
+import { getInworldLipSyncFrame } from "@/lib/inworldTtsClient";
+
+export type BuddySpeechTone = "normal" | "whisper" | "laugh" | "playful";
 
 export interface BuddyController {
   setExpression: (expr: BuddyExpression) => void;
   setOutfit: (outfit: BuddyOutfit) => void;
   setProp: (prop: BuddyProp) => void;
   setTalking: (talking: boolean) => void;
+  setSpeechTone: (tone: BuddySpeechTone) => void;
   setReadingProgress: (progress: number) => void;
   setDarkMode: (isDark: boolean) => void;
   setFlightLean: (leanX: number, leanY: number) => void;
@@ -332,9 +336,20 @@ function createFallback2DController(container: HTMLElement): BuddyController {
     const mx = ex;
     const my = ey + 28;
     if (talking) {
-      ctx.beginPath();
-      ctx.ellipse(mx, my, 10, 5 + Math.abs(Math.sin(t * 14)) * 6, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const lip = getInworldLipSyncFrame();
+      const openH =
+        lip.active && lip.hasSignal
+          ? lip.openness * 10
+          : Math.abs(Math.sin(t * 10)) * 4;
+      if (openH > 0.6) {
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 10 - lip.roundness * 3 + lip.wideness * 3, 2 + openH, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(mx, my - 4, 14, 0.2 * Math.PI, 0.8 * Math.PI);
+        ctx.stroke();
+      }
     } else {
       ctx.beginPath();
       ctx.arc(mx, my - 4, 14, 0.2 * Math.PI, 0.8 * Math.PI);
@@ -354,6 +369,7 @@ function createFallback2DController(container: HTMLElement): BuddyController {
     setOutfit: (o) => { outfit = o; },
     setProp: () => {},
     setTalking: (v) => { talking = v; },
+    setSpeechTone: () => {},
     setReadingProgress: () => {},
     setDarkMode: () => {},
     setFlightLean: () => {},
@@ -736,7 +752,13 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
   let outfit: BuddyOutfit = "bare";
   let prop: BuddyProp = "none";
   let isTalking = false;
+  let speechTone: BuddySpeechTone = "normal";
   let isDark = false;
+  let curAudioRound = 0;
+  let curAudioWide = 0;
+  let curAudioSib = 0;
+  let prevReadProgress = 0;
+  let readProgressIdleSec = 0;
   let targetGazeX = 0;
   let targetGazeY = 0;
   let curGazeX = 0;
@@ -845,7 +867,8 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     // 3. Critically-damped springs for lift, squash, mouth, outfits, prop
     smoothDamp(liftSpring, 0.16, dt);
     smoothDamp(squashSpring, 0.14, dt);
-    smoothDamp(mouthSpring, 0.055, dt);
+    // Snappier mouth spring so plosives & pauses close promptly in sync with real audio
+    smoothDamp(mouthSpring, 0.032, dt);
 
     propScale.target = prop === "espresso" ? 1 : 0;
     smoothDamp(propScale, 0.22, dt);
@@ -868,39 +891,85 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
       coolGroup.scale.setScalar(cs);
     }
 
-    // Continuous smooth blend across vowel cycle (-1 = "O", 0 = "A", +1 = "E") — ZERO hard step jumps!
-    const vowelCycle = Math.sin(t * 5.2 + Math.sin(t * 2.1) * 0.85);
     const smoothBand = (v: number, edge0: number, edge1: number) => {
       const k = Math.max(0, Math.min(1, (v - edge0) / (edge1 - edge0)));
       return k * k * (3 - 2 * k);
     };
-    const eBlend = smoothBand(vowelCycle, -0.05, 0.85); // smooth smiling "E" blend
-    const oBlend = smoothBand(-vowelCycle, -0.05, 0.85); // smooth rounded "O" blend
 
-    // Smoothly gated phrase envelope so pauses breathe organically
-    const phraseGate = 0.08 + 0.92 * smoothBand(Math.sin(t * 2.15), -0.92, -0.45);
-    const rawSyllable =
-      (0.32 +
-        Math.pow(0.5 + 0.5 * Math.sin(t * 8.2), 1.4) * 0.44 +
-        Math.pow(0.5 + 0.5 * Math.sin(t * 13.6 + 0.9), 1.6) * 0.28 +
-        Math.max(0, Math.sin(t * 3.5)) * 0.2) *
-      phraseGate;
+    // Track whether silent-mode text progress is actually advancing
+    if (Math.abs(readProgress - prevReadProgress) > 0.0002) {
+      prevReadProgress = readProgress;
+      readProgressIdleSec = 0;
+    } else {
+      readProgressIdleSec += dt;
+    }
 
-    const targetSpeechOpen = isTalking
-      ? Math.min(1.16, rawSyllable)
-      : expression === "surprised"
-        ? 0.85
-        : 0;
+    // Real-time Web Audio RMS + formant lip-sync from playing Inworld TTS audio
+    const lip = getInworldLipSyncFrame();
+    const hasLiveAudio = lip.active && lip.hasSignal;
+    const isWhisper = speechTone === "whisper";
+    const isLaugh = speechTone === "laugh";
+    const isPlayful = speechTone === "playful";
+
+    let targetSpeechOpen = 0;
+    let targetRound = 0;
+    let targetWide = 0;
+    let targetSib = 0;
+
+    if (hasLiveAudio) {
+      // Strictly audio-driven: opens/closes with real phonemes, breaths, and sentence pauses
+      const whisperDamp = isWhisper ? 0.68 : 1.0;
+      targetSpeechOpen = Math.min(1.12, lip.openness * 1.12 * whisperDamp);
+      targetRound = lip.roundness;
+      targetWide = lip.wideness + (isLaugh ? lip.openness * 0.35 : 0);
+      targetSib = lip.sibilance;
+    } else if (isTalking && readProgressIdleSec < 0.25) {
+      // Muted/captions-only fallback: gentle, non-repetitive articulation only while text advances
+      const wordPhase = Math.sin(t * 7.8) * 0.5 + 0.5;
+      const pauseGate = smoothBand(Math.sin(t * 2.6 + 0.4), -0.55, 0.15);
+      const toneAmp = isWhisper ? 0.42 : isLaugh ? 0.8 : 0.68;
+      targetSpeechOpen = wordPhase * pauseGate * toneAmp;
+      targetWide = isLaugh ? 0.75 : smoothBand(Math.sin(t * 4.4), 0.1, 0.9) * 0.45;
+      targetRound = smoothBand(-Math.sin(t * 4.4), 0.1, 0.9) * 0.4;
+      targetSib = isWhisper ? 0.6 : 0;
+    } else if (expression === "surprised" && !isTalking) {
+      targetSpeechOpen = 0.82;
+      targetRound = 0.7;
+    }
+
+    curAudioRound = dampVal(curAudioRound, targetRound, 18, dt);
+    curAudioWide = dampVal(curAudioWide, targetWide, 18, dt);
+    curAudioSib = dampVal(curAudioSib, targetSib, 20, dt);
+
+    const eBlend = curAudioWide;
+    const oBlend = curAudioRound;
+
     mouthSpring.target = targetSpeechOpen;
     const mOpen = Math.max(0, mouthSpring.value);
+    const isActivelyVoicing = (hasLiveAudio && lip.openness > 0.04) || (isTalking && mOpen > 0.06);
 
-    // Subtle speaking head-nod & playful tilt coupled smoothly to syllable energy (+ warm closing nod)
+    // Subtle speaking head-nod, chuckle bounce, & whisper lean coupled to real vocal energy
     const closingNod = isClosingSmile ? Math.sin(((finishedSmileUntil - t) / 1.15) * Math.PI) * 0.14 : 0;
-    curSpeechNod = dampVal(curSpeechNod, (isTalking ? (mOpen - 0.35) * 0.12 : 0) + closingNod, 7.5, dt);
-    curSpeechTilt = dampVal(curSpeechTilt, isTalking ? Math.sin(t * 2.8) * 0.062 : 0, 6.5, dt);
+    const whisperLean = isActivelyVoicing && isWhisper ? 0.095 : 0;
+    const laughBounce = isActivelyVoicing && isLaugh ? mOpen * 0.16 * Math.sin(t * 14) : 0;
+    curSpeechNod = dampVal(
+      curSpeechNod,
+      (isActivelyVoicing ? (mOpen - 0.22) * 0.11 : 0) + whisperLean + laughBounce + closingNod,
+      9,
+      dt,
+    );
+    curSpeechTilt = dampVal(
+      curSpeechTilt,
+      isActivelyVoicing
+        ? (isPlayful ? 0.085 : isWhisper ? -0.075 : 0.045) * Math.sin(t * 2.5)
+        : 0,
+      7,
+      dt,
+    );
 
     const idleBob = Math.sin(t * 2.0) * 0.052;
-    rootGroup.position.y = idleBob + liftSpring.value + (isTalking ? mOpen * 0.022 : 0);
+    const laughHop = isActivelyVoicing && isLaugh ? mOpen * 0.055 : 0;
+    rootGroup.position.y = idleBob + liftSpring.value + (isActivelyVoicing ? mOpen * 0.022 : 0) + laughHop;
 
     // Ultra-smooth critically-damped volume-preserving face-shape springs
     faceHeightSpring.target = isTalking
@@ -1073,8 +1142,15 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
       rightEye.starMesh.rotation.z = -t * 1.25;
     }
 
-    // Duchenne smile eye squint + playful wink dip
-    const smileSquint = isHappy ? 0.9 : isTalking && eBlend > 0.25 ? 0.94 : 1.0;
+    // Duchenne smile eye squint + playful wink dip + laugh/whisper nuance
+    const smileSquint =
+      isHappy || (isActivelyVoicing && isLaugh)
+        ? 0.86
+        : isActivelyVoicing && isWhisper
+          ? 0.92
+          : isActivelyVoicing && eBlend > 0.25
+            ? 0.94
+            : 1.0;
     const baseEyeY = (isSurprised ? 1.22 : isSmug ? 0.72 : isShy ? 0.88 : 1.0) * smileSquint;
     const baseEyeX = isSurprised ? 1.12 : isHappy || (isTalking && eBlend > 0.25) ? 1.06 : 1.0;
     const tLeftY = baseEyeY * blinkScale;
@@ -1094,14 +1170,19 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
       headGroup.rotation.z -= winkAmount * 0.085;
     }
 
-    // Articulated eyebrows react to mood, wink dip, AND stressed speaking syllables
-    const browTalkLift = isTalking ? Math.max(0, mOpen - 0.25) * 0.055 : 0;
+    // Articulated eyebrows react to mood, wink dip, whispers, laughter & stressed vocal peaks
+    const browTalkLift = isActivelyVoicing
+      ? Math.max(0, mOpen - 0.2) * (isLaugh ? 0.075 : isWhisper ? 0.025 : 0.055)
+      : 0;
+    const whisperBrowDip = isActivelyVoicing && isWhisper ? -0.02 : 0;
     const targetLeftBrowY =
       (isSurprised ? 0.295 : isSkeptic ? 0.19 : isSmug ? 0.215 : isHappy ? 0.245 : isShy ? 0.225 : 0.22) +
-      browTalkLift;
+      browTalkLift +
+      whisperBrowDip;
     const targetRightBrowY =
       (isSurprised ? 0.295 : isSkeptic ? 0.29 : isSmug ? 0.258 : isHappy ? 0.245 : isShy ? 0.225 : 0.22) +
-      browTalkLift * (isSkeptic ? 1.2 : 1) -
+      browTalkLift * (isSkeptic || isPlayful ? 1.25 : 1) +
+      whisperBrowDip -
       winkAmount * 0.055;
     const targetLeftBrowRot = isSmug ? -0.14 : isSkeptic ? 0.16 : isShy ? 0.22 : isDizzy ? Math.sin(t * 5) * 0.14 : 0.04;
     const targetRightBrowRot = isSmug ? 0.22 : isSkeptic ? -0.06 : isShy ? -0.22 : isDizzy ? Math.cos(t * 5) * 0.14 : -0.04 - winkAmount * 0.14;
@@ -1124,32 +1205,40 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     leftBlush.position.y = dampVal(leftBlush.position.y, leftCheekLift, 7.5, dt);
     rightBlush.position.y = dampVal(rightBlush.position.y, rightCheekLift, 7.5, dt);
 
-    // 6. Seamless smile <-> speaking mouth cross-scale (zero hard snap!)
-    const targetJawDrop = isTalking ? mOpen * 0.078 : isSurprised ? 0.055 : 0;
-    curJawDrop = dampVal(curJawDrop, targetJawDrop, 11, dt);
+    // 6. Seamless smile <-> audio-driven speaking mouth cross-scale (closes cleanly on pauses!)
+    const targetJawDrop = isActivelyVoicing ? mOpen * 0.072 : expression === "surprised" && !isTalking ? 0.055 : 0;
+    curJawDrop = dampVal(curJawDrop, targetJawDrop, 16, dt);
     mouthGroup.position.y = -0.22 - curJawDrop;
 
-    mouthWidthSpring.target = isSurprised
-      ? 0.84
-      : 1.12 + eBlend * 0.34 - oBlend * 0.34 + mOpen * 0.14;
-    mouthHeightSpring.target = isSurprised
-      ? 1.18
-      : 0.4 + oBlend * 0.18 - eBlend * 0.1 + mOpen * (0.78 + oBlend * 0.16 - eBlend * 0.16);
-    smoothDamp(mouthWidthSpring, 0.095, dt);
-    smoothDamp(mouthHeightSpring, 0.09, dt);
+    mouthWidthSpring.target =
+      expression === "surprised" && !isActivelyVoicing
+        ? 0.84
+        : 1.12 + eBlend * 0.42 - oBlend * 0.4 - curAudioSib * 0.18 + mOpen * 0.1;
+    mouthHeightSpring.target =
+      expression === "surprised" && !isActivelyVoicing
+        ? 1.18
+        : 0.36 +
+          oBlend * 0.24 -
+          eBlend * 0.08 -
+          curAudioSib * 0.16 +
+          mOpen * (0.82 + oBlend * 0.22 - eBlend * 0.14);
+    smoothDamp(mouthWidthSpring, 0.052, dt);
+    smoothDamp(mouthHeightSpring, 0.048, dt);
 
-    const openBlend = smoothBand(mOpen, 0.08, 0.26);
+    const openBlend = smoothBand(mOpen, 0.05, 0.22);
     const smileBlend = 1 - openBlend;
 
     mouthOpenMesh.visible = openBlend > 0.02;
     if (mouthOpenMesh.visible) {
       mouthOpenMesh.scale.set(
-        Math.max(0.55, mouthWidthSpring.value * (0.78 + 0.22 * openBlend)),
-        Math.max(0.14, mouthHeightSpring.value * openBlend),
+        Math.max(0.5, mouthWidthSpring.value * (0.76 + 0.24 * openBlend)),
+        Math.max(0.12, mouthHeightSpring.value * openBlend),
         0.36,
       );
-      mouthOpenMesh.rotation.z = isTalking ? Math.sin(t * 4.1) * 0.07 : 0;
-      tongueMesh.visible = mOpen > 0.28 && openBlend > 0.35;
+      mouthOpenMesh.rotation.z = isActivelyVoicing
+        ? (isPlayful || isWhisper ? 0.055 : 0.03) * Math.sin(t * 3.8)
+        : 0;
+      tongueMesh.visible = mOpen > 0.26 && openBlend > 0.38 && !isWhisper;
       tongueMesh.position.y = -0.042 - Math.max(0, mouthHeightSpring.value - 0.5) * 0.014;
     }
 
@@ -1210,6 +1299,7 @@ export function mountBuddyScene(container: HTMLElement): BuddyController {
     setOutfit: (next) => { outfit = next; },
     setProp: (next) => { prop = next; },
     setTalking: (talking) => { isTalking = talking; },
+    setSpeechTone: (tone) => { speechTone = tone; },
     setReadingProgress: (p) => { readProgress = Math.max(0, Math.min(1, p)); },
     setDarkMode: (dark) => { isDark = dark; },
     setFlightLean: (leanX, leanY) => {

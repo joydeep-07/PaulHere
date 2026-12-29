@@ -44,6 +44,8 @@ export const OUTFIT_SEQUENCE: readonly BuddyOutfitMeta[] = [
 export interface BuddyWaypointSpec {
   id: string;
   line: string;
+  /** When true, Buddy displays no commentary and does not speak in this section. */
+  silent?: boolean;
   /** Optional multi-beat intro lines played cleanly in sequence */
   sequence?: readonly {
     line: string;
@@ -86,13 +88,14 @@ export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
   },
   about: {
     id: "about",
-    line: "His words. The long version’s in his article, just above me. I could read that too, but I’m going to need an Coffee first.",
-    expression: "dizzy",
+    line: "",
+    silent: true,
+    expression: "happy",
     scale: 0.94,
   },
   featured: {
     id: "featured",
-    line: "Have a look around. He built all of these himself. Yes, he has a keyboard addiction.",
+    line: "Pssst... okay, don't tell anyone, but he built all of these himself. Hahahaha! Yes, he has a keyboard addiction.",
     expression: "wink",
     scale: 0.92,
   },
@@ -162,6 +165,58 @@ export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
 
 export const HERO_IDLE_LINE =
   "Keep scrolling, there's still a little more to discover down here!";
+
+export interface BuddyFeaturedQuip {
+  line: string;
+  expression: BuddyExpression;
+  hop?: boolean;
+}
+
+/** Playful, selective quips spoken in the Featured section when exploring tracks. */
+export const FEATURED_CATEGORY_QUIPS: Record<
+  "frontend" | "backend" | "ai" | "database",
+  BuddyFeaturedQuip
+> = {
+  frontend: {
+    line: "Wink wink! You wouldn't believe how many pixels he argued with for this one. Hehe, interesting, right?",
+    expression: "wink",
+    hop: true,
+  },
+  backend: {
+    line: "Shhhhh! Nobody asks how the server stays awake at 3 AM. You didn't see that!",
+    expression: "smug",
+    hop: true,
+  },
+  ai: {
+    line: "Pssst... this is where he taught computers to talk like me. Okay, don't tell anyone I'm a little jealous!",
+    expression: "starry",
+    hop: true,
+  },
+  database: {
+    line: "Hahahaha! Tables, queries, and zero broken migrations... allegedly. Wink wink!",
+    expression: "happy",
+    hop: true,
+  },
+};
+
+/** Spontaneous remarks when opening a Featured category blueprint drawer. */
+export const FEATURED_DRAWER_QUIPS: readonly BuddyFeaturedQuip[] = [
+  {
+    line: "Shhhhh! You found the secret blueprint drawer. You didn't see that!",
+    expression: "shy",
+    hop: true,
+  },
+  {
+    line: "Hehe, interesting, right? Okay, don't tell anyone I let you peek inside.",
+    expression: "wink",
+    hop: true,
+  },
+  {
+    line: "Pssst... if something sparkles in here, I was never here. Hahahaha!",
+    expression: "dizzy",
+    hop: true,
+  },
+] as const;
 
 export const PAGE_GREETINGS: Record<string, { line: string; expression: BuddyExpression }> = {
   "/about": {

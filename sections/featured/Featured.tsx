@@ -37,6 +37,10 @@ import DatabaseBanner from "@/components/banners/DatabaseBanner";
 import Circuit from "@/components/ui/Circuit";
 import BuddySeat from "@/components/buddy/BuddySeat";
 import { emitBuddyCue } from "@/components/buddy/buddyCueBus";
+import {
+  FEATURED_CATEGORY_QUIPS,
+  FEATURED_DRAWER_QUIPS,
+} from "@/components/buddy/buddyConfig";
 import FeaturedDrawer from "./FeaturedDrawer";
 
 export type { PortfolioCategory, CategoryId };
@@ -529,6 +533,8 @@ const Featured: React.FC = () => {
   const activeIndicatorRef = useRef<HTMLDivElement | null>(null);
   const desktopTrackRef = useRef<HTMLDivElement | null>(null);
   const mobileTrackRef = useRef<HTMLDivElement | null>(null);
+  const drawerQuipIdxRef = useRef(0);
+  const seenCategoriesRef = useRef<Set<CategoryId>>(new Set());
   const rawId = useId().replace(/:/g, "");
   const desktopCircuitMaskId = `featured-circuit-desktop-${rawId}`;
   const mobileCircuitMaskId = `featured-circuit-mobile-${rawId}`;
@@ -591,6 +597,25 @@ const Featured: React.FC = () => {
     onSelectIndex: handleSelectIndexFromDrag,
   });
 
+  const handleOpenCategoryDrawer = useCallback((category: PortfolioCategory) => {
+    setSelectedCategory(category);
+    const quipIdx = drawerQuipIdxRef.current;
+    drawerQuipIdxRef.current = (quipIdx + 1) % FEATURED_DRAWER_QUIPS.length;
+    const quip = FEATURED_DRAWER_QUIPS[quipIdx];
+    if (quip) {
+      emitBuddyCue({
+        type: "speak",
+        seatId: "featured",
+        line: quip.line,
+        expression: quip.expression,
+        hop: quip.hop ?? true,
+        gazeSelector: ".feat-image-wrap",
+        gazeDurationMs: 2200,
+        onceKey: `featured-drawer-${category.id}`,
+      });
+    }
+  }, []);
+
   const handleCategoryChange = (newId: CategoryId) => {
     if (newId === activeCategory) return;
     const newIndex = CATEGORIES.findIndex((item) => item.id === newId);
@@ -599,11 +624,28 @@ const Featured: React.FC = () => {
     desktopDrag.animateToIndex(newIndex, "tab");
     mobileDrag.animateToIndex(newIndex, "tab");
     scrollTabIntoView(newId);
+
+    const quip = FEATURED_CATEGORY_QUIPS[newId];
+    if (quip && !seenCategoriesRef.current.has(newId)) {
+      seenCategoriesRef.current.add(newId);
+      emitBuddyCue({
+        type: "speak",
+        seatId: "featured",
+        line: quip.line,
+        expression: quip.expression,
+        hop: quip.hop ?? true,
+        gazeSelector: ".feat-image-wrap",
+        gazeDurationMs: 2200,
+        onceKey: `featured-cat-${newId}`,
+      });
+      return;
+    }
+
     emitBuddyCue({
       type: "gaze",
       selector: ".feat-image-wrap",
       durationMs: 1400,
-      expression: "happy",
+      expression: quip?.expression ?? "happy",
     });
   };
 
@@ -889,7 +931,7 @@ const Featured: React.FC = () => {
                       style={{ backgroundColor: "var(--bg-secondary)" }}
                       onClick={() => {
                         if (desktopDrag.suppressClickRef.current) return;
-                        setSelectedCategory(category);
+                        handleOpenCategoryDrawer(category);
                       }}
                     >
                       <div className="feat-image-inner pointer-events-none absolute inset-0 h-full w-full">
@@ -918,7 +960,7 @@ const Featured: React.FC = () => {
                             onClick={(e) => {
                               e.stopPropagation();
                               if (desktopDrag.suppressClickRef.current) return;
-                              setSelectedCategory(category);
+                              handleOpenCategoryDrawer(category);
                             }}
                             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition-all duration-300 hover:translate-x-1"
                             style={{ backgroundColor: cardAccent }}
@@ -1066,7 +1108,7 @@ const Featured: React.FC = () => {
                     key={category.id}
                     onClick={() => {
                       if (mobileDrag.suppressClickRef.current) return;
-                      setSelectedCategory(category);
+                      handleOpenCategoryDrawer(category);
                     }}
                     className="relative h-full w-full min-w-full shrink-0 overflow-hidden rounded-sm"
                     style={{ backgroundColor: "var(--bg-secondary)" }}

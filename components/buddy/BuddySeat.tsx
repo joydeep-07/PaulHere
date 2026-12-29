@@ -40,10 +40,15 @@ export default function BuddySeat({
   );
 
   const spec = BUDDY_WAYPOINTS[id];
-  const baseLine = line ?? spec?.line ?? "";
-  const isActive = snap.activeSeatId === id;
+  const isSilent = Boolean(spec?.silent && !line);
+  const baseLine = isSilent ? "" : (line ?? spec?.line ?? "");
+  const isActive = !isSilent && snap.activeSeatId === id;
   const activeLine = isActive && snap.seatLine ? snap.seatLine : baseLine;
   const words = useMemo(() => activeLine.split(/\s+/).filter(Boolean), [activeLine]);
+
+  if (isSilent) {
+    return null;
+  }
 
   // Move a wide feathered wave across the full line for silky GPU-composited fading
   const cursor = isActive ? snap.revealProgress * (words.length + FEATHER_WORDS) : 0;

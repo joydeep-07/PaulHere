@@ -47,10 +47,46 @@ function setCachedMp3(key: string, bytes: Uint8Array) {
 }
 
 let audioCtx: AudioContext | null = null;
+let sharedAnalyser: AnalyserNode | null = null;
+let timeDomainBuf: Uint8Array<ArrayBuffer> | null = null;
+let freqBuf: Uint8Array<ArrayBuffer> | null = null;
+let liveAudioActive = false;
+let liveAudioConnected = false;
+let adaptivePeakRms = 0.14;
+let lastAnalysisAt = 0;
+
+export interface InworldLipSyncFrame {
+  /** True only while real TTS audio is actively outputting (not paused/stopped/buffering). */
+  active: boolean;
+  /** True when the live Web Audio AnalyserNode is connected and delivering PCM samples. */
+  hasSignal: boolean;
+  /** Raw time-domain RMS amplitude (0..1). */
+  rms: number;
+  /** Noise-gated, dynamically normalized mouth opening (0..1). Drops to 0 during real pauses. */
+  openness: number;
+  /** Low-band vowel energy driving rounded "O" / "U" mouth shapes (0..1). */
+  roundness: number;
+  /** Mid/high-band energy driving wide "E" / "I" / laugh mouth shapes (0..1). */
+  wideness: number;
+  /** High-band fricative energy driving narrow "S" / "SH" / whisper shapes (0..1). */
+  sibilance: number;
+}
+
+const SILENT_LIP_SYNC: InworldLipSyncFrame = {
+  active: false,
+  hasSignal: false,
+  rms: 0,
+  openness: 0,
+  roundness: 0,
+  wideness: 0,
+  sibilance: 0,
+};
+
 let activeSessionId = 0;
 let activeAbort: AbortController | null = null;
 let activeSources: AudioBufferSourceNode[] = [];
 let activeHtmlAudio: HTMLAudioElement | null = null;
+let activeMediaNode: MediaElementAudioSourceNode | null = null;
 let activeObjectUrl: string | null = null;
 let activeRaf: number | null = null;
 let activeOnCancel: (() => void) | null = null;
@@ -71,6 +107,134 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
+function ensureAnalyser(ctx: AudioContext): AnalyserNode {
+  if (!sharedAnalyser) {
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.28;
+    analyser.minDecibels = -85;
+    analyser.maxDecibels = -18;
+    analyser.connect(ctx.destination);
+    sharedAnalyser = analyser;
+    timeDomainBuf = new Uint8Array(
+      new ArrayBuffer(analyser.fftSize),
+    ) as Uint8Array<ArrayBuffer>;
+    freqBuf = new Uint8Array(
+      new ArrayBuffer(analyser.frequencyBinCount),
+    ) as Uint8Array<ArrayBuffer>;
+  }
+  return sharedAnalyser;
+}
+
+/**
+ * Reads the real-time RMS amplitude and formant frequency bands directly from
+ * the playing Inworld TTS audio output for accurate audio-driven lip-sync.
+ */
+export function getInworldLipSyncFrame(): InworldLipSyncFrame {
+  if (!liveAudioActive || !liveAudioConnected || !sharedAnalyser || !audioCtx || !timeDomainBuf || !freqBuf) {
+    return SILENT_LIP_SYNC;
+  }
+  if (audioCtx.state !== "running") {
+    return {
+      ...SILENT_LIP_SYNC,
+      active: false,
+      hasSignal: false,
+    };
+  }
+
+  sharedAnalyser.getByteTimeDomainData(timeDomainBuf);
+  sharedAnalyser.getByteFrequencyData(freqBuf);
+
+  // 1. Time-domain RMS loudness
+  let sumSq = 0;
+  const len = timeDomainBuf.length;
+  for (let i = 0; i < len; i++) {
+    const v = (timeDomainBuf[i] - 128) / 128;
+    sumSq += v * v;
+  }
+  const rms = Math.sqrt(sumSq / len);
+
+  // Update adaptive peak tracker smoothly (rises quickly, decays gently)
+  const now = performance.now();
+  const dt = lastAnalysisAt > 0 ? Math.min(0.1, (now - lastAnalysisAt) / 1000) : 0.016;
+  lastAnalysisAt = now;
+
+  if (rms > adaptivePeakRms) {
+    adaptivePeakRms = rms;
+  } else {
+    adaptivePeakRms = Math.max(0.085, adaptivePeakRms - dt * 0.14);
+  }
+
+  // Hard noise gate so mouth closes completely during breaths & word/sentence pauses
+  const silenceFloor = 0.016;
+  if (rms < silenceFloor) {
+    return {
+      active: true,
+      hasSignal: true,
+      rms,
+      openness: 0,
+      roundness: 0,
+      wideness: 0,
+      sibilance: 0,
+    };
+  }
+
+  const normalized = Math.min(
+    1,
+    Math.max(0, (rms - silenceFloor) / Math.max(0.055, adaptivePeakRms * 0.85 - silenceFloor)),
+  );
+  // Subtle curve so soft syllables still articulate while loud vowels hit crisp peaks
+  const openness = Math.pow(normalized, 0.78);
+
+  // 2. Frequency-band viseme estimation (F1 rounded / F2 open-wide / sibilance)
+  const binHz = audioCtx.sampleRate / sharedAnalyser.fftSize;
+  let lowSum = 0;
+  let lowCount = 0;
+  let midSum = 0;
+  let midCount = 0;
+  let highSum = 0;
+  let highCount = 0;
+
+  for (let i = 1; i < freqBuf.length; i++) {
+    const hz = i * binHz;
+    const mag = freqBuf[i] / 255;
+    if (hz >= 180 && hz < 720) {
+      lowSum += mag;
+      lowCount++;
+    } else if (hz >= 720 && hz < 2300) {
+      midSum += mag;
+      midCount++;
+    } else if (hz >= 2300 && hz <= 6800) {
+      highSum += mag;
+      highCount++;
+    }
+  }
+
+  const lowE = lowCount > 0 ? lowSum / lowCount : 0;
+  const midE = midCount > 0 ? midSum / midCount : 0;
+  const highE = highCount > 0 ? highSum / highCount : 0;
+  const totalE = lowE + midE + highE + 0.0001;
+
+  // Normalized spectral ratios driving natural viseme shapes
+  const roundRaw = (lowE / totalE - 0.34) * 2.4;
+  const wideRaw = ((midE * 1.15 + highE * 0.45) / totalE - 0.42) * 2.3;
+  const sibRaw = (highE / totalE - 0.28) * 3.2;
+
+  const roundness = Math.min(1, Math.max(0, roundRaw)) * Math.min(1, openness * 1.4);
+  const wideness = Math.min(1, Math.max(0, wideRaw)) * Math.min(1, openness * 1.4);
+  const sibilance = Math.min(1, Math.max(0, sibRaw));
+
+  return {
+    active: true,
+    hasSignal: true,
+    rms,
+    openness: Math.max(0, openness - sibilance * 0.22),
+    roundness,
+    wideness,
+    sibilance,
+  };
+}
+
 /** Call inside a user click/tap gesture to unlock browser Web Audio playback. */
 export function unlockInworldAudio() {
   getAudioContext();
@@ -78,6 +242,10 @@ export function unlockInworldAudio() {
 
 export function stopInworldSpeech() {
   activeSessionId += 1;
+  liveAudioActive = false;
+  liveAudioConnected = false;
+  adaptivePeakRms = 0.14;
+  lastAnalysisAt = 0;
 
   if (activeAbort) {
     activeAbort.abort();
@@ -99,6 +267,15 @@ export function stopInworldSpeech() {
     }
   }
   activeSources = [];
+
+  if (activeMediaNode) {
+    try {
+      activeMediaNode.disconnect();
+    } catch {
+      // Ignore teardown errors
+    }
+    activeMediaNode = null;
+  }
 
   if (activeHtmlAudio) {
     try {
@@ -167,13 +344,29 @@ function playBlobWithHtmlAudio(
   activeHtmlAudio = audio;
   let lastEmit = 0;
 
+  // Wire blob audio element through the shared AnalyserNode for real lip-sync
+  const ctx = getAudioContext();
+  if (ctx) {
+    try {
+      const analyser = ensureAnalyser(ctx);
+      const mediaNode = ctx.createMediaElementSource(audio);
+      mediaNode.connect(analyser);
+      activeMediaNode = mediaNode;
+      liveAudioConnected = true;
+    } catch {
+      liveAudioConnected = false;
+    }
+  }
+
   const tick = (now: number) => {
     if (sessionId !== activeSessionId) return;
     const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 1;
     const progress = Math.min(1, audio.currentTime / dur);
+    const buffering = audio.readyState < 3 && !audio.ended;
+    liveAudioActive = !buffering && !audio.paused && !audio.ended;
     if (now - lastEmit >= 32 || progress >= 1) {
       lastEmit = now;
-      opts.onProgress?.(progress, audio.readyState < 3 && !audio.ended);
+      opts.onProgress?.(progress, buffering);
     }
     if (!audio.ended && !audio.paused) {
       activeRaf = window.requestAnimationFrame(tick);
@@ -182,11 +375,19 @@ function playBlobWithHtmlAudio(
 
   audio.onplay = () => {
     if (sessionId !== activeSessionId) return;
+    liveAudioActive = true;
     activeRaf = window.requestAnimationFrame(tick);
+  };
+
+  audio.onpause = () => {
+    if (sessionId !== activeSessionId) return;
+    liveAudioActive = false;
   };
 
   audio.onended = () => {
     if (sessionId !== activeSessionId) return;
+    liveAudioActive = false;
+    liveAudioConnected = false;
     if (activeRaf !== null) {
       window.cancelAnimationFrame(activeRaf);
       activeRaf = null;
@@ -195,6 +396,14 @@ function playBlobWithHtmlAudio(
     if (activeObjectUrl === url) {
       URL.revokeObjectURL(url);
       activeObjectUrl = null;
+    }
+    if (activeMediaNode) {
+      try {
+        activeMediaNode.disconnect();
+      } catch {
+        // Ignore teardown errors
+      }
+      activeMediaNode = null;
     }
     activeHtmlAudio = null;
     activeOnCancel = null;
@@ -228,10 +437,12 @@ async function playFullCachedBuffer(
     const decoded = await ctx.decodeAudioData(ab);
     if (sessionId !== activeSessionId) return;
 
+    const analyser = ensureAnalyser(ctx);
     const src = ctx.createBufferSource();
     src.buffer = decoded;
-    src.connect(ctx.destination);
+    src.connect(analyser);
     activeSources.push(src);
+    liveAudioConnected = true;
 
     const startCtxTime = ctx.currentTime + 0.015;
     const duration = Math.max(0.05, decoded.duration);
@@ -239,6 +450,7 @@ async function playFullCachedBuffer(
     let lastEmit = 0;
 
     src.start(startCtxTime);
+    liveAudioActive = true;
 
     const tick = (now: number) => {
       if (sessionId !== activeSessionId) return;
@@ -249,6 +461,7 @@ async function playFullCachedBuffer(
       }
       const elapsed = Math.max(0, ctx.currentTime - startCtxTime);
       const progress = Math.min(1, elapsed / duration);
+      liveAudioActive = elapsed >= 0 && progress < 1;
       if (now - lastEmit >= 32 || progress >= 1) {
         lastEmit = now;
         opts.onProgress?.(progress, false);
@@ -261,6 +474,8 @@ async function playFullCachedBuffer(
 
     src.onended = () => {
       if (sessionId !== activeSessionId) return;
+      liveAudioActive = false;
+      liveAudioConnected = false;
       if (activeRaf !== null) {
         window.cancelAnimationFrame(activeRaf);
         activeRaf = null;
@@ -362,6 +577,7 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
         lastFrameCtxTime = cNow;
 
         const isPlaying = cNow < lastScheduledEndTime - 0.015;
+        liveAudioActive = playbackStarted && isPlaying;
         if (playbackStarted && isPlaying) {
           playedSec = Math.min(totalBufferedSec, playedSec + dt);
         }
@@ -380,6 +596,8 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
         }
 
         if (streamDone && !isPlaying) {
+          liveAudioActive = false;
+          liveAudioConnected = false;
           const merged = concatBytes(rawMp3Chunks);
           setCachedMp3(cacheKey, merged);
           opts.onProgress?.(1, false);
@@ -407,10 +625,12 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
           const decoded = await ctx.decodeAudioData(ab);
           if (sessionId !== activeSessionId) return;
 
+          const analyser = ensureAnalyser(ctx);
           const src = ctx.createBufferSource();
           src.buffer = decoded;
-          src.connect(ctx.destination);
+          src.connect(analyser);
           activeSources.push(src);
+          liveAudioConnected = true;
 
           const cNow = ctx.currentTime;
           if (!playbackStarted) {
