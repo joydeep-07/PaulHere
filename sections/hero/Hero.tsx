@@ -112,6 +112,8 @@ export default function Hero() {
       // Keep Buddy perched in the Navbar until "Hey, It's me Paul" animates into view
       updateBuddyState({ heroIntroReady: false });
 
+      const isSoundOff = !getBuddySnapshot().voiceEnabled;
+
       const tl = gsap.timeline({
         defaults: { ease: "power3.inOut" },
       });
@@ -119,48 +121,51 @@ export default function Hero() {
       tl.to(".hero-availability", {
         y: 0,
         opacity: 1,
-        duration: 0.78,
+        duration: isSoundOff ? 0.45 : 0.78,
         ease: "power3.out",
         onStart: () => {
           // Release Buddy and turn his gaze toward "Hey, It's me Paul" without interrupting intro speech
           updateBuddyState({ heroIntroReady: true });
-          const s = getBuddySnapshot();
-          emitBuddyCue({
-            type: "gaze",
-            selector: ".hero-availability",
-            durationMs: 3600,
-            expression: s.preloaderPhase === "intro-flight" ? undefined : "surprised",
-            hop: s.preloaderPhase !== "intro-flight",
-          });
+          if (!isSoundOff) {
+            const s = getBuddySnapshot();
+            emitBuddyCue({
+              type: "gaze",
+              selector: ".hero-availability",
+              durationMs: 3600,
+              expression:
+                s.preloaderPhase === "intro-flight" ? undefined : "surprised",
+              hop: s.preloaderPhase !== "intro-flight",
+            });
+          }
         },
       })
         .to(
           ".hero-accent-line-top",
           {
             scaleX: 1,
-            duration: 0.85,
+            duration: isSoundOff ? 0.42 : 0.85,
             ease: "power2.out",
           },
-          "-=0.35",
+          isSoundOff ? "-=0.25" : "-=0.35",
         )
-        // Give "Hey, It's me Paul" breathing room so Buddy can finish looking and speaking
+        // Give "Hey, It's me Paul" breathing room only when sound is on so Buddy can look and speak
         .to(
           ".hero-title-line",
           {
             yPercent: 0,
-            duration: 1.05,
-            stagger: 0.12,
+            duration: isSoundOff ? 0.55 : 1.05,
+            stagger: isSoundOff ? 0.06 : 0.12,
           },
-          "+=0.85",
+          isSoundOff ? "-=0.2" : "+=0.85",
         )
         .to(
           ".hero-line",
           {
             scaleX: 1,
-            duration: 0.95,
+            duration: isSoundOff ? 0.48 : 0.95,
             ease: "power2.out",
           },
-          "-=0.35",
+          isSoundOff ? "-=0.3" : "-=0.35",
         )
         .to(
           ".slide-text-left",
@@ -168,44 +173,44 @@ export default function Hero() {
             clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)",
             x: 0,
             opacity: 1,
-            duration: 1.25,
+            duration: isSoundOff ? 0.58 : 1.25,
             ease: "expo.out",
           },
-          "-=0.45",
+          isSoundOff ? "-=0.35" : "-=0.45",
         )
         .to(
           ".social-btn",
           {
             y: 0,
             opacity: 1,
-            duration: 0.95,
-            stagger: 0.09,
+            duration: isSoundOff ? 0.45 : 0.95,
+            stagger: isSoundOff ? 0.04 : 0.09,
             ease: "expo.out",
             clearProps: "transform,opacity",
           },
-          "-=0.55",
+          isSoundOff ? "-=0.38" : "-=0.55",
         )
         .to(
           ".about-btn",
           {
             y: 0,
             opacity: 1,
-            duration: 0.95,
+            duration: isSoundOff ? 0.45 : 0.95,
             ease: "expo.out",
             clearProps: "transform,opacity",
           },
-          "-=0.65",
+          isSoundOff ? "-=0.4" : "-=0.65",
         )
         .to(
           ".hero-marquee",
           {
             y: 0,
             opacity: 1,
-            duration: 1.0,
+            duration: isSoundOff ? 0.48 : 1.0,
             ease: easeInOut,
             clearProps: "transform,opacity",
           },
-          "-=0.5",
+          isSoundOff ? "-=0.35" : "-=0.5",
         );
 
       return () => {
