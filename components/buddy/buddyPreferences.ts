@@ -3,7 +3,7 @@
 export type BuddySoundPreference = "on" | "off";
 
 export const SOUND_PREF_KEY = "buddy:sound-preference";
-export const VOICE_LIMIT_KEY = "buddy:voice-limit-exhausted";
+export const VOICE_LIMIT_KEY = "buddy:voice-limit-exhausted:cartesia";
 const VOICE_LIMIT_TTL_MS = 15 * 60 * 1000;
 
 export function getSavedSoundPreference(): BuddySoundPreference | null {

@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 
 export const maxDuration = 30;
 
-const INWORLD_STREAM_URL = "https://api.inworld.ai/tts/v1/voice:stream";
-const DEFAULT_MODEL = "inworld-tts-2";
-const DEFAULT_VOICE = "Arthur";
-const DEFAULT_DELIVERY_MODE = "BALANCED";
-const DEFAULT_LANGUAGE = "AUTO";
-const DEFAULT_SPEAKING_RATE = 1.0;
+const CARTESIA_TTS_URL = "https://api.cartesia.ai/tts/bytes";
+const DEFAULT_API_VERSION = "2026-08-14";
+const DEFAULT_MODEL = "sonic-3.6";
+const DEFAULT_VOICE_ID = "47c38ca4-5f35-497b-b1a3-415245fb35e1";
+const DEFAULT_SAMPLE_RATE = 44100;
+const DEFAULT_BIT_RATE = 128000;
 const MAX_TEXT_CHARS = 2_000;
 const MAX_CACHE_ENTRIES = 48;
 const MAX_CACHEABLE_BYTES = 2 * 1024 * 1024;
@@ -46,10 +46,10 @@ function createCombinedSignal(parent: AbortSignal, timeoutMs: number): {
   };
 }
 
-// In-memory LRU cache of raw NDJSON stream bytes so repeated Buddy lines are instant
-const streamCache = new Map<string, Uint8Array>();
+// In-memory LRU cache of NDJSON payloads so repeated Buddy lines are instant
+const streamCache = new Map<string, string>();
 
-function getCached(key: string): Uint8Array | undefined {
+function getCached(key: string): string | undefined {
   const hit = streamCache.get(key);
   if (!hit) return undefined;
   streamCache.delete(key);
@@ -57,28 +57,29 @@ function getCached(key: string): Uint8Array | undefined {
   return hit;
 }
 
-function setCached(key: string, bytes: Uint8Array) {
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_CACHEABLE_BYTES) return;
+function setCached(key: string, ndjsonLine: string) {
+  if (!ndjsonLine || ndjsonLine.length > MAX_CACHEABLE_BYTES) return;
   if (streamCache.size >= MAX_CACHE_ENTRIES) {
     const oldest = streamCache.keys().next().value;
     if (oldest !== undefined) streamCache.delete(oldest);
   }
-  streamCache.set(key, bytes);
+  streamCache.set(key, ndjsonLine);
 }
 
 /**
- * Proxies Inworld TTS HTTP Streaming (`POST https://api.inworld.ai/tts/v1/voice:stream`)
- * using server-side `INWORLD_API_KEY` (`Authorization: Basic <api-key>`, no extra encoding).
- * Returns chunked NDJSON lines containing `{ "result": { "audioContent": "<base64-mp3>" } }`.
+ * Proxies Cartesia Text-to-Speech Bytes (`POST https://api.cartesia.ai/tts/bytes`)
+ * using server-side `CARTESIA_API_KEY`.
+ * Returns NDJSON `{ "result": { "audioContent": "<base64-mp3>" } }` to keep the
+ * client player, prefetching, caching, quota lock, and lip-sync contract seamless.
  */
 export async function POST(req: Request) {
-  const apiKey = process.env.INWORLD_API_KEY?.trim();
+  const apiKey = process.env.CARTESIA_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(
       {
         error: "missing_key",
         message:
-          "INWORLD_API_KEY is not configured on the server. Add it in .env or your hosting secret manager.",
+          "CARTESIA_API_KEY is not configured on the server. Add it in .env or your hosting secret manager.",
       },
       { status: 503 },
     );
@@ -105,29 +106,20 @@ export async function POST(req: Request) {
   }
 
   const text = rawText.slice(0, MAX_TEXT_CHARS);
-  const modelId = process.env.INWORLD_TTS_MODEL?.trim() || DEFAULT_MODEL;
-  const voiceId = process.env.INWORLD_TTS_VOICE?.trim() || DEFAULT_VOICE;
-  const deliveryMode =
-    process.env.INWORLD_TTS_DELIVERY_MODE?.trim() || DEFAULT_DELIVERY_MODE;
-  const language = process.env.INWORLD_TTS_LANGUAGE?.trim() || DEFAULT_LANGUAGE;
-  const speakingRate =
-    typeof record.speakingRate === "number" &&
-    Number.isFinite(record.speakingRate) &&
-    record.speakingRate >= 0.5 &&
-    record.speakingRate <= 2.0
-      ? record.speakingRate
-      : DEFAULT_SPEAKING_RATE;
+  const modelId = process.env.CARTESIA_MODEL_ID?.trim() || DEFAULT_MODEL;
+  const voiceId = process.env.CARTESIA_VOICE_ID?.trim() || DEFAULT_VOICE_ID;
+  const apiVersion =
+    process.env.CARTESIA_API_VERSION?.trim() || DEFAULT_API_VERSION;
 
-  const cacheKey = `${modelId}::${voiceId}::${deliveryMode}::${language}::${speakingRate}::${text}`;
+  const cacheKey = `${modelId}::${voiceId}::${text}`;
   const cached = getCached(cacheKey);
   if (cached) {
-    const copy = new Uint8Array(cached.byteLength);
-    copy.set(cached);
-    return new Response(copy, {
+    return new Response(cached, {
       status: 200,
       headers: {
         "Content-Type": "application/x-ndjson; charset=utf-8",
-        "X-TTS-Provider": "inworld-cache",
+        "X-TTS-Provider": "cartesia-cache",
+        "X-TTS-Model": modelId,
         "X-TTS-Voice": voiceId,
         "Cache-Control": "no-store",
       },
@@ -149,29 +141,32 @@ export async function POST(req: Request) {
     );
 
     try {
-      const res = await fetch(INWORLD_STREAM_URL, {
+      const res = await fetch(CARTESIA_TTS_URL, {
         method: "POST",
         headers: {
-          Authorization: `Basic ${apiKey}`,
+          Authorization: `Bearer ${apiKey}`,
+          "Cartesia-Version": apiVersion,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          text,
-          voice_id: voiceId,
           model_id: modelId,
-          audio_config: {
-            audio_encoding: "MP3",
-            speaking_rate: speakingRate,
+          transcript: text,
+          voice: {
+            mode: "id",
+            id: voiceId,
           },
-          delivery_mode: deliveryMode,
-          language,
+          output_format: {
+            container: "mp3",
+            sample_rate: DEFAULT_SAMPLE_RATE,
+            bit_rate: DEFAULT_BIT_RATE,
+          },
         }),
         cache: "no-store",
         signal,
       });
       cleanup();
 
-      if (res.ok && res.body) {
+      if (res.ok) {
         upstream = res;
         break;
       }
@@ -201,20 +196,20 @@ export async function POST(req: Request) {
         {
           error: isTimeout ? "upstream_timeout" : "upstream_unreachable",
           message: isTimeout
-            ? "Inworld TTS API timed out."
-            : "Could not reach Inworld TTS API.",
+            ? "Cartesia TTS API timed out."
+            : "Could not reach Cartesia TTS API.",
         },
         { status: 502 },
       );
     }
   }
 
-  if (!upstream || !upstream.body) {
+  if (!upstream) {
     if (quotaExhausted) {
       return NextResponse.json(
         {
           error: "quota_exhausted",
-          message: "Inworld TTS free-tier limit has been reached.",
+          message: "Cartesia TTS free-tier limit has been reached.",
         },
         { status: 429 },
       );
@@ -223,65 +218,39 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error: status === 401 ? "unauthorized" : "tts_failed",
-        message: "Inworld TTS request failed.",
+        message: "Cartesia TTS request failed.",
       },
       { status },
     );
   }
 
-  const reader = upstream.body.getReader();
-  const collected: Uint8Array[] = [];
-  let collectedBytes = 0;
+  let mp3Bytes: Uint8Array;
+  try {
+    const ab = await upstream.arrayBuffer();
+    mp3Bytes = new Uint8Array(ab);
+  } catch {
+    return NextResponse.json(
+      { error: "tts_read_failed", message: "Failed to read Cartesia audio bytes." },
+      { status: 502 },
+    );
+  }
 
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      try {
-        while (true) {
-          const { value, done } = await reader.read();
-          if (req.signal.aborted) {
-            void reader.cancel().catch(() => {});
-            break;
-          }
-          if (done) break;
-          if (value && value.byteLength > 0) {
-            const copy = value.slice();
-            controller.enqueue(copy);
-            if (collectedBytes + copy.byteLength <= MAX_CACHEABLE_BYTES) {
-              collected.push(copy);
-              collectedBytes += copy.byteLength;
-            }
-          }
-        }
+  if (mp3Bytes.byteLength === 0) {
+    return NextResponse.json(
+      { error: "empty_stream", message: "Cartesia returned empty audio." },
+      { status: 502 },
+    );
+  }
 
-        if (!req.signal.aborted && collected.length > 0 && collectedBytes > 0) {
-          const merged = new Uint8Array(collectedBytes);
-          let offset = 0;
-          for (const piece of collected) {
-            merged.set(piece, offset);
-            offset += piece.byteLength;
-          }
-          setCached(cacheKey, merged);
-        }
+  const b64 = Buffer.from(mp3Bytes).toString("base64");
+  const ndjsonLine = `${JSON.stringify({ result: { audioContent: b64 } })}\n`;
+  setCached(cacheKey, ndjsonLine);
 
-        controller.close();
-      } catch (err) {
-        if (req.signal.aborted) {
-          controller.close();
-          return;
-        }
-        controller.error(err);
-      }
-    },
-    cancel() {
-      void reader.cancel().catch(() => {});
-    },
-  });
-
-  return new Response(stream, {
+  return new Response(ndjsonLine, {
     status: 200,
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",
-      "X-TTS-Provider": "inworld",
+      "X-TTS-Provider": "cartesia",
       "X-TTS-Model": modelId,
       "X-TTS-Voice": voiceId,
       "Cache-Control": "no-store",
