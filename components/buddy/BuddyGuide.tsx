@@ -189,6 +189,7 @@ export default function BuddyGuide() {
   const introFlightProgressRef = useRef(0);
   const introFlightActiveRef = useRef(false);
   const heroRevealFiredRef = useRef(false);
+  const mobileIntroExpandedRef = useRef(false);
   const introExprSwitchedRef = useRef(false);
   const introCaptionRef = useRef<HTMLParagraphElement | null>(null);
   const introPrevPosRef = useRef<{ x: number; y: number } | null>(null);
@@ -288,7 +289,20 @@ export default function BuddyGuide() {
       introFlightProgressRef.current = clamp01(progress);
       if (!heroRevealFiredRef.current && progress >= 0.06) {
         heroRevealFiredRef.current = true;
-        updateBuddyState({ heroRevealStarted: true });
+        const shouldExpandMobile =
+          typeof window !== "undefined" && window.innerWidth < 768;
+        if (shouldExpandMobile && !mobileIntroExpandedRef.current) {
+          mobileIntroExpandedRef.current = true;
+          lastMobileLineRef.current = PRELOADER_INTRO_LINE;
+          lastMobileSectionRef.current = "hero";
+          updateBuddyState({
+            heroRevealStarted: true,
+            mobileExpanded: true,
+            mobileLine: PRELOADER_INTRO_LINE,
+          });
+        } else {
+          updateBuddyState({ heroRevealStarted: true });
+        }
       }
       if (!introExprSwitchedRef.current && progress >= 0.58) {
         introExprSwitchedRef.current = true;
@@ -627,6 +641,7 @@ export default function BuddyGuide() {
     introFlightActiveRef.current = true;
     introFlightProgressRef.current = 0;
     heroRevealFiredRef.current = false;
+    mobileIntroExpandedRef.current = false;
     introExprSwitchedRef.current = false;
     introPrevPosRef.current = null;
 
@@ -654,6 +669,8 @@ export default function BuddyGuide() {
           activeSeatRef.current = hasHeroSpot ? "hero" : null;
           if (wrapperRef.current) wrapperRef.current.style.zIndex = "";
 
+          const isMobileNow = window.innerWidth < 768;
+
           updateBuddyState({
             preloaderActive: false,
             preloaderPhase: "done",
@@ -665,10 +682,15 @@ export default function BuddyGuide() {
             seatLine: PRELOADER_INTRO_LINE,
             revealProgress: 1,
             isTalking: false,
+            // On mobile, smoothly contract the navbar right after the first intro finishes
+            ...(isMobileNow ? { mobileExpanded: false } : {}),
           });
           window.dispatchEvent(new Event("buddy:preloader-flight-done"));
 
-          // Chain Paul's introduction ONLY after Buddy's first intro completely finishes
+          // Chain Paul's introduction ONLY after Buddy's first intro completely finishes:
+          // - Desktop: brief 220ms breath
+          // - Mobile: contract navbar, pause 2000ms, then expand again for Paul's intro
+          const paulDelayMs = isMobileNow ? 2000 : 220;
           const paulTimer = window.setTimeout(() => {
             if (window.innerWidth >= 768) {
               if (!hasHeroSpot || activeSeatRef.current !== "hero") return;
@@ -688,7 +710,7 @@ export default function BuddyGuide() {
                 onComplete: () => scheduleMobileCollapse(850),
               });
             }
-          }, 220);
+          }, paulDelayMs);
           sequenceTimerRef.current = paulTimer;
         }, 160);
         sequenceTimerRef.current = settleId;
@@ -952,14 +974,29 @@ export default function BuddyGuide() {
         const startX = vw / 2;
         const startY = vh / 2;
 
-        // Live-measure final right-side resting spot (Hero seat on desktop, perch on mobile)
+        // Live-measure final resting spot:
+        // - Desktop: Hero right-side `[data-buddy-spot="hero"]`
+        // - Mobile: expanded Navbar left showcase seat `[data-buddy-mobile-spot]`
         const heroSpot = document.querySelector<HTMLElement>('[data-buddy-spot="hero"]');
+        const mobileSpotEl = vw < 768 ? findVisibleMobileSpot() : null;
         const perchEl = findVisiblePerch();
         let endX = vw - 52;
         let endY = 38;
         let endScale = 0.24;
 
-        if (heroSpot) {
+        if (vw < 768) {
+          if (mobileSpotEl) {
+            const mr = mobileSpotEl.getBoundingClientRect();
+            endX = mr.left + mr.width / 2;
+            endY = mr.top + mr.height / 2;
+            endScale = Math.max(0.46, (mr.width / BASE_CANVAS_PX) * 1.42);
+          } else {
+            // Exact geometric fallback while the mobile navbar accordion is still unfolding on frame 1
+            endX = 12 + 20 + 37;
+            endY = 12 + 48 + 8 + 37;
+            endScale = Math.max(0.46, (74 / BASE_CANVAS_PX) * 1.42);
+          }
+        } else if (heroSpot) {
           const hr = heroSpot.getBoundingClientRect();
           if (hr.width > 0 && hr.height > 0) {
             const spotK = Number(heroSpot.dataset.buddyScale || "1");
@@ -1038,7 +1075,7 @@ export default function BuddyGuide() {
         const cap = introCaptionRef.current;
         if (cap) {
           const sphereRadiusPx = (BASE_CANVAS_PX * 0.6 * nextScale) / 2;
-          const isWide = vw >= 640;
+          const isWide = vw >= 768;
 
           if (isWide) {
             const startCapX = nextX;
@@ -1055,10 +1092,11 @@ export default function BuddyGuide() {
             cap.style.paddingRight = `${(0.85 * moveT).toFixed(3)}rem`;
             cap.style.borderRight = `1.5px solid color-mix(in srgb, var(--border-light) ${Math.round(85 * moveT)}%, transparent)`;
             cap.style.transform = `translate3d(${capX}px, ${capY}px, 0) translate(${shiftX.toFixed(1)}%, ${shiftY.toFixed(1)}%)`;
+            cap.style.opacity = "1";
           } else {
-            // Mobile: glide smoothly below the navbar/perch staying cleanly inside viewport bounds
+            // Mobile: show centered below Buddy at start, then cross-fade cleanly into the expanded Navbar text
             const halfCap = Math.min(150, vw * 0.44);
-            const capX = Math.max(halfCap + 12, Math.min(vw - halfCap - 12, nextX - 18 * moveT));
+            const capX = Math.max(halfCap + 12, Math.min(vw - halfCap - 12, nextX));
             const capY = Math.max(
               76,
               Math.min(vh - 88, nextY + sphereRadiusPx + 18),
@@ -1067,8 +1105,10 @@ export default function BuddyGuide() {
             cap.style.paddingRight = "0px";
             cap.style.borderRight = "none";
             cap.style.transform = `translate3d(${capX}px, ${capY}px, 0) translate(-50%, 0%)`;
+            cap.style.opacity = String(
+              Number((1 - smoothstep01((moveT - 0.1) / 0.32)).toFixed(3)),
+            );
           }
-          cap.style.opacity = "1";
         }
         return;
       }
