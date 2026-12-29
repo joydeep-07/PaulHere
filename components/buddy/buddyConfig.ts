@@ -115,19 +115,19 @@ export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
   },
   "design-process": {
     id: "design-process",
-    line: "From 'Oh no, it's broken again' to 'Wait, I'm actually good at this!' in five steps.",
+    line: "Almost there... said Paul, with 27 tabs and 3 redesigns still open. Hahaha!",
     expression: "wink",
     scale: 0.9,
   },
   "tech-experience": {
     id: "tech-experience",
-    line: "Hit 'View All' if you dare. Paul's toolkit is growing faster than his list of unfinished side projects.",
+    line: "Started with React, somehow ended up learning the entire internet. Classic Paul! Hahaha!",
     expression: "wink",
     scale: 0.92,
   },
   milestones: {
     id: "milestones",
-    line: "Years of learning, countless late nights, and questionable amounts of coffee. His resume tells the rest!",
+    line: "Hahaha!, Degrees in the bag, certificates on the wall, and still asking Google what to do next.",
     expression: "smug",
     scale: 0.9,
   },
@@ -143,7 +143,7 @@ export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
   // Contact (/contact)
   "contact-form": {
     id: "contact-form",
-    line: "He reads every single one. I read them too. Please don’t tell him.",
+    line: "Paul reads every single one. I read them too... but let's pretend I don't. Shhhhh!",
     expression: "wink",
     scale: 0.92,
   },
@@ -178,22 +178,22 @@ export const FEATURED_CATEGORY_QUIPS: Record<
   BuddyFeaturedQuip
 > = {
   frontend: {
-    line: "Wink wink! You wouldn't believe how many pixels he argued with for this one. Hehe, interesting, right?",
+    line: "He moved that button 47 times and still wasn't sure about the spacing. Hahaha!",
     expression: "wink",
     hop: true,
   },
   backend: {
-    line: "Shhhhh! Nobody asks how the server stays awake at 3 AM. You didn't see that!",
+    line: "Shhhhh! The backend works hard, sleeps never, and occasionally cries in server logs. Don't tell Paul!",
     expression: "smug",
     hop: true,
   },
   ai: {
-    line: "Pssst... this is where he taught computers to talk like me. Okay, don't tell anyone I'm a little jealous!",
+    line: "Pssst... he built AI to make life easier. Now I do all the talking. Typical!",
     expression: "starry",
     hop: true,
   },
   database: {
-    line: "Hahahaha! Tables, queries, and zero broken migrations... allegedly. Wink wink!",
+    line: "Hahaha! Thousands of records, endless queries, and one developer praying nothing gets deleted!",
     expression: "happy",
     hop: true,
   },
