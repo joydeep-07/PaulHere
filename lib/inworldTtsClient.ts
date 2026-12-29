@@ -28,6 +28,43 @@ export interface InworldStreamOptions {
 
 const MAX_CLIENT_CACHE = 32;
 const mp3ByteCache = new Map<string, Uint8Array>();
+const inFlightPrefetches = new Map<string, Promise<Uint8Array | null>>();
+
+const CLIENT_FIRST_BYTE_TIMEOUT_MS = 12_000;
+const CLIENT_MAX_ATTEMPTS = 2;
+const AUDIO_RESUME_GRACE_MS = 1_200;
+
+function isRetryableClientReason(reason: string): boolean {
+  return (
+    reason === "network_error" ||
+    reason === "timeout" ||
+    reason === "empty_stream" ||
+    reason === "rate_limited" ||
+    reason === "http_502" ||
+    reason === "http_504"
+  );
+}
+
+function extractMp3ChunksFromNdjson(ndjson: string): Uint8Array[] {
+  const chunks: Uint8Array[] = [];
+  for (const line of ndjson.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = JSON.parse(trimmed) as {
+        result?: { audioContent?: string };
+        audioContent?: string;
+      };
+      const b64 = parsed.result?.audioContent ?? parsed.audioContent;
+      if (typeof b64 === "string" && b64.length > 0) {
+        chunks.push(base64ToBytes(b64));
+      }
+    } catch {
+      // Ignore malformed/empty NDJSON heartbeat lines
+    }
+  }
+  return chunks;
+}
 
 function getCachedMp3(key: string): Uint8Array | undefined {
   const hit = mp3ByteCache.get(key);
@@ -235,9 +272,159 @@ export function getInworldLipSyncFrame(): InworldLipSyncFrame {
   };
 }
 
-/** Call inside a user click/tap gesture to unlock browser Web Audio playback. */
+/** Call inside a user click/tap gesture to unlock browser Web Audio playback (iOS/Safari/Chrome). */
 export function unlockInworldAudio() {
-  getAudioContext();
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    if (ctx.state === "suspended") {
+      void ctx.resume().catch(() => {});
+    }
+    const silent = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = silent;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {
+    // Ignore gesture unlock errors
+  }
+}
+
+/** Soft, tactile rising/falling chime when toggling sound On or Off. */
+export function playUiToggleSound(isOn: boolean) {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const start = ctx.currentTime + 0.004;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    if (isOn) {
+      osc.frequency.setValueAtTime(520, start);
+      osc.frequency.exponentialRampToValueAtTime(780, start + 0.075);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.08, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
+    } else {
+      osc.frequency.setValueAtTime(420, start);
+      osc.frequency.exponentialRampToValueAtTime(260, start + 0.065);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.07, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.095);
+    }
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.12);
+  } catch {
+    // Ignore audio feedback errors
+  }
+}
+
+/** Soft warm harmonic chime played when pressing or clicking Enter in the preloader. */
+export function playUiEnterSound() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const start = ctx.currentTime + 0.004;
+    const notes = [
+      { freq: 440, delay: 0, dur: 0.18, peak: 0.065 },
+      { freq: 659.25, delay: 0.045, dur: 0.22, peak: 0.055 },
+    ];
+    for (const note of notes) {
+      const t0 = start + note.delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(note.freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(note.peak, t0 + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + note.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + note.dur + 0.01);
+    }
+  } catch {
+    // Ignore audio feedback errors
+  }
+}
+
+/**
+ * Quietly downloads and caches a Buddy line's MP3 audio in the background so
+ * slow connections or serverless cold starts never delay speech on playback.
+ * Never interrupts active speech and safely deduplicates concurrent requests.
+ */
+export function prefetchInworldSpeech(
+  rawText: string,
+  speakingRate = 1.0,
+): Promise<Uint8Array | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  const text = rawText.trim();
+  if (!text) return Promise.resolve(null);
+
+  const cacheKey = `${speakingRate}::${text}`;
+  const cached = getCachedMp3(cacheKey);
+  if (cached) return Promise.resolve(cached);
+
+  const existing = inFlightPrefetches.get(cacheKey);
+  if (existing) return existing;
+
+  const promise = (async (): Promise<Uint8Array | null> => {
+    for (let attempt = 1; attempt <= CLIENT_MAX_ATTEMPTS; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(
+        () => controller.abort(),
+        CLIENT_FIRST_BYTE_TIMEOUT_MS,
+      );
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, speakingRate }),
+          signal: controller.signal,
+        });
+        window.clearTimeout(timeoutId);
+
+        if (!res.ok) {
+          const retryable =
+            res.status === 429 || res.status === 502 || res.status === 504;
+          if (attempt < CLIENT_MAX_ATTEMPTS && retryable) {
+            await new Promise((r) => setTimeout(r, 350 * attempt));
+            continue;
+          }
+          return null;
+        }
+
+        const bodyText = await res.text();
+        const chunks = extractMp3ChunksFromNdjson(bodyText);
+        if (chunks.length === 0) {
+          if (attempt < CLIENT_MAX_ATTEMPTS) {
+            await new Promise((r) => setTimeout(r, 350 * attempt));
+            continue;
+          }
+          return null;
+        }
+
+        const merged = concatBytes(chunks);
+        setCachedMp3(cacheKey, merged);
+        return merged;
+      } catch {
+        window.clearTimeout(timeoutId);
+        if (attempt < CLIENT_MAX_ATTEMPTS) {
+          await new Promise((r) => setTimeout(r, 350 * attempt));
+          continue;
+        }
+        return null;
+      }
+    }
+    return null;
+  })().finally(() => {
+    inFlightPrefetches.delete(cacheKey);
+  });
+
+  inFlightPrefetches.set(cacheKey, promise);
+  return promise;
 }
 
 export function stopInworldSpeech() {
@@ -344,9 +531,10 @@ function playBlobWithHtmlAudio(
   activeHtmlAudio = audio;
   let lastEmit = 0;
 
-  // Wire blob audio element through the shared AnalyserNode for real lip-sync
+  // Wire blob audio element through the shared AnalyserNode ONLY when AudioContext
+  // is actively running — attaching a suspended context would mute audible output.
   const ctx = getAudioContext();
-  if (ctx) {
+  if (ctx && ctx.state === "running") {
     try {
       const analyser = ensureAnalyser(ctx);
       const mediaNode = ctx.createMediaElementSource(audio);
@@ -356,6 +544,8 @@ function playBlobWithHtmlAudio(
     } catch {
       liveAudioConnected = false;
     }
+  } else {
+    liveAudioConnected = false;
   }
 
   const tick = (now: number) => {
@@ -454,10 +644,23 @@ async function playFullCachedBuffer(
 
     const tick = (now: number) => {
       if (sessionId !== activeSessionId) return;
-      if (ctx.state === "suspended" && now - waitStartedAt > 300) {
-        stopInworldSpeech();
-        opts.onError?.("autoplay_blocked");
-        return;
+      if (ctx.state === "suspended") {
+        void ctx.resume().catch(() => {});
+        if (now - waitStartedAt > AUDIO_RESUME_GRACE_MS) {
+          // Fall back cleanly to native HTML <audio> instead of silently dropping speech
+          try {
+            src.onended = null;
+            src.stop();
+            src.disconnect();
+          } catch {
+            // Ignore teardown errors
+          }
+          activeSources = activeSources.filter((s) => s !== src);
+          liveAudioActive = false;
+          liveAudioConnected = false;
+          playBlobWithHtmlAudio(sessionId, bytes, opts);
+          return;
+        }
       }
       const elapsed = Math.max(0, ctx.currentTime - startCtxTime);
       const progress = Math.min(1, elapsed / duration);
@@ -508,217 +711,287 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
 
   opts.onProgress?.(0, true);
 
-  // Instant browser-cached replay (zero network & zero quota usage)
+  // 1. Instant browser-cached replay (zero network & zero quota usage)
   const cached = getCachedMp3(cacheKey);
   if (cached) {
     await playFullCachedBuffer(sessionId, cached, opts);
     return;
   }
 
-  const controller = new AbortController();
-  activeAbort = controller;
-
-  try {
-    const res = await fetch("/api/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        text,
-        speakingRate: activeRate,
-      }),
-      signal: controller.signal,
-    });
-
+  // 2. If this exact line is already prefetching, await it instead of restarting from scratch
+  const inFlight = inFlightPrefetches.get(cacheKey);
+  if (inFlight) {
+    const prefetched = await inFlight;
     if (sessionId !== activeSessionId) return;
-
-    if (!res.ok || !res.body) {
-      const reason =
-        res.status === 503
-          ? "missing_key"
-          : res.status === 429
-            ? "rate_limited"
-            : res.status === 401
-              ? "unauthorized"
-              : `http_${res.status}`;
-      opts.onError?.(reason);
+    if (prefetched && prefetched.byteLength > 0) {
+      await playFullCachedBuffer(sessionId, prefetched, opts);
       return;
     }
+  }
 
-    const ctx = getAudioContext();
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    const rawMp3Chunks: Uint8Array[] = [];
-    const estimatedSec = estimateSpeechSeconds(text, activeRate);
+  for (let attempt = 1; attempt <= CLIENT_MAX_ATTEMPTS; attempt++) {
+    if (sessionId !== activeSessionId) return;
 
-    let ndjsonBuffer = "";
-    let nextStartTime = 0;
-    let totalBufferedSec = 0;
-    let playedSec = 0;
-    let lastFrameCtxTime = ctx?.currentTime ?? 0;
-    let lastScheduledEndTime = 0;
-    let lastEmit = 0;
-    let playbackStarted = false;
-    let streamDone = false;
-    let decodeFailed = false;
-    let decodeChain = Promise.resolve();
+    const controller = new AbortController();
+    activeAbort = controller;
+    let timedOut = false;
+    const firstByteTimer = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, CLIENT_FIRST_BYTE_TIMEOUT_MS);
 
-    const startSyncLoop = () => {
-      if (!ctx) return;
-      const waitStartedAt = performance.now();
-      const syncTick = (now: number) => {
-        if (sessionId !== activeSessionId) return;
-        if (ctx.state === "suspended" && now - waitStartedAt > 300) {
-          stopInworldSpeech();
-          opts.onError?.("autoplay_blocked");
-          return;
-        }
-        const cNow = ctx.currentTime;
-        const dt = Math.max(0, Math.min(0.1, cNow - lastFrameCtxTime));
-        lastFrameCtxTime = cNow;
-
-        const isPlaying = cNow < lastScheduledEndTime - 0.015;
-        liveAudioActive = playbackStarted && isPlaying;
-        if (playbackStarted && isPlaying) {
-          playedSec = Math.min(totalBufferedSec, playedSec + dt);
-        }
-
-        const effectiveTotal = streamDone
-          ? Math.max(0.05, totalBufferedSec)
-          : Math.max(totalBufferedSec + 0.12, estimatedSec);
-        const progress =
-          streamDone && !isPlaying && playedSec >= totalBufferedSec - 0.03
-            ? 1
-            : Math.min(0.99, playedSec / effectiveTotal);
-
-        if (now - lastEmit >= 16 || progress >= 1) {
-          lastEmit = now;
-          opts.onProgress?.(progress, !isPlaying && !streamDone);
-        }
-
-        if (streamDone && !isPlaying) {
-          liveAudioActive = false;
-          liveAudioConnected = false;
-          const merged = concatBytes(rawMp3Chunks);
-          setCachedMp3(cacheKey, merged);
-          opts.onProgress?.(1, false);
-          activeRaf = null;
-          activeOnCancel = null;
-          opts.onEnd?.();
-          return;
-        }
-
-        activeRaf = window.requestAnimationFrame(syncTick);
-      };
-      activeRaf = window.requestAnimationFrame(syncTick);
-    };
-
-    const enqueueMp3Chunk = (bytes: Uint8Array) => {
-      if (bytes.byteLength === 0) return;
-      rawMp3Chunks.push(bytes);
-
-      if (!ctx || decodeFailed) return;
-
-      decodeChain = decodeChain.then(async () => {
-        if (sessionId !== activeSessionId || decodeFailed) return;
-        try {
-          const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-          const decoded = await ctx.decodeAudioData(ab);
-          if (sessionId !== activeSessionId) return;
-
-          const analyser = ensureAnalyser(ctx);
-          const src = ctx.createBufferSource();
-          src.buffer = decoded;
-          src.connect(analyser);
-          activeSources.push(src);
-          liveAudioConnected = true;
-
-          const cNow = ctx.currentTime;
-          if (!playbackStarted) {
-            nextStartTime = cNow + 0.018;
-            lastFrameCtxTime = cNow;
-            playbackStarted = true;
-            startSyncLoop();
-          } else if (nextStartTime < cNow + 0.004) {
-            nextStartTime = cNow + 0.006;
-          }
-
-          src.start(nextStartTime);
-          nextStartTime += decoded.duration;
-          totalBufferedSec += decoded.duration;
-          lastScheduledEndTime = nextStartTime;
-
-          src.onended = () => {
-            activeSources = activeSources.filter((s) => s !== src);
-          };
-        } catch {
-          // If an individual streamed MP3 frame lacks headers, fall back cleanly to full Blob after stream ends
-          decodeFailed = true;
-        }
+    try {
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          speakingRate: activeRate,
+        }),
+        signal: controller.signal,
       });
-    };
+      window.clearTimeout(firstByteTimer);
 
-    const processLine = (line: string) => {
-      const trimmed = line.trim();
-      if (!trimmed) return;
-      try {
-        const parsed = JSON.parse(trimmed) as {
-          result?: { audioContent?: string };
-          audioContent?: string;
-        };
-        const b64 = parsed.result?.audioContent ?? parsed.audioContent;
-        if (typeof b64 === "string" && b64.length > 0) {
-          enqueueMp3Chunk(base64ToBytes(b64));
+      if (sessionId !== activeSessionId) return;
+
+      if (!res.ok || !res.body) {
+        const reason =
+          res.status === 503
+            ? "missing_key"
+            : res.status === 429
+              ? "rate_limited"
+              : res.status === 401
+                ? "unauthorized"
+                : `http_${res.status}`;
+        if (attempt < CLIENT_MAX_ATTEMPTS && isRetryableClientReason(reason)) {
+          await new Promise((r) => setTimeout(r, 350 * attempt));
+          continue;
         }
-      } catch {
-        // Ignore malformed/empty NDJSON heartbeat lines
-      }
-    };
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (sessionId !== activeSessionId) {
-        void reader.cancel().catch(() => {});
+        opts.onError?.(reason);
         return;
       }
-      if (done) break;
-      if (value) {
-        ndjsonBuffer += decoder.decode(value, { stream: true });
-        const lines = ndjsonBuffer.split(/\r?\n/);
-        ndjsonBuffer = lines.pop() ?? "";
-        for (const line of lines) {
-          processLine(line);
+
+      const ctx = getAudioContext();
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      const rawMp3Chunks: Uint8Array[] = [];
+      let pendingDecodeChunks: Uint8Array[] = [];
+      const estimatedSec = estimateSpeechSeconds(text, activeRate);
+
+      let ndjsonBuffer = "";
+      let nextStartTime = 0;
+      let totalBufferedSec = 0;
+      let playedSec = 0;
+      let lastFrameCtxTime = ctx?.currentTime ?? 0;
+      let lastScheduledEndTime = 0;
+      let lastEmit = 0;
+      let playbackStarted = false;
+      let streamDone = false;
+      let decodeChain = Promise.resolve();
+
+      const startSyncLoop = () => {
+        if (!ctx) return;
+        const waitStartedAt = performance.now();
+        const syncTick = (now: number) => {
+          if (sessionId !== activeSessionId) return;
+          if (ctx.state === "suspended") {
+            void ctx.resume().catch(() => {});
+            if (now - waitStartedAt > AUDIO_RESUME_GRACE_MS) {
+              // Avoid silent drop: wait for stream completion or cancel cleanly and fall back
+              if (streamDone && rawMp3Chunks.length > 0) {
+                for (const src of activeSources) {
+                  try {
+                    src.onended = null;
+                    src.stop();
+                    src.disconnect();
+                  } catch {
+                    // Ignore teardown errors
+                  }
+                }
+                activeSources = [];
+                liveAudioActive = false;
+                liveAudioConnected = false;
+                const merged = concatBytes(rawMp3Chunks);
+                setCachedMp3(cacheKey, merged);
+                playBlobWithHtmlAudio(sessionId, merged, opts);
+                return;
+              }
+              stopInworldSpeech();
+              opts.onError?.("autoplay_blocked");
+              return;
+            }
+          }
+          const cNow = ctx.currentTime;
+          const dt = Math.max(0, Math.min(0.1, cNow - lastFrameCtxTime));
+          lastFrameCtxTime = cNow;
+
+          const isPlaying = cNow < lastScheduledEndTime - 0.015;
+          liveAudioActive = playbackStarted && isPlaying;
+          if (playbackStarted && isPlaying) {
+            playedSec = Math.min(totalBufferedSec, playedSec + dt);
+          }
+
+          const effectiveTotal = streamDone
+            ? Math.max(0.05, totalBufferedSec)
+            : Math.max(totalBufferedSec + 0.12, estimatedSec);
+          const progress =
+            streamDone && !isPlaying && playedSec >= totalBufferedSec - 0.03
+              ? 1
+              : Math.min(0.99, playedSec / effectiveTotal);
+
+          if (now - lastEmit >= 16 || progress >= 1) {
+            lastEmit = now;
+            opts.onProgress?.(progress, !isPlaying && !streamDone);
+          }
+
+          if (streamDone && !isPlaying) {
+            liveAudioActive = false;
+            liveAudioConnected = false;
+            const merged = concatBytes(rawMp3Chunks);
+            setCachedMp3(cacheKey, merged);
+            opts.onProgress?.(1, false);
+            activeRaf = null;
+            activeOnCancel = null;
+            opts.onEnd?.();
+            return;
+          }
+
+          activeRaf = window.requestAnimationFrame(syncTick);
+        };
+        activeRaf = window.requestAnimationFrame(syncTick);
+      };
+
+      const enqueueMp3Chunk = (bytes: Uint8Array) => {
+        if (bytes.byteLength === 0) return;
+        rawMp3Chunks.push(bytes);
+
+        if (!ctx) return;
+
+        decodeChain = decodeChain.then(async () => {
+          if (sessionId !== activeSessionId) return;
+          // Combine with any previously un-decoded partial MP3 frame bytes
+          const candidate =
+            pendingDecodeChunks.length > 0
+              ? concatBytes([...pendingDecodeChunks, bytes])
+              : bytes;
+          try {
+            const ab = candidate.buffer.slice(
+              candidate.byteOffset,
+              candidate.byteOffset + candidate.byteLength,
+            ) as ArrayBuffer;
+            const decoded = await ctx.decodeAudioData(ab);
+            if (sessionId !== activeSessionId) return;
+            pendingDecodeChunks = [];
+
+            const analyser = ensureAnalyser(ctx);
+            const src = ctx.createBufferSource();
+            src.buffer = decoded;
+            src.connect(analyser);
+            activeSources.push(src);
+            liveAudioConnected = true;
+
+            const cNow = ctx.currentTime;
+            if (!playbackStarted) {
+              nextStartTime = cNow + 0.018;
+              lastFrameCtxTime = cNow;
+              playbackStarted = true;
+              startSyncLoop();
+            } else if (nextStartTime < cNow + 0.004) {
+              nextStartTime = cNow + 0.006;
+            }
+
+            src.start(nextStartTime);
+            nextStartTime += decoded.duration;
+            totalBufferedSec += decoded.duration;
+            lastScheduledEndTime = nextStartTime;
+
+            src.onended = () => {
+              activeSources = activeSources.filter((s) => s !== src);
+            };
+          } catch {
+            // Retain bytes so split MP3 frames can decode together with the next chunk
+            pendingDecodeChunks.push(bytes);
+          }
+        });
+      };
+
+      const processLine = (line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        try {
+          const parsed = JSON.parse(trimmed) as {
+            result?: { audioContent?: string };
+            audioContent?: string;
+          };
+          const b64 = parsed.result?.audioContent ?? parsed.audioContent;
+          if (typeof b64 === "string" && b64.length > 0) {
+            enqueueMp3Chunk(base64ToBytes(b64));
+          }
+        } catch {
+          // Ignore malformed/empty NDJSON heartbeat lines
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (sessionId !== activeSessionId) {
+          void reader.cancel().catch(() => {});
+          return;
+        }
+        if (done) break;
+        if (value) {
+          ndjsonBuffer += decoder.decode(value, { stream: true });
+          const lines = ndjsonBuffer.split(/\r?\n/);
+          ndjsonBuffer = lines.pop() ?? "";
+          for (const line of lines) {
+            processLine(line);
+          }
         }
       }
-    }
 
-    if (ndjsonBuffer.trim()) {
-      processLine(ndjsonBuffer);
-    }
+      if (ndjsonBuffer.trim()) {
+        processLine(ndjsonBuffer);
+      }
 
-    await decodeChain;
-    if (sessionId !== activeSessionId) return;
+      await decodeChain;
+      if (sessionId !== activeSessionId) return;
 
-    streamDone = true;
+      streamDone = true;
 
-    if (rawMp3Chunks.length === 0) {
-      opts.onError?.("empty_stream");
+      if (rawMp3Chunks.length === 0) {
+        if (attempt < CLIENT_MAX_ATTEMPTS) {
+          await new Promise((r) => setTimeout(r, 350 * attempt));
+          continue;
+        }
+        opts.onError?.("empty_stream");
+        return;
+      }
+
+      const merged = concatBytes(rawMp3Chunks);
+      setCachedMp3(cacheKey, merged);
+
+      // If incremental chunk decoding wasn't supported or didn't start, play merged MP3 Blob
+      if (!playbackStarted) {
+        playBlobWithHtmlAudio(sessionId, merged, opts);
+      }
       return;
-    }
-
-    const merged = concatBytes(rawMp3Chunks);
-    setCachedMp3(cacheKey, merged);
-
-    // If incremental chunk decoding wasn't supported or didn't start, play merged MP3 Blob
-    if (!playbackStarted) {
-      playBlobWithHtmlAudio(sessionId, merged, opts);
-    }
-  } catch (err) {
-    if (sessionId !== activeSessionId) return;
-    if (err instanceof DOMException && err.name === "AbortError") return;
-    opts.onError?.("network_error");
-  } finally {
-    if (activeAbort === controller) {
-      activeAbort = null;
+    } catch (err) {
+      window.clearTimeout(firstByteTimer);
+      if (sessionId !== activeSessionId) return;
+      if (err instanceof DOMException && err.name === "AbortError" && !timedOut) {
+        return;
+      }
+      if (attempt < CLIENT_MAX_ATTEMPTS) {
+        await new Promise((r) => setTimeout(r, 350 * attempt));
+        continue;
+      }
+      opts.onError?.(timedOut ? "timeout" : "network_error");
+      return;
+    } finally {
+      window.clearTimeout(firstByteTimer);
+      if (activeAbort === controller) {
+        activeAbort = null;
+      }
     }
   }
 }

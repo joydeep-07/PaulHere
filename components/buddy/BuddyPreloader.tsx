@@ -2,15 +2,21 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { CornerDownLeft, Volume2, VolumeX } from "lucide-react";
+import { ChevronRight, CornerDownLeft } from "lucide-react";
 import {
   getSavedSoundPreference,
   saveSoundPreference,
   type BuddySoundPreference,
 } from "./buddyPreferences";
-import { updateBuddyState } from "./buddyStore";
-import { PRELOADER_INTRO_LINE } from "./buddyConfig";
-import { stopInworldSpeech, unlockInworldAudio } from "@/lib/inworldTtsClient";
+import { getBuddySnapshot, updateBuddyState } from "./buddyStore";
+import BuddySoundToggle from "./BuddySoundToggle";
+import { PAUL_INTRO_LINE, PRELOADER_INTRO_LINE } from "./buddyConfig";
+import {
+  playUiEnterSound,
+  prefetchInworldSpeech,
+  stopInworldSpeech,
+  unlockInworldAudio,
+} from "@/lib/inworldTtsClient";
 import {
   DEFAULT_TYPEWRITER_FEATHER,
   sliceTextWithFeather,
@@ -100,19 +106,13 @@ export default function BuddyPreloader() {
     "typing" | "ready" | "booting" | "morph" | "handoff" | "done"
   >("typing");
   const [bootSoundOn, setBootSoundOn] = useState(true);
-  const [soundChoice, setSoundChoice] = useState<BuddySoundPreference>("on");
   const [cardTarget, setCardTarget] = useState({
     cardW: 392,
     cardH: 372,
     circleBox: 148,
   });
   const finishedRef = useRef(false);
-  const soundChoiceRef = useRef<BuddySoundPreference>("on");
   const timersRef = useRef<number[]>([]);
-
-  useEffect(() => {
-    soundChoiceRef.current = soundChoice;
-  }, [soundChoice]);
 
   const clearAllTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -125,7 +125,6 @@ export default function BuddyPreloader() {
   useEffect(() => {
     const saved = getSavedSoundPreference();
     const initialPref: BuddySoundPreference = saved ?? "on";
-    soundChoiceRef.current = initialPref;
 
     const computeSizes = () => {
       const vw = window.innerWidth;
@@ -146,9 +145,14 @@ export default function BuddyPreloader() {
     });
     document.documentElement.style.overflow = "hidden";
 
+    // Warm up /api/tts and cache both intro lines while the user reads the preloader
+    if (initialPref === "on") {
+      void prefetchInworldSpeech(PRELOADER_INTRO_LINE);
+      void prefetchInworldSpeech(PAUL_INTRO_LINE);
+    }
+
     const raf = window.requestAnimationFrame(() => {
       computeSizes();
-      setSoundChoice(initialPref);
       setVisible(true);
       clearPreloaderAttr();
     });
@@ -227,7 +231,9 @@ export default function BuddyPreloader() {
 
       if (skipImmediate) {
         stopInworldSpeech();
-        const pref = soundChoiceRef.current;
+        const pref: BuddySoundPreference = getBuddySnapshot().voiceEnabled
+          ? "on"
+          : "off";
         saveSoundPreference(pref);
         updateBuddyState({
           voiceEnabled: pref === "on",
@@ -268,12 +274,14 @@ export default function BuddyPreloader() {
     }
 
     clearAllTimers();
-    const chosenPref = soundChoiceRef.current;
-    saveSoundPreference(chosenPref);
-    updateBuddyState({ voiceEnabled: chosenPref === "on" });
+    const soundOn = getBuddySnapshot().voiceEnabled;
+    saveSoundPreference(soundOn ? "on" : "off");
 
-    if (chosenPref === "on") {
+    if (soundOn) {
       unlockInworldAudio();
+      playUiEnterSound();
+      void prefetchInworldSpeech(PRELOADER_INTRO_LINE);
+      void prefetchInworldSpeech(PAUL_INTRO_LINE);
     }
 
     if (reduceMotion) {
@@ -286,7 +294,7 @@ export default function BuddyPreloader() {
       return;
     }
 
-    setBootSoundOn(chosenPref === "on");
+    setBootSoundOn(soundOn);
     setStage("booting");
   }, [clearAllTimers, reduceMotion, stage]);
 
@@ -342,15 +350,12 @@ export default function BuddyPreloader() {
         style={{ opacity: 1, willChange: "opacity" }}
       >
         <div
-          className="absolute inset-0 opacity-40 dark:opacity-25"
+          className="absolute inset-0 bg-[radial-gradient(rgba(15,23,42,0.13)_1.1px,transparent_1.1px)] dark:bg-[radial-gradient(rgba(255,255,255,0.12)_1.1px,transparent_1.1px)] [background-size:22px_22px]"
           style={{
-            backgroundImage:
-              "radial-gradient(color-mix(in srgb, var(--text-muted) 40%, transparent) 1px, transparent 1px)",
-            backgroundSize: "18px 18px",
             maskImage:
-              "radial-gradient(circle at center, black 25%, transparent 72%)",
+              "radial-gradient(ellipse 82% 80% at center, black 48%, transparent 98%)",
             WebkitMaskImage:
-              "radial-gradient(circle at center, black 25%, transparent 72%)",
+              "radial-gradient(ellipse 82% 80% at center, black 48%, transparent 98%)",
           }}
         />
       </div>
@@ -513,6 +518,29 @@ export default function BuddyPreloader() {
             </motion.div>
           </motion.div>
         </motion.div>
+
+        {/* Skip intro left-aligned directly beneath the card (does not affect card center) */}
+        <motion.div
+          initial={false}
+          animate={{
+            opacity: showControls ? 1 : 0,
+            y: showControls ? 0 : 6,
+          }}
+          transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
+          className={`absolute left-3 top-full mt-4 flex items-center gap-1.5 whitespace-nowrap text-[12px] text-[var(--text-muted)] ${
+            showControls ? "pointer-events-auto" : "pointer-events-none"
+          }`}
+        >
+          <span>In a hurry?</span>
+          <button
+            type="button"
+            onClick={() => finishPreloader(true)}
+            className="inline-flex cursor-pointer items-center font-medium text-[var(--text-main)] underline-offset-4 transition-colors hover:underline"
+          >
+            <span>Skip intro</span>
+            <ChevronRight size={16} />
+          </button>
+        </motion.div>
       </div>
 
       {/* Sound permission pill + helper note */}
@@ -529,64 +557,9 @@ export default function BuddyPreloader() {
           Choose your sound setting below, then press Enter to meet Buddy.
         </p>
 
-        <div
-          role="group"
-          aria-label="Sound preference"
-          style={{ borderRadius: 9999 }}
-          className="fixed bottom-3.5 left-1/2 z-[125] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--border-light)] bg-[var(--bg-main)] px-1.5 py-1 text-[12.5px] shadow-sm"
-        >
-          <span className="flex items-center gap-1.5 pl-2.5 pr-1 text-[var(--text-muted)]">
-            {soundChoice === "on" ? (
-              <Volume2 className="h-3.5 w-3.5 text-[var(--google-green)]" />
-            ) : (
-              <VolumeX className="h-3.5 w-3.5" />
-            )}
-            <span>Sound</span>
-          </span>
-
-          <button
-            type="button"
-            aria-pressed={soundChoice === "on"}
-            onClick={() => {
-              setSoundChoice("on");
-              soundChoiceRef.current = "on";
-              saveSoundPreference("on");
-              unlockInworldAudio();
-            }}
-            className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors duration-200 ${
-              soundChoice === "on"
-                ? "bg-[var(--text-main)] text-[var(--bg-main)]"
-                : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            }`}
-          >
-            On
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={soundChoice === "off"}
-            onClick={() => {
-              setSoundChoice("off");
-              soundChoiceRef.current = "off";
-              saveSoundPreference("off");
-            }}
-            className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors duration-200 ${
-              soundChoice === "off"
-                ? "bg-[var(--text-main)] text-[var(--bg-main)]"
-                : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            }`}
-          >
-            Off
-          </button>
+        <div className="fixed bottom-3.5 left-1/2 z-[125] -translate-x-1/2">
+          <BuddySoundToggle dispatchReplayEvent={false} />
         </div>
-
-        <button
-          type="button"
-          onClick={() => finishPreloader(true)}
-          className="fixed bottom-5 right-5 sm:right-8 z-[125] hidden cursor-pointer text-[12px] text-[var(--text-muted)] underline-offset-4 transition-colors hover:text-[var(--text-main)] hover:underline sm:inline-block"
-        >
-          Skip intro
-        </button>
       </motion.div>
     </div>
   );

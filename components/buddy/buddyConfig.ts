@@ -115,7 +115,7 @@ export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
   },
   "design-process": {
     id: "design-process",
-    line: "Almost there... said Paul, with 27 tabs and 3 redesigns still open. Hahaha!",
+    line: "Almost there... said Paul, with 27 tabs and 3 redesigns still open.",
     expression: "wink",
     scale: 0.9,
   },

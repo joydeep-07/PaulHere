@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+export const maxDuration = 30;
+
 const INWORLD_STREAM_URL = "https://api.inworld.ai/tts/v1/voice:stream";
 const DEFAULT_MODEL = "inworld-tts-2";
 const DEFAULT_VOICE = "Arthur";
@@ -9,6 +11,33 @@ const DEFAULT_SPEAKING_RATE = 1.0;
 const MAX_TEXT_CHARS = 2_000;
 const MAX_CACHE_ENTRIES = 48;
 const MAX_CACHEABLE_BYTES = 2 * 1024 * 1024;
+const UPSTREAM_TIMEOUT_MS = 18_000;
+const UPSTREAM_MAX_ATTEMPTS = 2;
+
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || status === 408 || status >= 500;
+}
+
+function createCombinedSignal(parent: AbortSignal, timeoutMs: number): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  const controller = new AbortController();
+  const onParentAbort = () => controller.abort();
+  if (parent.aborted) {
+    controller.abort();
+  } else {
+    parent.addEventListener("abort", onParentAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      parent.removeEventListener("abort", onParentAbort);
+    },
+  };
+}
 
 // In-memory LRU cache of raw NDJSON stream bytes so repeated Buddy lines are instant
 const streamCache = new Map<string, Uint8Array>();
@@ -98,44 +127,91 @@ export async function POST(req: Request) {
     });
   }
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(INWORLD_STREAM_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        text,
-        voice_id: voiceId,
-        model_id: modelId,
-        audio_config: {
-          audio_encoding: "MP3",
-          speaking_rate: speakingRate,
-        },
-        delivery_mode: deliveryMode,
-        language,
-      }),
-      cache: "no-store",
-      signal: req.signal,
-    });
-  } catch (err) {
-    const isAbort = err instanceof DOMException && err.name === "AbortError";
-    if (isAbort) {
+  let upstream: Response | null = null;
+  let lastUpstreamStatus = 0;
+
+  for (let attempt = 1; attempt <= UPSTREAM_MAX_ATTEMPTS; attempt++) {
+    if (req.signal.aborted) {
       return new Response(null, { status: 499 });
     }
-    return NextResponse.json(
-      { error: "upstream_unreachable", message: "Could not reach Inworld TTS API." },
-      { status: 502 },
+
+    const { signal, cleanup } = createCombinedSignal(
+      req.signal,
+      UPSTREAM_TIMEOUT_MS,
     );
+
+    try {
+      const res = await fetch(INWORLD_STREAM_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text,
+          voice_id: voiceId,
+          model_id: modelId,
+          audio_config: {
+            audio_encoding: "MP3",
+            speaking_rate: speakingRate,
+          },
+          delivery_mode: deliveryMode,
+          language,
+        }),
+        cache: "no-store",
+        signal,
+      });
+      cleanup();
+
+      if (res.ok && res.body) {
+        upstream = res;
+        break;
+      }
+
+      lastUpstreamStatus = res.status;
+      if (attempt < UPSTREAM_MAX_ATTEMPTS && isRetryableStatus(res.status)) {
+        void res.body?.cancel().catch(() => {});
+        await new Promise((r) => setTimeout(r, 250 * attempt));
+        continue;
+      }
+      break;
+    } catch (err) {
+      cleanup();
+      if (req.signal.aborted) {
+        return new Response(null, { status: 499 });
+      }
+      if (attempt < UPSTREAM_MAX_ATTEMPTS) {
+        await new Promise((r) => setTimeout(r, 250 * attempt));
+        continue;
+      }
+      const isTimeout = err instanceof DOMException && err.name === "AbortError";
+      return NextResponse.json(
+        {
+          error: isTimeout ? "upstream_timeout" : "upstream_unreachable",
+          message: isTimeout
+            ? "Inworld TTS API timed out."
+            : "Could not reach Inworld TTS API.",
+        },
+        { status: 502 },
+      );
+    }
   }
 
-  if (!upstream.ok || !upstream.body) {
-    const status = upstream.status === 429 ? 429 : upstream.status === 401 ? 401 : 502;
+  if (!upstream || !upstream.body) {
+    const status =
+      lastUpstreamStatus === 429
+        ? 429
+        : lastUpstreamStatus === 401
+          ? 401
+          : 502;
     return NextResponse.json(
       {
-        error: status === 429 ? "rate_limited" : status === 401 ? "unauthorized" : "tts_failed",
+        error:
+          status === 429
+            ? "rate_limited"
+            : status === 401
+              ? "unauthorized"
+              : "tts_failed",
         message: "Inworld TTS request failed.",
       },
       { status },
