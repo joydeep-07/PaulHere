@@ -36,6 +36,7 @@ import AiBanner from "@/components/banners/AiBanner";
 import DatabaseBanner from "@/components/banners/DatabaseBanner";
 import Circuit from "@/components/ui/Circuit";
 import BuddySeat from "@/components/buddy/BuddySeat";
+import { emitBuddyCue } from "@/components/buddy/buddyCueBus";
 import FeaturedDrawer from "./FeaturedDrawer";
 
 export type { PortfolioCategory, CategoryId };
@@ -598,6 +599,12 @@ const Featured: React.FC = () => {
     desktopDrag.animateToIndex(newIndex, "tab");
     mobileDrag.animateToIndex(newIndex, "tab");
     scrollTabIntoView(newId);
+    emitBuddyCue({
+      type: "gaze",
+      selector: ".feat-image-wrap",
+      durationMs: 1400,
+      expression: "happy",
+    });
   };
 
   // Active Category Indicator Animation (Desktop)

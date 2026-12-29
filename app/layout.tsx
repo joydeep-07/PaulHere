@@ -46,7 +46,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;var m=d?"dark":"light";r.classList.toggle("dark",d);r.setAttribute("data-theme",m);r.style.colorScheme=m;}catch(e){}})()`,
+            __html: `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;var m=d?"dark":"light";r.classList.toggle("dark",d);r.setAttribute("data-theme",m);r.style.colorScheme=m;}catch(e){}try{document.documentElement.setAttribute("data-buddy-preloader","pending");}catch(e){}})()`,
           }}
         />
       </head>

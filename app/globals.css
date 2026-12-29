@@ -165,6 +165,18 @@
 }
 
 /* Hide Scrollbars While Preserving Scrollability */
+
+/* Anti-flash cover for first-visit Buddy preloader before hydration */
+html[data-buddy-preloader="pending"] {
+  overflow: hidden;
+}
+html[data-buddy-preloader="pending"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 119;
+  background: var(--bg-main);
+}
 *,
 .no-scrollbar {
   scrollbar-width: none;
@@ -280,7 +292,7 @@ html.theme-transition *::after {
   transform-origin: center center;
   will-change: transform, opacity;
   pointer-events: auto;
-  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 220ms ease-out;
 }
 
 .buddy-body {

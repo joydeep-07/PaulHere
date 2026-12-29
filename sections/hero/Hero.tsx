@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { ArrowUp } from "lucide-react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -22,7 +22,12 @@ import AccentHeader from "@/components/ui/AccentHeader";
 import Slide, { SlideItem } from "@/components/ui/Slide";
 import { DottedGlowBackground } from "@/components/ui/dotted-glow-background";
 import BuddySeat from "@/components/buddy/BuddySeat";
-import { updateBuddyState } from "@/components/buddy/buddyStore";
+import {
+  getBuddySnapshot,
+  subscribeBuddy,
+  updateBuddyState,
+} from "@/components/buddy/buddyStore";
+import { emitBuddyCue } from "@/components/buddy/buddyCueBus";
 import Me from "./Me";
 import { easeInOut } from "framer-motion";
 
@@ -69,6 +74,13 @@ const techItems: SlideItem[] = [
 
 export default function Hero() {
   const containerRef = useRef<HTMLElement>(null);
+  const buddy = useSyncExternalStore(
+    subscribeBuddy,
+    getBuddySnapshot,
+    getBuddySnapshot,
+  );
+  const canPlayHero =
+    buddy.heroRevealStarted || (buddy.preloaderDone && !buddy.preloaderActive);
 
   const headingClass =
     "text-[8vw] md:text-[4.5vw] leading-[1.2] font-marcellus font-light block transform-gpu will-change-transform";
@@ -91,7 +103,13 @@ export default function Hero() {
       gsap.set(".about-btn", { y: 24, opacity: 0 });
       gsap.set(".hero-marquee", { y: 20, opacity: 0 });
 
-      // Keep Buddy parked in the Navbar until the hero entrance is about to finish
+      // Wait behind the first-visit preloader before playing the Hero choreography
+      if (!canPlayHero) {
+        updateBuddyState({ heroIntroReady: false });
+        return;
+      }
+
+      // Keep Buddy perched in the Navbar until "Hey, It's me Paul" animates into view
       updateBuddyState({ heroIntroReady: false });
 
       const tl = gsap.timeline({
@@ -101,34 +119,48 @@ export default function Hero() {
       tl.to(".hero-availability", {
         y: 0,
         opacity: 1,
-        duration: 0.6,
+        duration: 0.78,
+        ease: "power3.out",
+        onStart: () => {
+          // Release Buddy and turn his gaze toward "Hey, It's me Paul" without interrupting intro speech
+          updateBuddyState({ heroIntroReady: true });
+          const s = getBuddySnapshot();
+          emitBuddyCue({
+            type: "gaze",
+            selector: ".hero-availability",
+            durationMs: 3600,
+            expression: s.preloaderPhase === "intro-flight" ? undefined : "surprised",
+            hop: s.preloaderPhase !== "intro-flight",
+          });
+        },
       })
         .to(
           ".hero-accent-line-top",
           {
             scaleX: 1,
-            duration: 0.8,
+            duration: 0.85,
             ease: "power2.out",
           },
-          "-=0.4",
+          "-=0.35",
         )
+        // Give "Hey, It's me Paul" breathing room so Buddy can finish looking and speaking
         .to(
           ".hero-title-line",
           {
             yPercent: 0,
-            duration: 0.85,
-            stagger: 0.08,
+            duration: 1.05,
+            stagger: 0.12,
           },
-          "-=0.4",
+          "+=0.85",
         )
         .to(
           ".hero-line",
           {
             scaleX: 1,
-            duration: 0.8,
+            duration: 0.95,
             ease: "power2.out",
           },
-          "-=0.4",
+          "-=0.35",
         )
         .to(
           ".slide-text-left",
@@ -136,59 +168,53 @@ export default function Hero() {
             clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)",
             x: 0,
             opacity: 1,
-            duration: 1.1,
+            duration: 1.25,
             ease: "expo.out",
           },
-          "-=0.5",
+          "-=0.45",
         )
         .to(
           ".social-btn",
           {
             y: 0,
             opacity: 1,
-            duration: 0.85,
-            stagger: 0.07,
+            duration: 0.95,
+            stagger: 0.09,
             ease: "expo.out",
             clearProps: "transform,opacity",
           },
-          "-=0.65",
+          "-=0.55",
         )
         .to(
           ".about-btn",
           {
             y: 0,
             opacity: 1,
-            duration: 0.85,
+            duration: 0.95,
             ease: "expo.out",
             clearProps: "transform,opacity",
           },
-          "-=0.7",
+          "-=0.65",
         )
         .to(
           ".hero-marquee",
           {
             y: 0,
             opacity: 1,
-            duration: 0.85,
+            duration: 1.0,
             ease: easeInOut,
             clearProps: "transform,opacity",
           },
-          "-=0.55",
-        )
-        // Release Buddy from the Navbar right as the hero animation is about to finish
-        .call(
-          () => {
-            updateBuddyState({ heroIntroReady: true });
-          },
-          [],
-          "-=0.45",
+          "-=0.5",
         );
 
       return () => {
-        updateBuddyState({ heroIntroReady: true });
+        if (canPlayHero) {
+          updateBuddyState({ heroIntroReady: true });
+        }
       };
     },
-    { scope: containerRef },
+    { scope: containerRef, dependencies: [canPlayHero], revertOnUpdate: true },
   );
 
   return (

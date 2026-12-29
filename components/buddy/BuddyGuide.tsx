@@ -15,6 +15,8 @@ import {
   HERO_IDLE_LINE,
   OUTFIT_SEQUENCE,
   PAGE_GREETINGS,
+  PAUL_INTRO_LINE,
+  PRELOADER_INTRO_LINE,
   type BuddyExpression,
   type BuddyWaypointSpec,
 } from "./buddyConfig";
@@ -24,10 +26,21 @@ import {
   updateBuddyState,
 } from "./buddyStore";
 import { mountBuddyScene, type BuddyController } from "./buddyScene";
+import { subscribeBuddyCues } from "./buddyCueBus";
+import { getIntroBuddyMetrics } from "./BuddyPreloader";
 import {
   stopInworldSpeech,
   streamInworldSpeech,
 } from "@/lib/inworldTtsClient";
+
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smoothstep01(v: number): number {
+  const c = clamp01(v);
+  return c * c * (3 - 2 * c);
+}
 
 const subscribeNoop = () => () => {};
 const BASE_CANVAS_PX = 148;
@@ -169,7 +182,18 @@ export default function BuddyGuide() {
   const lastMobileLineRef = useRef<string | null>(null);
   const lastMobileSectionRef = useRef<string | null>(null);
   const spokenMobileSectionsRef = useRef<Set<string>>(new Set());
+  const spokenDesktopSeatsRef = useRef<Set<string>>(new Set());
+  const spokenCueKeysRef = useRef<Set<string>>(new Set());
+  const mobileNavDelayTimerRef = useRef<number | null>(null);
+  const gazeTargetRef = useRef<{ selector: string; until: number } | null>(null);
+  const introFlightProgressRef = useRef(0);
+  const introFlightActiveRef = useRef(false);
+  const heroRevealFiredRef = useRef(false);
+  const introExprSwitchedRef = useRef(false);
+  const introCaptionRef = useRef<HTMLParagraphElement | null>(null);
+  const introPrevPosRef = useRef<{ x: number; y: number } | null>(null);
   const isScrollingRef = useRef(false);
+  const prevPathnameRef = useRef<string>(pathname);
 
   const [perchBubblePos, setPerchBubblePos] = useState<{ top: number; right: number } | null>(null);
   const [hoverTip, setHoverTip] = useState<{
@@ -252,6 +276,32 @@ export default function BuddyGuide() {
     }
   }, []);
 
+  const clearMobileNavDelay = useCallback(() => {
+    if (mobileNavDelayTimerRef.current !== null) {
+      window.clearTimeout(mobileNavDelayTimerRef.current);
+      mobileNavDelayTimerRef.current = null;
+    }
+  }, []);
+
+  const handleIntroProgress = useCallback((seatId: string | null, progress: number) => {
+    if (seatId === "__preloader__") {
+      introFlightProgressRef.current = clamp01(progress);
+      if (!heroRevealFiredRef.current && progress >= 0.06) {
+        heroRevealFiredRef.current = true;
+        updateBuddyState({ heroRevealStarted: true });
+      }
+      if (!introExprSwitchedRef.current && progress >= 0.58) {
+        introExprSwitchedRef.current = true;
+        sceneRef.current?.setExpression("wink");
+      }
+      return;
+    }
+
+    if (seatId === "hero" && progress >= 0.58) {
+      sceneRef.current?.setExpression("wink");
+    }
+  }, []);
+
   const runSilentSweep = useCallback(
     (
       seatId: string | null,
@@ -283,6 +333,7 @@ export default function BuddyGuide() {
 
         if (raw >= 1 || now - lastPushAt >= 20) {
           lastPushAt = now;
+          handleIntroProgress(seatId, eased);
           ctrl?.setReadingProgress(eased);
           updateBuddyState({
             revealProgress: eased,
@@ -294,6 +345,7 @@ export default function BuddyGuide() {
           revealRafRef.current = window.requestAnimationFrame(stepSweep);
         } else {
           revealRafRef.current = null;
+          handleIntroProgress(seatId, 1);
           ctrl?.setTalking(false);
           updateBuddyState({ revealProgress: 1, isTalking: false });
           opts?.onComplete?.();
@@ -302,7 +354,7 @@ export default function BuddyGuide() {
 
       revealRafRef.current = window.requestAnimationFrame(stepSweep);
     },
-    [],
+    [handleIntroProgress],
   );
 
   const presentLine = useCallback(
@@ -310,13 +362,25 @@ export default function BuddyGuide() {
       seatId: string | null,
       text: string,
       expression: BuddyExpression,
-      opts?: { hop?: boolean; transientPerch?: boolean; onComplete?: () => void },
+      opts?: {
+        hop?: boolean;
+        transientPerch?: boolean;
+        gazeSelector?: string;
+        gazeDurationMs?: number;
+        onComplete?: () => void;
+      },
     ) => {
       clearLineTimers();
       stopInworldSpeech();
       const ctrl = sceneRef.current;
       ctrl?.setExpression(expression);
       if (opts?.hop) ctrl?.hop(1);
+      if (opts?.gazeSelector) {
+        gazeTargetRef.current = {
+          selector: opts.gazeSelector,
+          until: performance.now() + (opts.gazeDurationMs ?? 2400),
+        };
+      }
 
       const voiceOn = getBuddySnapshot().voiceEnabled;
 
@@ -325,6 +389,14 @@ export default function BuddyGuide() {
           expression,
           perchLine: text,
           isTalking: !voiceOn,
+        });
+      } else if (seatId === "__preloader__") {
+        updateBuddyState({
+          expression,
+          preloaderLine: text,
+          revealProgress: 0,
+          isTalking: !voiceOn,
+          perchLine: null,
         });
       } else if (seatId === "__mobile__") {
         updateBuddyState({
@@ -352,6 +424,7 @@ export default function BuddyGuide() {
           speakingRate: 1.16,
           onProgress: (progress, isBuffering) => {
             const talking = !isBuffering && progress < 0.98;
+            handleIntroProgress(seatId, progress);
             ctrl?.setTalking(talking);
             ctrl?.setReadingProgress(progress);
             if (!opts?.transientPerch && seatId) {
@@ -364,6 +437,7 @@ export default function BuddyGuide() {
             }
           },
           onEnd: () => {
+            handleIntroProgress(seatId, 1);
             ctrl?.setTalking(false);
             if (opts?.transientPerch || !seatId) {
               updateBuddyState({ perchLine: null, isTalking: false });
@@ -383,7 +457,7 @@ export default function BuddyGuide() {
       ctrl?.setTalking(true);
       runSilentSweep(seatId, text, opts);
     },
-    [clearLineTimers, runSilentSweep],
+    [clearLineTimers, handleIntroProgress, runSilentSweep],
   );
 
   // Unified mobile helper: expands navbar, plays contextual desktop message, then auto-contracts
@@ -422,6 +496,8 @@ export default function BuddyGuide() {
           lastMobileLineRef.current = beat.line;
           presentLine("__mobile__", beat.line, beat.expression, {
             hop: stepIdx > 0,
+            gazeSelector: beat.gazeSelector,
+            gazeDurationMs: beat.gazeDurationMs,
             onComplete: nextBeat
               ? () => {
                   sequenceTimerRef.current = window.setTimeout(
@@ -502,6 +578,10 @@ export default function BuddyGuide() {
     let lastClientX = window.innerWidth / 2;
     let lastClientY = window.innerHeight / 2;
     const syncCursorGaze = () => {
+      // Yield to real-time animation gaze cues while active (e.g., watching "Hey, It's me Paul")
+      if (gazeTargetRef.current && performance.now() < gazeTargetRef.current.until) {
+        return;
+      }
       const wrap = wrapperRef.current;
       if (!wrap) return;
       const r = wrap.getBoundingClientRect();
@@ -524,6 +604,7 @@ export default function BuddyGuide() {
       clearLineTimers();
       clearIdleTimer();
       clearScrollIdle();
+      clearMobileNavDelay();
       stopInworldSpeech();
       if (perchToastTimerRef.current !== null) {
         window.clearTimeout(perchToastTimerRef.current);
@@ -534,7 +615,126 @@ export default function BuddyGuide() {
       controller.dispose();
       sceneRef.current = null;
     };
-  }, [clearIdleTimer, clearLineTimers, clearScrollIdle, mounted]);
+  }, [clearIdleTimer, clearLineTimers, clearMobileNavDelay, clearScrollIdle, mounted]);
+
+  // Continuous single-take preloader handoff: Buddy starts speaking ONCE at screen center,
+  // smoothly flies right while the backdrop fades out & Hero reveals behind him, and never
+  // restarts or interrupts his voice playback during movement.
+  useEffect(() => {
+    if (!mounted || snap.preloaderPhase !== "intro-flight") return;
+    if (introFlightActiveRef.current) return;
+
+    introFlightActiveRef.current = true;
+    introFlightProgressRef.current = 0;
+    heroRevealFiredRef.current = false;
+    introExprSwitchedRef.current = false;
+    introPrevPosRef.current = null;
+
+    // Pre-mark hero so landing inside the hero seat never replays or chops off this intro
+    spokenDesktopSeatsRef.current.add("hero");
+    spokenMobileSectionsRef.current.add("hero");
+
+    const ctrl = sceneRef.current;
+    ctrl?.setProp("none");
+    ctrl?.lookToward(0, 0);
+
+    presentLine("__preloader__", PRELOADER_INTRO_LINE, "surprised", {
+      hop: true,
+      onComplete: () => {
+        const settleId = window.setTimeout(() => {
+          introFlightActiveRef.current = false;
+          const backdrop = document.querySelector<HTMLElement>(
+            "[data-buddy-preloader-backdrop]",
+          );
+          if (backdrop) backdrop.style.opacity = "0";
+
+          const hasHeroSpot = !!document.querySelector<HTMLElement>(
+            '[data-buddy-spot="hero"]',
+          );
+          activeSeatRef.current = hasHeroSpot ? "hero" : null;
+          if (wrapperRef.current) wrapperRef.current.style.zIndex = "";
+
+          updateBuddyState({
+            preloaderActive: false,
+            preloaderPhase: "done",
+            preloaderLine: null,
+            preloaderDone: true,
+            heroRevealStarted: true,
+            heroIntroReady: true,
+            activeSeatId: activeSeatRef.current,
+            seatLine: PRELOADER_INTRO_LINE,
+            revealProgress: 1,
+            isTalking: false,
+          });
+          window.dispatchEvent(new Event("buddy:preloader-flight-done"));
+
+          // Chain Paul's introduction ONLY after Buddy's first intro completely finishes
+          const paulTimer = window.setTimeout(() => {
+            if (window.innerWidth >= 768) {
+              if (!hasHeroSpot || activeSeatRef.current !== "hero") return;
+              presentLine("hero", PAUL_INTRO_LINE, "surprised", {
+                hop: true,
+                gazeSelector: ".hero-availability",
+                gazeDurationMs: 4600,
+              });
+            } else if (!isScrollingRef.current && window.location.pathname === "/") {
+              updateBuddyState({ mobileExpanded: true });
+              lastMobileLineRef.current = PAUL_INTRO_LINE;
+              lastMobileSectionRef.current = "hero";
+              presentLine("__mobile__", PAUL_INTRO_LINE, "surprised", {
+                hop: true,
+                gazeSelector: ".hero-availability",
+                gazeDurationMs: 4200,
+                onComplete: () => scheduleMobileCollapse(850),
+              });
+            }
+          }, 220);
+          sequenceTimerRef.current = paulTimer;
+        }, 160);
+        sequenceTimerRef.current = settleId;
+      },
+    });
+  }, [mounted, presentLine, scheduleMobileCollapse, snap.preloaderPhase]);
+
+  // Listen to real-time animation cues emitted by Hero, Featured, Reviews, etc.
+  useEffect(() => {
+    if (!mounted) return;
+    return subscribeBuddyCues((cue) => {
+      const s = getBuddySnapshot();
+      if (s.preloaderPhase === "card" || s.preloaderPhase === "morph") return;
+
+      if (cue.type === "clear-gaze") {
+        gazeTargetRef.current = null;
+        return;
+      }
+
+      if (cue.type === "gaze") {
+        gazeTargetRef.current = {
+          selector: cue.selector,
+          until: performance.now() + (cue.durationMs ?? 2400),
+        };
+        if (cue.expression && !s.isTalking && !introFlightActiveRef.current) {
+          sceneRef.current?.setExpression(cue.expression);
+        }
+        if (cue.hop && !s.isTalking && !introFlightActiveRef.current) {
+          sceneRef.current?.hop(0.95);
+        }
+        return;
+      }
+
+      if (cue.type === "speak") {
+        if (introFlightActiveRef.current) return;
+        if (cue.onceKey && spokenCueKeysRef.current.has(cue.onceKey)) return;
+        if (cue.onceKey) spokenCueKeysRef.current.add(cue.onceKey);
+        spokenDesktopSeatsRef.current.add(cue.seatId);
+        presentLine(cue.seatId, cue.line, cue.expression, {
+          hop: cue.hop ?? true,
+          gazeSelector: cue.gazeSelector,
+          gazeDurationMs: cue.gazeDurationMs,
+        });
+      }
+    });
+  }, [mounted, presentLine]);
 
   // Immediately speak Buddy's visible line when user turns Arthur's voice on
   useEffect(() => {
@@ -565,29 +765,45 @@ export default function BuddyGuide() {
     return () => window.removeEventListener("buddy:voice-enabled", onVoiceEnabled);
   }, [mounted, presentLine, scheduleMobileCollapse]);
 
-  // Reset state on route navigation & trigger contextual greeting once settled (and not scrolling)
+  // Reset state strictly on actual route navigation (never during preloader -> Hero handoff!)
+  // On mobile page navigation, waits ~1s before starting Buddy's speech (cancelled on fast re-nav).
   useEffect(() => {
     if (!mounted) return;
+    if (prevPathnameRef.current === pathname) return;
+    prevPathnameRef.current = pathname;
+
+    if (introFlightActiveRef.current) return;
+
     activeSeatRef.current = null;
     hasScrolledRef.current = false;
     spokenMobileSectionsRef.current.clear();
+    spokenDesktopSeatsRef.current.clear();
+    spokenCueKeysRef.current.clear();
+    gazeTargetRef.current = null;
     isScrollingRef.current = false;
     clearIdleTimer();
     clearScrollIdle();
+    clearMobileNavDelay();
     clearLineTimers();
     stopInworldSpeech();
     updateBuddyState({ mobileExpanded: false, mobileLine: null });
 
+    const isMobileViewport = window.innerWidth < 768;
     const greeting = PAGE_GREETINGS[pathname];
+
     if (greeting) {
       updateBuddyState({ activeSeatId: null, seatLine: null, revealProgress: 0 });
-      const timer = window.setTimeout(() => {
-        if (window.innerWidth < 768) {
+      if (isMobileViewport) {
+        mobileNavDelayTimerRef.current = window.setTimeout(() => {
+          mobileNavDelayTimerRef.current = null;
           if (!isScrollingRef.current) {
             openMobileBuddyForCurrentSection(false);
           }
-          return;
-        }
+        }, 1050);
+        return () => clearMobileNavDelay();
+      }
+
+      const timer = window.setTimeout(() => {
         if (activeSeatRef.current) return;
         presentLine(null, greeting.line, greeting.expression, {
           hop: true,
@@ -598,20 +814,18 @@ export default function BuddyGuide() {
     }
 
     if (pathname === "/") {
-      // On mobile, wait for Hero intro to finish before auto-expanding
-      if (window.innerWidth < 768) {
+      if (isMobileViewport) {
         const pollReady = () => {
           if (isScrollingRef.current) return;
           if (getBuddySnapshot().heroIntroReady) {
             openMobileBuddyForCurrentSection(false);
           } else {
-            scrollIdleTimerRef.current = window.setTimeout(pollReady, 110);
+            mobileNavDelayTimerRef.current = window.setTimeout(pollReady, 110);
           }
         };
-        scrollIdleTimerRef.current = window.setTimeout(pollReady, 140);
+        mobileNavDelayTimerRef.current = window.setTimeout(pollReady, 1050);
       }
 
-      // Wait for Hero GSAP animation to finish before scheduling idle nudge (desktop only)
       idleTimerRef.current = window.setTimeout(() => {
         if (window.innerWidth < 768) return;
         if (!hasScrolledRef.current && activeSeatRef.current === "hero") {
@@ -625,8 +839,18 @@ export default function BuddyGuide() {
     return () => {
       clearIdleTimer();
       clearScrollIdle();
+      clearMobileNavDelay();
     };
-  }, [clearIdleTimer, clearLineTimers, clearScrollIdle, mounted, openMobileBuddyForCurrentSection, pathname, presentLine]);
+  }, [
+    clearIdleTimer,
+    clearLineTimers,
+    clearMobileNavDelay,
+    clearScrollIdle,
+    mounted,
+    openMobileBuddyForCurrentSection,
+    pathname,
+    presentLine,
+  ]);
 
   // Main flight + waypoint docking loop
   useEffect(() => {
@@ -646,6 +870,9 @@ export default function BuddyGuide() {
     let lastTime = performance.now();
 
     const onScroll = () => {
+      const s = getBuddySnapshot();
+      if (s.preloaderActive || !s.preloaderDone) return;
+
       if (isHoveredRef.current) {
         hideHoverTip();
       }
@@ -653,7 +880,7 @@ export default function BuddyGuide() {
         hasScrolledRef.current = true;
         clearIdleTimer();
         // If user scrolls early during Hero loading, release Buddy immediately
-        if (!getBuddySnapshot().heroIntroReady) {
+        if (!s.heroIntroReady) {
           updateBuddyState({ heroIntroReady: true });
         }
       }
@@ -695,8 +922,167 @@ export default function BuddyGuide() {
       const wrap = wrapperRef.current;
       if (!wrap) return;
 
+      const curSnap = getBuddySnapshot();
       const vh = window.innerHeight;
       const vw = window.innerWidth;
+
+      if (
+        curSnap.preloaderPhase === "idle" ||
+        curSnap.preloaderPhase === "card" ||
+        curSnap.preloaderPhase === "morph"
+      ) {
+        // Pixel-exact lock behind the morphing MetallicCardCanvas center & sphere diameter
+        const { buddyScale } = getIntroBuddyMetrics(vw);
+        posSpring.x = vw / 2;
+        posSpring.y = vh / 2;
+        posSpring.vx = 0;
+        posSpring.vy = 0;
+        curScale = buddyScale;
+        velScale = 0;
+        wrap.style.zIndex = "124";
+        wrap.style.transform = `translate3d(${posSpring.x - BASE_CANVAS_PX / 2}px, ${posSpring.y - BASE_CANVAS_PX / 2}px, 0) scale(${curScale.toFixed(4)})`;
+        wrap.style.opacity = "0";
+        wrap.style.pointerEvents = "none";
+        return;
+      }
+
+      if (curSnap.preloaderPhase === "intro-flight") {
+        const p = introFlightProgressRef.current;
+        const { buddyScale: startScale } = getIntroBuddyMetrics(vw);
+        const startX = vw / 2;
+        const startY = vh / 2;
+
+        // Live-measure final right-side resting spot (Hero seat on desktop, perch on mobile)
+        const heroSpot = document.querySelector<HTMLElement>('[data-buddy-spot="hero"]');
+        const perchEl = findVisiblePerch();
+        let endX = vw - 52;
+        let endY = 38;
+        let endScale = 0.24;
+
+        if (heroSpot) {
+          const hr = heroSpot.getBoundingClientRect();
+          if (hr.width > 0 && hr.height > 0) {
+            const spotK = Number(heroSpot.dataset.buddyScale || "1");
+            endX = hr.left + hr.width / 2;
+            endY = hr.top + hr.height / 2;
+            endScale = Math.max(
+              0.4,
+              (Math.max(hr.width, hr.height) / BASE_CANVAS_PX) * 1.48 * spotK,
+            );
+          }
+        } else if (perchEl) {
+          const pr = perchEl.getBoundingClientRect();
+          endX = pr.left + pr.width / 2;
+          endY = pr.top + pr.height / 2;
+          endScale = Math.max(0.2, (pr.width / BASE_CANVAS_PX) * 1.15);
+        }
+
+        // Fast, fluid continuous motion synced directly to voice progress (0.08 -> 0.44)
+        const moveRaw = clamp01((p - 0.08) / 0.36);
+        const moveT =
+          moveRaw < 0.5
+            ? 4 * moveRaw * moveRaw * moveRaw
+            : 1 - Math.pow(-2 * moveRaw + 2, 3) / 2;
+
+        const nextX = startX + (endX - startX) * moveT;
+        const nextY = startY + (endY - startY) * moveT;
+        const nextScale = startScale + (endScale - startScale) * moveT;
+
+        const prev = introPrevPosRef.current ?? { x: nextX, y: nextY };
+        const vx = (nextX - prev.x) / Math.max(0.008, dt);
+        const vy = (nextY - prev.y) / Math.max(0.008, dt);
+        introPrevPosRef.current = { x: nextX, y: nextY };
+
+        posSpring.x = nextX;
+        posSpring.y = nextY;
+        posSpring.vx = vx;
+        posSpring.vy = vy;
+        curScale = nextScale;
+        velScale = 0;
+
+        sceneRef.current?.setFlightLean(
+          Math.max(-1, Math.min(1, vx / 1200)),
+          Math.max(-1, Math.min(1, vy / 1400)),
+        );
+
+        // Simultaneously fade out the preloader backdrop to reveal the live Hero underneath
+        const backdrop = document.querySelector<HTMLElement>(
+          "[data-buddy-preloader-backdrop]",
+        );
+        if (backdrop) {
+          const fadeT = smoothstep01((p - 0.06) / 0.34);
+          backdrop.style.opacity = String(Number((1 - fadeT).toFixed(3)));
+        }
+
+        // Glance naturally toward "Hey, It's me Paul" while flying past it
+        if (p >= 0.16 && p <= 0.85) {
+          const paulEl = document.querySelector<HTMLElement>(".hero-availability");
+          if (paulEl) {
+            const tr = paulEl.getBoundingClientRect();
+            if (tr.width > 0 && tr.height > 0) {
+              const dx = tr.left + tr.width * 0.5 - nextX;
+              const dy = -(tr.top + tr.height * 0.5 - nextY);
+              const denom = Math.hypot(dx, dy, 200);
+              sceneRef.current?.lookToward(dx / denom, dy / denom);
+            }
+          }
+        }
+
+        // Keep Buddy crisp & uninterrupted above the fading backdrop
+        wrap.style.zIndex = "124";
+        wrap.style.transform = `translate3d(${nextX - BASE_CANVAS_PX / 2}px, ${nextY - BASE_CANVAS_PX / 2}px, 0) scale(${nextScale.toFixed(4)})`;
+        wrap.style.opacity = "1";
+        wrap.style.pointerEvents = "none";
+
+        // Smoothly glide caption from BELOW Buddy -> LEFT BESIDE Buddy in exact lockstep with moveT
+        const cap = introCaptionRef.current;
+        if (cap) {
+          const sphereRadiusPx = (BASE_CANVAS_PX * 0.6 * nextScale) / 2;
+          const isWide = vw >= 640;
+
+          if (isWide) {
+            const startCapX = nextX;
+            const startCapY = Math.min(vh - 76, nextY + sphereRadiusPx + 22);
+            const endCapX = Math.max(240, nextX - sphereRadiusPx - 18);
+            const endCapY = nextY;
+
+            const capX = startCapX + (endCapX - startCapX) * moveT;
+            const capY = startCapY + (endCapY - startCapY) * moveT;
+            const shiftX = -50 - 50 * moveT; // -50% (centered below) -> -100% (left beside)
+            const shiftY = -50 * moveT; // 0% (top-aligned below) -> -50% (vertically centered beside)
+
+            cap.style.textAlign = moveT > 0.45 ? "right" : "center";
+            cap.style.paddingRight = `${(0.85 * moveT).toFixed(3)}rem`;
+            cap.style.borderRight = `1.5px solid color-mix(in srgb, var(--border-light) ${Math.round(85 * moveT)}%, transparent)`;
+            cap.style.transform = `translate3d(${capX}px, ${capY}px, 0) translate(${shiftX.toFixed(1)}%, ${shiftY.toFixed(1)}%)`;
+          } else {
+            // Mobile: glide smoothly below the navbar/perch staying cleanly inside viewport bounds
+            const halfCap = Math.min(150, vw * 0.44);
+            const capX = Math.max(halfCap + 12, Math.min(vw - halfCap - 12, nextX - 18 * moveT));
+            const capY = Math.max(
+              76,
+              Math.min(vh - 88, nextY + sphereRadiusPx + 18),
+            );
+            cap.style.textAlign = "center";
+            cap.style.paddingRight = "0px";
+            cap.style.borderRight = "none";
+            cap.style.transform = `translate3d(${capX}px, ${capY}px, 0) translate(-50%, 0%)`;
+          }
+          cap.style.opacity = "1";
+        }
+        return;
+      }
+
+      if (wrap.style.zIndex) {
+        wrap.style.zIndex = "";
+      }
+
+      if (curSnap.preloaderActive || !curSnap.preloaderDone) {
+        wrap.style.opacity = "0";
+        wrap.style.pointerEvents = "none";
+        return;
+      }
+
       const focusY = vh * 0.44;
 
       const spots = Array.from(
@@ -778,6 +1164,25 @@ export default function BuddyGuide() {
       wrap.style.opacity = isVisible ? "1" : "0";
       wrap.style.pointerEvents = isVisible ? "auto" : "none";
 
+      // Active real-time gaze lock (e.g., turning toward "Hey, It's me Paul" during Hero reveal)
+      const gazeLock = gazeTargetRef.current;
+      if (gazeLock) {
+        if (performance.now() >= gazeLock.until) {
+          gazeTargetRef.current = null;
+        } else {
+          const targetEl = document.querySelector<HTMLElement>(gazeLock.selector);
+          if (targetEl) {
+            const tr = targetEl.getBoundingClientRect();
+            if (tr.width > 0 && tr.height > 0) {
+              const dx = tr.left + tr.width * 0.5 - posSpring.x;
+              const dy = -(tr.top + tr.height * 0.5 - posSpring.y);
+              const denom = Math.hypot(dx, dy, 180);
+              sceneRef.current?.lookToward(dx / denom, dy / denom);
+            }
+          }
+        }
+      }
+
       // Trigger waypoint dialogue + expression + 3D prop on seat change (desktop only — mobile stays silent when collapsed)
       if (nextSeatId !== activeSeatRef.current) {
         activeSeatRef.current = nextSeatId;
@@ -788,35 +1193,66 @@ export default function BuddyGuide() {
             updateBuddyState({ activeSeatId: null, revealProgress: 0 });
           }
         } else if (!mobileExpanded) {
-          clearLineTimers();
           if (nextSeatId) {
             const spec = BUDDY_WAYPOINTS[nextSeatId];
             sceneRef.current?.setProp(spec?.prop ?? "none");
-            if (spec?.sequence && spec.sequence.length > 0) {
-              const playStep = (stepIdx: number) => {
-                if (activeSeatRef.current !== nextSeatId) return;
-                const beat = spec.sequence?.[stepIdx];
-                if (!beat) return;
-                const nextBeat = spec.sequence?.[stepIdx + 1];
-                presentLine(nextSeatId, beat.line, beat.expression, {
-                  hop: true,
-                  onComplete: nextBeat
-                    ? () => {
-                        sequenceTimerRef.current = window.setTimeout(
-                          () => playStep(stepIdx + 1),
-                          beat.pauseMs ?? 300,
-                        );
-                      }
-                    : undefined,
+
+            // Never repeat the same section dialogue when scrolling back and forth
+            if (spec && spokenDesktopSeatsRef.current.has(nextSeatId)) {
+              const lastBeat =
+                spec.sequence && spec.sequence.length > 0
+                  ? spec.sequence[spec.sequence.length - 1]
+                  : null;
+              const restingLine = lastBeat?.line ?? spec.line;
+              const restingExpr = lastBeat?.expression ?? spec.expression;
+              sceneRef.current?.setExpression(restingExpr);
+              if (!getBuddySnapshot().isTalking) {
+                updateBuddyState({
+                  activeSeatId: nextSeatId,
+                  seatLine: restingLine,
+                  expression: restingExpr,
+                  revealProgress: 1,
+                  isTalking: false,
+                  perchLine: null,
                 });
-              };
-              playStep(0);
+              }
             } else if (spec) {
-              presentLine(nextSeatId, spec.line, spec.expression, { hop: true });
+              clearLineTimers();
+              spokenDesktopSeatsRef.current.add(nextSeatId);
+              if (spec.sequence && spec.sequence.length > 0) {
+                const playStep = (stepIdx: number) => {
+                  if (activeSeatRef.current !== nextSeatId) return;
+                  const beat = spec.sequence?.[stepIdx];
+                  if (!beat) return;
+                  const nextBeat = spec.sequence?.[stepIdx + 1];
+                  presentLine(nextSeatId, beat.line, beat.expression, {
+                    hop: true,
+                    gazeSelector: beat.gazeSelector,
+                    gazeDurationMs: beat.gazeDurationMs,
+                    onComplete: nextBeat
+                      ? () => {
+                          sequenceTimerRef.current = window.setTimeout(
+                            () => playStep(stepIdx + 1),
+                            beat.pauseMs ?? 300,
+                          );
+                        }
+                      : undefined,
+                  });
+                };
+                playStep(0);
+              } else {
+                presentLine(nextSeatId, spec.line, spec.expression, {
+                  hop: true,
+                  gazeSelector: spec.gazeSelector,
+                });
+              }
             }
           } else {
+            // Leaving a seat into open space: clear seat visually without chopping off an active sentence
             sceneRef.current?.setProp("none");
-            updateBuddyState({ activeSeatId: null, revealProgress: 0 });
+            if (!getBuddySnapshot().isTalking) {
+              updateBuddyState({ activeSeatId: null, revealProgress: 0 });
+            }
           }
         }
       }
@@ -995,6 +1431,44 @@ export default function BuddyGuide() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Live single-take intro caption using the exact same typography as BuddySeat (.buddy-say / .buddy-word) */}
+      {snap.preloaderPhase === "intro-flight" && snap.preloaderLine && (() => {
+        const words = snap.preloaderLine.split(/\s+/).filter(Boolean);
+        const feather = 2.4;
+        const cursor = snap.revealProgress * (words.length + feather);
+        return (
+          <p
+            ref={introCaptionRef}
+            role="status"
+            aria-live="polite"
+            style={{
+              position: "fixed",
+              left: 0,
+              top: 0,
+              zIndex: 126,
+              margin: 0,
+              transition: "opacity 200ms ease-out",
+            }}
+            className="buddy-say pointer-events-none w-[min(340px,84vw)] opacity-0 will-change-transform"
+          >
+            {words.map((word, idx) => {
+              const t = smoothstep01((cursor - idx) / feather);
+              const opacity = 0.22 + 0.78 * t;
+              return (
+                <span
+                  key={`${idx}-${word}`}
+                  className="buddy-word"
+                  style={{ opacity: Number(opacity.toFixed(3)) }}
+                >
+                  {word}
+                  {idx < words.length - 1 ? " " : ""}
+                </span>
+              );
+            })}
+          </p>
+        );
+      })()}
 
       {snap.perchLine && !snap.mobileExpanded && (
         <div

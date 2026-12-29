@@ -12,6 +12,7 @@ import {
   subscribeBuddy,
   updateBuddyState,
 } from "./buddyStore";
+import { saveSoundPreference } from "./buddyPreferences";
 import { stopInworldSpeech, unlockInworldAudio } from "@/lib/inworldTtsClient";
 
 /**
@@ -89,6 +90,7 @@ export function BuddySoundPill() {
 
   const handleToggleVoice = () => {
     const next = !snap.voiceEnabled;
+    saveSoundPreference(next ? "on" : "off");
     updateBuddyState({ voiceEnabled: next });
     if (next) {
       unlockInworldAudio();
@@ -99,11 +101,13 @@ export function BuddySoundPill() {
     }
   };
 
+  if (snap.preloaderActive || !snap.preloaderDone) return null;
+
   const isOn = snap.voiceEnabled;
 
   return (
     <div
-      className={`fixed bottom-[76px] md:bottom-6 left-1/2 -translate-x-1/2 z-[55] ${
+      className={`fixed bottom-[70px] md:bottom-3.5 left-1/2 -translate-x-1/2 z-[55] ${
         isScrolling ? "pointer-events-none" : ""
       }`}
     >

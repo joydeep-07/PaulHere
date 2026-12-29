@@ -2,6 +2,13 @@
 
 import type { BuddyExpression, BuddyOutfit } from "./buddyConfig";
 
+export type BuddyPreloaderPhase =
+  | "idle"
+  | "card"
+  | "morph"
+  | "intro-flight"
+  | "done";
+
 export interface BuddySnapshot {
   outfit: BuddyOutfit;
   activeSeatId: string | null;
@@ -16,7 +23,17 @@ export interface BuddySnapshot {
   perchLine: string | null;
   /** Whether Inworld TTS (Arthur) voice playback is enabled */
   voiceEnabled: boolean;
-  /** On `/`, waits until the Hero GSAP loading animation is almost done before leaving Navbar */
+  /** Whether the initial preloader overlay is currently mounted/blocking */
+  preloaderActive: boolean;
+  /** Exact phase of the card -> morph -> continuous speaking flight -> done sequence */
+  preloaderPhase: BuddyPreloaderPhase;
+  /** Caption shown attached to Buddy during the continuous intro flight */
+  preloaderLine: string | null;
+  /** Whether the user has completed or skipped the preloader in this load */
+  preloaderDone: boolean;
+  /** Flipped true mid-flight so the Hero animates smoothly behind the fading backdrop */
+  heroRevealStarted: boolean;
+  /** On `/`, waits until the Hero GSAP loading animation is ready to reveal Buddy */
   heroIntroReady: boolean;
   /** On mobile, expands the top Navbar like a ContextMeter card with big Buddy left & text right */
   mobileExpanded: boolean;
@@ -35,7 +52,12 @@ let state: BuddySnapshot = {
   revealProgress: 0,
   isTalking: false,
   perchLine: null,
-  voiceEnabled: true,
+  voiceEnabled: false,
+  preloaderActive: false,
+  preloaderPhase: "idle",
+  preloaderLine: null,
+  preloaderDone: false,
+  heroRevealStarted: false,
   heroIntroReady: false,
   mobileExpanded: false,
   mobileLine: null,

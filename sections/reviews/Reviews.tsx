@@ -18,6 +18,7 @@ import {
 import ReviewSkeleton from "./ReviewSkeleton";
 import LeaveReview from "./LeaveReview";
 import BuddySeat from "@/components/buddy/BuddySeat";
+import { emitBuddyCue } from "@/components/buddy/buddyCueBus";
 import { supabase } from "@/lib/supabaseClient";
 import { AccentHeader, SECTION_HEADING_CLASSES } from "@/components/ui";
 
@@ -335,6 +336,14 @@ const Reviews: React.FC = () => {
         y: 0,
         opacity: 1,
         duration: 0.6,
+        onStart: () => {
+          emitBuddyCue({
+            type: "gaze",
+            selector: ".reviews-heading-cue",
+            durationMs: 1800,
+            expression: "happy",
+          });
+        },
       })
         .to(
           ".reviews-accent-line",
@@ -743,7 +752,7 @@ const Reviews: React.FC = () => {
 
           <div className="overflow-hidden">
             <h1
-              className={`slide-text-left ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,clip-path,opacity]`}
+              className={`reviews-heading-cue slide-text-left ${SECTION_HEADING_CLASSES} transform-gpu will-change-[transform,clip-path,opacity]`}
             >
               What others{" "}
               <span className="text-[var(--google-green)]">say</span>

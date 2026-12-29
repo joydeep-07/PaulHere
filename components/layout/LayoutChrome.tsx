@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Navbar from "./Navbar";
 import PortfolioChatbot from "@/components/chatbot/PortfolioChatbot";
 import BuddyGuide from "@/components/buddy/BuddyGuide";
+import BuddyPreloader from "@/components/buddy/BuddyPreloader";
 import { BuddySoundPill } from "@/components/buddy/BuddyVoiceToggle";
 
 interface LayoutChromeProps {
@@ -29,6 +30,7 @@ export default function LayoutChrome({ children, footer }: LayoutChromeProps) {
       <Navbar />
       <main className="flex flex-1 flex-col">{children}</main>
       {footer}
+      <BuddyPreloader />
       <BuddyGuide />
       <BuddySoundPill />
       <PortfolioChatbot />

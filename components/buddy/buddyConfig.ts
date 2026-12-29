@@ -45,28 +45,42 @@ export interface BuddyWaypointSpec {
   id: string;
   line: string;
   /** Optional multi-beat intro lines played cleanly in sequence */
-  sequence?: readonly { line: string; expression: BuddyExpression; pauseMs?: number }[];
+  sequence?: readonly {
+    line: string;
+    expression: BuddyExpression;
+    pauseMs?: number;
+    /** Optional CSS selector Buddy turns to look at during this beat */
+    gazeSelector?: string;
+    gazeDurationMs?: number;
+  }[];
   expression: BuddyExpression;
   prop?: BuddyProp;
   scale?: number;
+  /** Optional CSS selector Buddy turns to look at when entering this waypoint */
+  gazeSelector?: string;
 }
+
+export const PRELOADER_INTRO_LINE =
+  "Oh! Hiii, I'm Buddy! Paul's creation. Don't worry, I'm friendly... mostly!";
+
+export const PAUL_INTRO_LINE =
+  "That's Paul! He made me. He built me with Antigravity, Codex and a little bit of love. Mostly the first two.";
 
 export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
   // Home (/)
   hero: {
     id: "hero",
-    line: "Oh, Hii Im Buddy",
+    line: PAUL_INTRO_LINE,
     expression: "surprised",
     scale: 1,
+    gazeSelector: ".hero-availability",
     sequence: [
       {
-        line: "Ohh, Hiii I'm Buddy !",
+        line: PAUL_INTRO_LINE,
         expression: "surprised",
-        pauseMs: 320,
-      },
-      {
-        line: "That's Paul He made me. He built me with Antigravity, Codex and a little bit of love. Mostly the first two.",
-        expression: "wink",
+        pauseMs: 420,
+        gazeSelector: ".hero-availability",
+        gazeDurationMs: 4600,
       },
     ],
   },
