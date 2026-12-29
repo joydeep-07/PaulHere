@@ -43,6 +43,7 @@ function detectSpeechTone(text: string): BuddySpeechTone {
 import { subscribeBuddyCues } from "./buddyCueBus";
 import { getIntroBuddyMetrics } from "./BuddyPreloader";
 import {
+  prefetchInworldSpeech,
   stopInworldSpeech,
   streamInworldSpeech,
 } from "@/lib/inworldTtsClient";
@@ -739,6 +740,15 @@ export default function BuddyGuide() {
           const paulDelayMs = isMobileNow ? 2000 : 220;
           const paulTimer = window.setTimeout(() => {
             if (window.innerWidth >= 768) {
+              if (getBuddySnapshot().voiceEnabled) {
+                // Warm up visible Home sections so desktop scroll-reading starts instantly
+                if (BUDDY_WAYPOINTS.featured?.line) {
+                  void prefetchInworldSpeech(BUDDY_WAYPOINTS.featured.line);
+                }
+                if (BUDDY_WAYPOINTS.reviews?.line) {
+                  void prefetchInworldSpeech(BUDDY_WAYPOINTS.reviews.line);
+                }
+              }
               if (!hasHeroSpot || activeSeatRef.current !== "hero") return;
               presentLine("hero", PAUL_INTRO_LINE, "surprised", {
                 hop: true,
@@ -1227,6 +1237,8 @@ export default function BuddyGuide() {
 
       let bestSpot: HTMLElement | null = null;
       let bestDist = Infinity;
+      let activeSpotDist = Infinity;
+      let activeSpotEl: HTMLElement | null = null;
 
       const onHomeWaitingForIntro =
         window.location.pathname === "/" &&
@@ -1240,10 +1252,25 @@ export default function BuddyGuide() {
           if (rect.bottom < 74 || rect.top > vh - 36) continue;
           const centerY = rect.top + rect.height / 2;
           const dist = Math.abs(centerY - focusY);
+          if (spot.dataset.buddySpot === activeSeatRef.current) {
+            activeSpotDist = dist;
+            activeSpotEl = spot;
+          }
           if (dist < bestDist) {
             bestDist = dist;
             bestSpot = spot;
           }
+        }
+        // Small hysteresis on desktop prevents rapid ping-pong right at the midpoint between two seats
+        if (
+          vw >= 768 &&
+          activeSpotEl &&
+          bestSpot !== activeSpotEl &&
+          activeSpotDist <= bestDist + 24 &&
+          activeSpotDist < vh * 0.6
+        ) {
+          bestSpot = activeSpotEl;
+          bestDist = activeSpotDist;
         }
       }
 
@@ -1319,11 +1346,14 @@ export default function BuddyGuide() {
         }
       }
 
-      // Trigger waypoint dialogue + expression + 3D prop on seat change (desktop only — mobile stays silent when collapsed)
-      const navSettling = performance.now() < navSpeakUnlockAtRef.current;
+      // Trigger waypoint dialogue + expression + 3D prop on seat change.
+      // On laptop/desktop, read immediately in real time as the user scrolls between sections.
+      const navSettling =
+        performance.now() < navSpeakUnlockAtRef.current &&
+        !hasScrolledRef.current;
       if (nextSeatId !== activeSeatRef.current) {
         if (navSettling && vw >= 768 && !mobileExpanded) {
-          // During the 2000ms post-navigation settle window, dock silently & wait to speak
+          // During the post-navigation settle window (before user scrolls), dock silently & wait
           const spec = nextSeatId ? BUDDY_WAYPOINTS[nextSeatId] : undefined;
           sceneRef.current?.setProp(spec?.prop ?? "none");
         } else {
@@ -1342,58 +1372,36 @@ export default function BuddyGuide() {
               if (!getBuddySnapshot().isTalking) {
                 updateBuddyState({ activeSeatId: null, revealProgress: 0 });
               }
-            } else {
-              sceneRef.current?.setProp(spec?.prop ?? "none");
-
-              // Never repeat the same section dialogue when scrolling back and forth
-              if (spec && spokenDesktopSeatsRef.current.has(nextSeatId)) {
-                const lastBeat =
-                  spec.sequence && spec.sequence.length > 0
-                    ? spec.sequence[spec.sequence.length - 1]
-                    : null;
-                const restingLine = lastBeat?.line ?? spec.line;
-                const restingExpr = lastBeat?.expression ?? spec.expression;
-                sceneRef.current?.setExpression(restingExpr);
-                if (!getBuddySnapshot().isTalking) {
-                  updateBuddyState({
-                    activeSeatId: nextSeatId,
-                    seatLine: restingLine,
-                    expression: restingExpr,
-                    revealProgress: 1,
-                    isTalking: false,
-                    perchLine: null,
-                  });
-                }
-              } else if (spec) {
-                clearLineTimers();
-                spokenDesktopSeatsRef.current.add(nextSeatId);
-                if (spec.sequence && spec.sequence.length > 0) {
-                  const playStep = (stepIdx: number) => {
-                    if (activeSeatRef.current !== nextSeatId) return;
-                    const beat = spec.sequence?.[stepIdx];
-                    if (!beat) return;
-                    const nextBeat = spec.sequence?.[stepIdx + 1];
-                    presentLine(nextSeatId, beat.line, beat.expression, {
-                      hop: true,
-                      gazeSelector: beat.gazeSelector,
-                      gazeDurationMs: beat.gazeDurationMs,
-                      onComplete: nextBeat
-                        ? () => {
-                            sequenceTimerRef.current = window.setTimeout(
-                              () => playStep(stepIdx + 1),
-                              beat.pauseMs ?? 300,
-                            );
-                          }
-                        : undefined,
-                    });
-                  };
-                  playStep(0);
-                } else {
-                  presentLine(nextSeatId, spec.line, spec.expression, {
+            } else if (spec) {
+              sceneRef.current?.setProp(spec.prop ?? "none");
+              clearLineTimers();
+              spokenDesktopSeatsRef.current.add(nextSeatId);
+              if (spec.sequence && spec.sequence.length > 0) {
+                const playStep = (stepIdx: number) => {
+                  if (activeSeatRef.current !== nextSeatId) return;
+                  const beat = spec.sequence?.[stepIdx];
+                  if (!beat) return;
+                  const nextBeat = spec.sequence?.[stepIdx + 1];
+                  presentLine(nextSeatId, beat.line, beat.expression, {
                     hop: true,
-                    gazeSelector: spec.gazeSelector,
+                    gazeSelector: beat.gazeSelector,
+                    gazeDurationMs: beat.gazeDurationMs,
+                    onComplete: nextBeat
+                      ? () => {
+                          sequenceTimerRef.current = window.setTimeout(
+                            () => playStep(stepIdx + 1),
+                            beat.pauseMs ?? 300,
+                          );
+                        }
+                      : undefined,
                   });
-                }
+                };
+                playStep(0);
+              } else {
+                presentLine(nextSeatId, spec.line, spec.expression, {
+                  hop: true,
+                  gazeSelector: spec.gazeSelector,
+                });
               }
             }
           } else {
