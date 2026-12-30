@@ -319,10 +319,10 @@ export const PAGE_GREETINGS: Record<
   }
 > = {
   "/about": {
-    line: "You don't have to buy your software anymore. Let me help you build yours.",
-    expression: "happy",
+    line: "That's Paul! He made me. He built me with Antigravity, Codex and a little bit of love. Mostly the first two.",
+    expression: "wink",
     gazeSelector: ".about-banner-portrait",
-    gazeDurationMs: 4000,
+    gazeDurationMs: 3000,
   },
   "/projects": {
     line: "Tap any one, it opens up the whole story. Bring snacks. Proper ones.",
