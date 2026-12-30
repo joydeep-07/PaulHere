@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import { FaInstagram, FaXTwitter, FaLinkedin, FaGithub } from "react-icons/fa6";
 import { SECTION_HEADING_CLASSES } from "@/components/ui";
@@ -32,7 +33,7 @@ const socials = [
 ];
 
 const buttonClasses =
-  "flex items-center justify-center gap-2 rounded-sm border border-[var(--border-light)] px-3 py-2.5 text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--google-blue)]/40 hover:bg-[var(--google-blue)]/5 hover:text-[var(--google-blue)]";
+  "inline-flex w-fit items-center justify-center gap-2 rounded-full border border-[var(--border-light)] px-4 py-2 text-[var(--text-secondary)] transition-colors duration-200 hover:border-[var(--accent-primary)]/40 hover:bg-[var(--accent-primary)]/10 hover:text-[var(--accent-primary)]";
 
 const iconClasses = "h-3.5 w-3.5 shrink-0";
 
@@ -45,12 +46,14 @@ const Footer = () => {
       <div className="mx-auto px-3 md:px-12 py-6 pb-22 md:pb-6">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-7">
-            <AccentHeader text="get in touch"/>
+            <AccentHeader text="get in touch" />
 
             <div className="overflow-hidden">
               <h2 className={`mt-5 ${SECTION_HEADING_CLASSES}`}>
                 Let&apos;s build something{" "}
-                <span className="text-[var(--google-green)]">meaningful.</span>
+                <span className="text-[var(--google-green)]">
+                  meaningful.
+                </span>
               </h2>
             </div>
 
@@ -73,7 +76,7 @@ const Footer = () => {
               </p>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-5 flex flex-wrap gap-2">
               {socials.map((social) => {
                 const Icon = social.icon;
 
@@ -94,20 +97,24 @@ const Footer = () => {
                   >
                     <Icon className={iconClasses} />
 
-                    <span className="text-[9px] font-medium uppercase tracking-[0.12em]">
+                    <span className="whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.12em]">
                       {social.name}
                     </span>
                   </a>
                 );
               })}
 
-              <a href="/contact" aria-label="Contact" className={buttonClasses}>
+              <Link
+                href="/contact"
+                aria-label="Contact"
+                className={buttonClasses}
+              >
                 <Phone className={iconClasses} />
 
-                <span className="text-[9px] font-medium uppercase tracking-[0.12em]">
+                <span className="whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.12em]">
                   Contact
                 </span>
-              </a>
+              </Link>
             </div>
           </div>
         </div>
