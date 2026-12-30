@@ -357,7 +357,7 @@ export default function Contacts() {
         ref={containerRef}
         className="w-full pt-25 text-[var(--text-main)] transition-colors duration-300 overflow-hidden"
       >
-        <div className="mx-auto max-w-8xl px-4 pb-12 sm:px-6 sm:pb-16 md:px-12 md:pb-20">
+        <div className="mx-auto max-w-8xl px-4 sm:px-6 md:px-12">
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
             {/* LEFT SIDE — HEADER + DETAILS COMBINED */}
             <div className="lg:col-span-5 flex flex-col justify-between">
@@ -527,7 +527,7 @@ export default function Contacts() {
                   label="Message"
                   name="message"
                   multiline
-                  rows={5}
+                  rows={7}
                   value={formData.message}
                   error={errors.message}
                   onChange={handleChange}

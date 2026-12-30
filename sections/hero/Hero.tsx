@@ -20,6 +20,7 @@ import {
 import Button from "@/components/ui/Button";
 import AccentHeader from "@/components/ui/AccentHeader";
 import Slide, { SlideItem } from "@/components/ui/Slide";
+import StringLine from "@/components/ui/StringLine";
 import { DottedGlowBackground } from "@/components/ui/dotted-glow-background";
 import BuddySeat from "@/components/buddy/BuddySeat";
 import {
@@ -346,8 +347,26 @@ export default function Hero() {
         </div>
 
         {/* Tech Stack Marquee */}
-        <div className="hero-marquee bg-[var(--bg-main)] w-screen mt-12 sm:mt-16 md:mt-20 py-6 border-t border-b border-[var(--border-subtle)]/50">
-          <Slide items={techItems} speed={30} />
+        <div className="hero-marquee relative bg-[var(--bg-main)] w-screen mt-12 sm:mt-16 md:mt-20">
+          <div className="relative z-20">
+            <StringLine
+              width="100%"
+              color="color-mix(in srgb, var(--border-subtle) 50%, transparent)"
+              strokeWidth={1}
+            />
+          </div>
+
+          <div className="relative z-10 py-6">
+            <Slide items={techItems} speed={30} />
+          </div>
+
+          <div className="relative z-20">
+            <StringLine
+              width="100%"
+              color="color-mix(in srgb, var(--border-subtle) 50%, transparent)"
+              strokeWidth={1}
+            />
+          </div>
         </div>
         {/* <Me /> */}
       </div>
