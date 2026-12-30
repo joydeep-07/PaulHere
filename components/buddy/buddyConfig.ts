@@ -60,6 +60,8 @@ export interface BuddyWaypointSpec {
   scale?: number;
   /** Optional CSS selector Buddy turns to look at when entering this waypoint */
   gazeSelector?: string;
+  /** Optional duration (ms) to hold the waypoint gaze target */
+  gazeDurationMs?: number;
 }
 
 export const PRELOADER_INTRO_LINE =
@@ -115,7 +117,7 @@ export const UNMUTE_QUIPS: readonly {
 ] as const;
 
 export const PAUL_INTRO_LINE =
-  "That's Paul! He made me. He built me with Antigravity, Codex and a little bit of love. Mostly the first two.";
+  "Paul built this little corner of the internet, and I get to show it off.";
 
 export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
   // Home (/)
@@ -158,9 +160,11 @@ export const BUDDY_WAYPOINTS: Record<string, BuddyWaypointSpec> = {
   // About (/about)
   "about-banner": {
     id: "about-banner",
-    line: "You don't have to buy your software anymore. It can be personal, made for an audience of one or a team of forty. Let me help you build yours.",
+    line: "That's Paul! He made me. He built me with Antigravity, Codex and a little bit of love. Mostly the first two.",
     expression: "happy",
     scale: 0.94,
+    gazeSelector: ".about-banner-portrait",
+    gazeDurationMs: 4600,
   },
   "design-process": {
     id: "design-process",
@@ -305,10 +309,20 @@ export const THEME_LIGHT_QUIPS: readonly BuddyFeaturedQuip[] = [
   },
 ] as const;
 
-export const PAGE_GREETINGS: Record<string, { line: string; expression: BuddyExpression }> = {
+export const PAGE_GREETINGS: Record<
+  string,
+  {
+    line: string;
+    expression: BuddyExpression;
+    gazeSelector?: string;
+    gazeDurationMs?: number;
+  }
+> = {
   "/about": {
     line: "You don't have to buy your software anymore. Let me help you build yours.",
     expression: "happy",
+    gazeSelector: ".about-banner-portrait",
+    gazeDurationMs: 4000,
   },
   "/projects": {
     line: "Tap any one, it opens up the whole story. Bring snacks. Proper ones.",

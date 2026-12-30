@@ -8,7 +8,7 @@ import NewsletterSection from "@/sections/blog/NewsletterSection";
 
 const About = () => {
   return (
-    <div className="pt-12 md:pt-24">
+    <div className="pt-12 md:pt-16">
       <AboutBanner />
       <DesignProcess />
       <TechExperience />

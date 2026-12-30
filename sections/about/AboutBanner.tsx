@@ -218,7 +218,7 @@ const AboutBanner: React.FC = () => {
       ref={sectionRef}
       className="w-full py-10 sm:py-12 px-4 sm:px-8 md:px-12 text-[var(--text-main)] transition-colors duration-300"
     >
-      <div className="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 items-start lg:items-stretch">
+      <div className=" mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 items-start lg:items-stretch">
         {/* Box 1: Editorial Intro Column */}
         <div className="box contents lg:flex lg:flex-col lg:justify-between lg:gap-6 w-full lg:h-[70vh] py-2 lg:py-0">
           <div className="order-1 lg:order-none">
@@ -256,7 +256,7 @@ const AboutBanner: React.FC = () => {
         <div className="group box order-2 lg:order-none relative isolate w-full aspect-[4/5] lg:aspect-auto h-[60vh] lg:h-[70vh] [container-type:inline-size]">
           <div className="absolute inset-0 overflow-hidden rounded-t-[20px] rounded-b-[50%] [border-bottom-left-radius:50%_50cqw] [border-bottom-right-radius:50%_50cqw] ring-1 ring-[var(--border-light)]/30 transition-all duration-500">
             <img
-              className="h-full w-full object-cover object-center transition-transform duration-700"
+              className="about-banner-portrait h-full w-full object-cover object-center transition-transform duration-700"
               src={me.src}
               alt="Forward deployed engineer portrait"
               loading="lazy"

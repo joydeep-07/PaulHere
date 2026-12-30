@@ -1118,6 +1118,8 @@ export default function BuddyGuide() {
             updateBuddyState({ mobileExpanded: true, perchLine: null });
             presentLine("__mobile__", greeting.line, greeting.expression, {
               hop: false,
+              gazeSelector: greeting.gazeSelector,
+              gazeDurationMs: greeting.gazeDurationMs,
               onComplete: () => scheduleMobileCollapse(850),
             });
             return;
@@ -1132,6 +1134,8 @@ export default function BuddyGuide() {
         presentLine(null, greeting.line, greeting.expression, {
           hop: true,
           transientPerch: true,
+          gazeSelector: greeting.gazeSelector,
+          gazeDurationMs: greeting.gazeDurationMs,
         });
       }, 2000);
       return () => window.clearTimeout(timer);
@@ -1615,6 +1619,7 @@ export default function BuddyGuide() {
                 presentLine(nextSeatId, spec.line, spec.expression, {
                   hop: true,
                   gazeSelector: spec.gazeSelector,
+                  gazeDurationMs: spec.gazeDurationMs,
                 });
               }
             }
