@@ -52,7 +52,7 @@ export default function BuddySoundToggle({
     } else {
       playUiToggleSound(false);
       stopInworldSpeech();
-      updateBuddyState({ isTalking: false });
+      window.dispatchEvent(new Event("buddy:voice-disabled"));
     }
   };
 

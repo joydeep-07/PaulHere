@@ -117,61 +117,57 @@ export default function Hero() {
       // Keep Buddy perched in the Navbar until "Hey, It's me Paul" animates into view
       updateBuddyState({ heroIntroReady: false });
 
-      const isSoundOff = !getBuddySnapshot().voiceEnabled;
-
       const tl = gsap.timeline({
-        defaults: { ease: isSoundOff ? "power4.out" : "power3.inOut" },
+        defaults: { ease: "power3.inOut" },
       });
 
       tl.to(".hero-availability", {
         y: 0,
         opacity: 1,
-        duration: isSoundOff ? 0.72 : 0.78,
+        duration: 0.78,
         ease: "power3.out",
         onStart: () => {
           // Release Buddy and turn his gaze toward "Hey, It's me Paul" without interrupting intro speech
           updateBuddyState({ heroIntroReady: true });
-          if (!isSoundOff) {
-            const s = getBuddySnapshot();
-            emitBuddyCue({
-              type: "gaze",
-              selector: ".hero-availability",
-              durationMs: 3600,
-              expression:
-                s.preloaderPhase === "intro-flight" ? undefined : "surprised",
-              hop: s.preloaderPhase !== "intro-flight",
-            });
-          }
+          const s = getBuddySnapshot();
+          emitBuddyCue({
+            type: "gaze",
+            selector: ".hero-availability",
+            durationMs: 3600,
+            expression:
+              s.preloaderPhase === "intro-flight" ? undefined : "surprised",
+            hop: s.preloaderPhase !== "intro-flight",
+          });
         },
       })
         .to(
           ".hero-accent-line-top",
           {
             scaleX: 1,
-            duration: isSoundOff ? 0.7 : 0.85,
+            duration: 0.85,
             ease: "power3.out",
           },
-          isSoundOff ? "-=0.45" : "-=0.35",
+          "-=0.35",
         )
-        // Give "Hey, It's me Paul" breathing room only when sound is on so Buddy can look and speak
+        // Give "Hey, It's me Paul" breathing room so Buddy can look and speak
         .to(
           ".hero-title-line",
           {
             yPercent: 0,
-            duration: isSoundOff ? 0.9 : 1.05,
-            stagger: isSoundOff ? 0.1 : 0.12,
-            ease: isSoundOff ? "expo.out" : "power3.inOut",
+            duration: 1.05,
+            stagger: 0.12,
+            ease: "power3.inOut",
           },
-          isSoundOff ? "-=0.45" : "+=0.85",
+          "+=0.85",
         )
         .to(
           ".hero-line",
           {
             scaleX: 1,
-            duration: isSoundOff ? 0.8 : 0.95,
+            duration: 0.95,
             ease: "power3.out",
           },
-          isSoundOff ? "-=0.55" : "-=0.35",
+          "-=0.35",
         )
         .to(
           ".slide-text-left",
@@ -179,44 +175,44 @@ export default function Hero() {
             clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)",
             x: 0,
             opacity: 1,
-            duration: isSoundOff ? 1.0 : 1.25,
+            duration: 1.25,
             ease: "expo.out",
           },
-          isSoundOff ? "-=0.6" : "-=0.45",
+          "-=0.45",
         )
         .to(
           ".social-btn",
           {
             y: 0,
             opacity: 1,
-            duration: isSoundOff ? 0.78 : 0.95,
-            stagger: isSoundOff ? 0.07 : 0.09,
+            duration: 0.95,
+            stagger: 0.09,
             ease: "expo.out",
             clearProps: "transform,opacity",
           },
-          isSoundOff ? "-=0.65" : "-=0.55",
+          "-=0.55",
         )
         .to(
           ".about-btn",
           {
             y: 0,
             opacity: 1,
-            duration: isSoundOff ? 0.78 : 0.95,
+            duration: 0.95,
             ease: "expo.out",
             clearProps: "transform,opacity",
           },
-          isSoundOff ? "-=0.65" : "-=0.65",
+          "-=0.65",
         )
         .to(
           ".hero-marquee",
           {
             y: 0,
             opacity: 1,
-            duration: isSoundOff ? 0.85 : 1.0,
-            ease: isSoundOff ? "power3.out" : easeInOut,
+            duration: 1.0,
+            ease: easeInOut,
             clearProps: "transform,opacity",
           },
-          isSoundOff ? "-=0.55" : "-=0.5",
+          "-=0.5",
         );
 
       return () => {
