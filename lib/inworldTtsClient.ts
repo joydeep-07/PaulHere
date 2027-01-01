@@ -36,6 +36,7 @@ export interface InworldStreamOptions {
 const MAX_CLIENT_CACHE = 32;
 const mp3ByteCache = new Map<string, Uint8Array>();
 const inFlightPrefetches = new Map<string, Promise<Uint8Array | null>>();
+const inFlightPrefetchAborts = new Map<string, AbortController>();
 
 const CLIENT_FIRST_BYTE_TIMEOUT_MS = 12_000;
 const CLIENT_MAX_ATTEMPTS = 2;
@@ -66,6 +67,20 @@ function isVoiceLimitLocked(): boolean {
     return true;
   }
   return false;
+}
+
+function isVoiceDisabled(): boolean {
+  if (isVoiceLimitLocked()) return true;
+  return !getBuddySnapshot().voiceEnabled;
+}
+
+/** Aborts any pending background TTS prefetches so muted sessions never waste Cartesia tokens. */
+export function abortInworldPrefetches() {
+  for (const controller of inFlightPrefetchAborts.values()) {
+    controller.abort();
+  }
+  inFlightPrefetchAborts.clear();
+  inFlightPrefetches.clear();
 }
 
 function markVoiceLimitExhausted() {
@@ -401,7 +416,7 @@ export function prefetchInworldSpeech(
   speakingRate = 1.0,
 ): Promise<Uint8Array | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
-  if (isVoiceLimitLocked()) return Promise.resolve(null);
+  if (isVoiceDisabled()) return Promise.resolve(null);
   const text = rawText.trim();
   if (!text) return Promise.resolve(null);
 
@@ -414,12 +429,14 @@ export function prefetchInworldSpeech(
 
   const promise = (async (): Promise<Uint8Array | null> => {
     for (let attempt = 1; attempt <= CLIENT_MAX_ATTEMPTS; attempt++) {
-      if (isVoiceLimitLocked()) return null;
+      if (isVoiceDisabled()) return null;
       const controller = new AbortController();
-      const timeoutId = window.setTimeout(
-        () => controller.abort(),
-        CLIENT_FIRST_BYTE_TIMEOUT_MS,
-      );
+      let timedOut = false;
+      inFlightPrefetchAborts.set(cacheKey, controller);
+      const timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, CLIENT_FIRST_BYTE_TIMEOUT_MS);
       try {
         const res = await fetch("/api/tts", {
           method: "POST",
@@ -434,6 +451,7 @@ export function prefetchInworldSpeech(
             markVoiceLimitExhausted();
             return null;
           }
+          if (isVoiceDisabled()) return null;
           const retryable = res.status === 502 || res.status === 504;
           if (attempt < CLIENT_MAX_ATTEMPTS && retryable) {
             await new Promise((r) => setTimeout(r, 350 * attempt));
@@ -443,9 +461,12 @@ export function prefetchInworldSpeech(
         }
 
         clearVoiceLimitIfSet();
+        if (isVoiceDisabled()) return null;
         const bodyText = await res.text();
+        if (isVoiceDisabled()) return null;
         const chunks = extractMp3ChunksFromNdjson(bodyText);
         if (chunks.length === 0) {
+          if (isVoiceDisabled()) return null;
           if (attempt < CLIENT_MAX_ATTEMPTS) {
             await new Promise((r) => setTimeout(r, 350 * attempt));
             continue;
@@ -458,16 +479,26 @@ export function prefetchInworldSpeech(
         return merged;
       } catch {
         window.clearTimeout(timeoutId);
+        if ((controller.signal.aborted && !timedOut) || isVoiceDisabled()) {
+          return null;
+        }
         if (attempt < CLIENT_MAX_ATTEMPTS) {
           await new Promise((r) => setTimeout(r, 350 * attempt));
           continue;
         }
         return null;
+      } finally {
+        window.clearTimeout(timeoutId);
+        if (inFlightPrefetchAborts.get(cacheKey) === controller) {
+          inFlightPrefetchAborts.delete(cacheKey);
+        }
       }
     }
     return null;
   })().finally(() => {
-    inFlightPrefetches.delete(cacheKey);
+    if (inFlightPrefetches.get(cacheKey) === promise) {
+      inFlightPrefetches.delete(cacheKey);
+    }
   });
 
   inFlightPrefetches.set(cacheKey, promise);
@@ -484,6 +515,10 @@ export function stopInworldSpeech() {
   if (activeAbort) {
     activeAbort.abort();
     activeAbort = null;
+  }
+
+  if (!getBuddySnapshot().voiceEnabled || getBuddySnapshot().voiceLimitExhausted) {
+    abortInworldPrefetches();
   }
 
   if (activeRaf !== null && typeof window !== "undefined") {
@@ -756,6 +791,11 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
     return;
   }
 
+  if (!getBuddySnapshot().voiceEnabled) {
+    opts.onError?.("voice_disabled");
+    return;
+  }
+
   const sessionId = activeSessionId;
   activeOnCancel = opts.onCancel ?? null;
   const activeRate = opts.speakingRate ?? 1.0;
@@ -774,7 +814,7 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
   const inFlight = inFlightPrefetches.get(cacheKey);
   if (inFlight) {
     const prefetched = await inFlight;
-    if (sessionId !== activeSessionId) return;
+    if (sessionId !== activeSessionId || isVoiceDisabled()) return;
     if (prefetched && prefetched.byteLength > 0) {
       await playFullCachedBuffer(sessionId, prefetched, opts);
       return;
@@ -782,7 +822,7 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
   }
 
   for (let attempt = 1; attempt <= CLIENT_MAX_ATTEMPTS; attempt++) {
-    if (sessionId !== activeSessionId) return;
+    if (sessionId !== activeSessionId || isVoiceDisabled()) return;
 
     const controller = new AbortController();
     activeAbort = controller;
@@ -804,7 +844,7 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
       });
       window.clearTimeout(firstByteTimer);
 
-      if (sessionId !== activeSessionId) return;
+      if (sessionId !== activeSessionId || isVoiceDisabled()) return;
 
       if (!res.ok || !res.body) {
         if (isQuotaExhaustedStatus(res.status)) {
@@ -1034,7 +1074,7 @@ export async function streamInworldSpeech(opts: InworldStreamOptions): Promise<v
       return;
     } catch (err) {
       window.clearTimeout(firstByteTimer);
-      if (sessionId !== activeSessionId) return;
+      if (sessionId !== activeSessionId || isVoiceDisabled()) return;
       if (err instanceof DOMException && err.name === "AbortError" && !timedOut) {
         return;
       }

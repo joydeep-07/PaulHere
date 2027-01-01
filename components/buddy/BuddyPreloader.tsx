@@ -13,6 +13,7 @@ import { getBuddySnapshot, updateBuddyState } from "./buddyStore";
 import BuddySoundToggle from "./BuddySoundToggle";
 import { PAUL_INTRO_LINE, PRELOADER_INTRO_LINE } from "./buddyConfig";
 import {
+  abortInworldPrefetches,
   playUiEnterSound,
   prefetchInworldSpeech,
   stopInworldSpeech,
@@ -150,12 +151,6 @@ export default function BuddyPreloader() {
     });
     document.documentElement.style.overflow = "hidden";
 
-    // Warm up /api/tts and cache both intro lines while the user reads the preloader
-    if (initialPref === "on" && !limitExhausted) {
-      void prefetchInworldSpeech(PRELOADER_INTRO_LINE);
-      void prefetchInworldSpeech(PAUL_INTRO_LINE);
-    }
-
     const raf = window.requestAnimationFrame(() => {
       computeSizes();
       setVisible(true);
@@ -235,6 +230,7 @@ export default function BuddyPreloader() {
       document.documentElement.style.overflow = "";
 
       if (skipImmediate) {
+        abortInworldPrefetches();
         stopInworldSpeech();
         const pref: BuddySoundPreference = getBuddySnapshot().voiceEnabled
           ? "on"

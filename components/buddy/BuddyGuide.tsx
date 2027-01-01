@@ -477,7 +477,8 @@ export default function BuddyGuide() {
         };
       }
 
-      const voiceOn = getBuddySnapshot().voiceEnabled;
+      const buddySnap = getBuddySnapshot();
+      const voiceOn = buddySnap.voiceEnabled && !buddySnap.voiceLimitExhausted;
 
       if (opts?.transientPerch || !seatId) {
         updateBuddyState({
@@ -824,7 +825,7 @@ export default function BuddyGuide() {
           const paulDelayMs = isMobileNow ? 2000 : 220;
           const paulTimer = window.setTimeout(() => {
             if (window.innerWidth >= 768) {
-              if (getBuddySnapshot().voiceEnabled) {
+              if (getBuddySnapshot().voiceEnabled && !getBuddySnapshot().voiceLimitExhausted) {
                 // Warm up visible Home sections so desktop scroll-reading starts instantly
                 if (BUDDY_WAYPOINTS.featured?.line) {
                   void prefetchInworldSpeech(BUDDY_WAYPOINTS.featured.line);
