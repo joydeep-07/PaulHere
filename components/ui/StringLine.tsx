@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useRef, useEffect } from "react";
 
 interface StringLineProps {
@@ -120,8 +122,8 @@ const StringLine: React.FC<StringLineProps> = ({
 
   return (
     <div
-      className={`relative flex items-center select-none touch-none ${className}`}
-      style={{ width, height: "100px", margin: "-50px 0" }}
+      style={{ width }}
+      className={`relative h-4 flex items-center select-none touch-none ${className}`}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onPointerCancel={handlePointerLeave}
@@ -129,7 +131,7 @@ const StringLine: React.FC<StringLineProps> = ({
       <svg
         viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
         preserveAspectRatio="none"
-        className="w-full h-full overflow-visible pointer-events-none"
+        className="w-full h-24 -my-12 overflow-visible pointer-events-none"
       >
         <path
           ref={pathRef}
