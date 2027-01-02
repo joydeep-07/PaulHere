@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
@@ -11,11 +17,7 @@ import {
   subscribeBuddy,
   updateBuddyState,
 } from "@/components/buddy/buddyStore";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { FiHome, FiUser, FiGrid, FiMail } from "react-icons/fi";
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface NavItem {
   name: string;
@@ -37,6 +39,9 @@ function smoothstep01(x: number): number {
 
 export default function Navbar() {
   const navRef = useRef<HTMLElement | null>(null);
+  const lastScrollY = useRef(0);
+  const [hidden, setHidden] = useState(false);
+
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
   const buddy = useSyncExternalStore(
@@ -45,52 +50,50 @@ export default function Navbar() {
     getBuddySnapshot,
   );
   const isExpanded = buddy.mobileExpanded;
-  const mobileText = buddy.mobileLine ?? "Tap Buddy to say hi or switch outfits!";
+  const mobileText =
+    buddy.mobileLine ?? "Tap Buddy to say hi or switch outfits!";
   const mobileWords = useMemo(
     () => mobileText.split(/\s+/).filter(Boolean),
     [mobileText],
   );
   const feather = 3.2;
-  const cursor = isExpanded ? buddy.revealProgress * (mobileWords.length + feather) : 0;
+  const cursor = isExpanded
+    ? buddy.revealProgress * (mobileWords.length + feather)
+    : 0;
   const expandSpring = reduceMotion
     ? { duration: 0 }
     : { type: "spring" as const, duration: 0.42, bounce: 0 };
-  const fadeTransition = reduceMotion
-    ? { duration: 0 }
-    : { duration: 0.2 };
+  const fadeTransition = reduceMotion ? { duration: 0 } : { duration: 0.2 };
 
   const collapseMobileBuddy = () => {
     updateBuddyState({ mobileExpanded: false });
   };
 
-  // Desktop navbar scroll animation using matchMedia for clean mobile handling
+  // Hide on scroll down, show on scroll up (top navbar only)
   useEffect(() => {
-    const mm = gsap.matchMedia();
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
 
-    mm.add("(min-width: 768px)", () => {
-      gsap.set(navRef.current, {
-        width: "92%",
-        height: "auto",
-        marginTop: 0,
-      });
+      // Always show at the very top of the page or if mobile Buddy is expanded
+      if (currentScrollY <= 10 || isExpanded) {
+        setHidden(false);
+        lastScrollY.current = currentScrollY;
+        return;
+      }
 
-      gsap.to(navRef.current, {
-        width: "65%",
-        marginTop: "12px",
-        ease: "none",
-        immediateRender: false,
-        scrollTrigger: {
-          trigger: document.body,
-          start: "top top",
-          end: "+=180",
-          scrub: 1.2,
-          invalidateOnRefresh: true,
-        },
-      });
-    });
+      // Small threshold prevents jitter on micro-scrolls
+      if (currentScrollY > lastScrollY.current + 6) {
+        setHidden(true);
+      } else if (currentScrollY < lastScrollY.current - 6) {
+        setHidden(false);
+      }
 
-    return () => mm.revert();
-  }, []);
+      lastScrollY.current = currentScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [isExpanded]);
 
   return (
     <>
@@ -106,39 +109,36 @@ export default function Navbar() {
             collapseMobileBuddy();
           }
         }}
-        className="
+        className={`
           fixed
-          top-3
-          left-1/2
-          -translate-x-1/2
+          top-0
+          left-0
           z-50
-          w-[calc(100%-24px)]
-          md:w-[100%]
-          md:left-1/2
-          md:px-0
-        "
+          w-full
+          p-3
+          transition-transform
+          duration-300
+          ease-in-out
+          ${hidden ? "-translate-y-full" : "translate-y-0"}
+        `}
       >
-        <motion.div
-          initial={false}
-          animate={{
-            borderRadius: isExpanded ? 8 : 24,
-          }}
-          transition={expandSpring}
+        <div
           className="
+            w-full
             overflow-hidden
+            rounded-sm
             border
             border-[var(--border-subtle)]/50
             bg-[var(--bg-secondary)]/85
             backdrop-blur-xl
             shadow-lg
-            md:!rounded-full
           "
         >
           {/* Main compact top bar row */}
           <div
             className="
-              h-[48px]
-              md:h-[50px]
+              h-[56px]
+              md:h-[60px]
               flex
               items-center
               justify-between
@@ -146,91 +146,91 @@ export default function Navbar() {
               md:px-10
             "
           >
-          {/* LOGO */}
-          <Link href="/" className="flex items-center shrink-0">
-            <h1
+            {/* LOGO */}
+            <Link href="/" className="flex items-center shrink-0">
+              <h1
+                className="
+                  text-[12px]
+                  md:text-sm
+                  font-medium
+                  tracking-[0.10em]
+                  leading-none
+                  text-[var(--text-main)]
+                "
+              >
+                PAUL HERE
+              </h1>
+            </Link>
+
+            {/* =================================================
+                DESKTOP NAV LINKS
+            ================================================= */}
+            <ul
               className="
-                text-[12px]
-                md:text-sm
+                hidden
+                md:flex
+                items-center
+                gap-10
+                text-sm
                 font-medium
-                tracking-[0.10em]
-                leading-none
                 text-[var(--text-main)]
               "
             >
-              PAUL HERE
-            </h1>
-          </Link>
+              {links.map((link) => {
+                const isActive = pathname === link.path;
 
-          {/* =================================================
-              DESKTOP NAV LINKS
-          ================================================= */}
-          <ul
-            className="
-              hidden
-              md:flex
-              items-center
-              gap-10
-              text-sm
-              font-medium
-              text-[var(--text-main)]
-            "
-          >
-            {links.map((link) => {
-              const isActive = pathname === link.path;
-
-              return (
-                <li
-                  key={link.name}
-                  className="relative h-6 overflow-hidden group"
-                >
-                  <Link
-                    href={link.path}
-                    className={`
-                      block
-                      transition-transform
-                      duration-500
-                      ease-out
-                      ${isActive ? "text-[var(--google-green)]" : ""}
-                    `}
+                return (
+                  <li
+                    key={link.name}
+                    className="relative h-6 overflow-hidden group"
                   >
-                    <span
-                      className="
+                    <Link
+                      href={link.path}
+                      className={`
                         block
-                        group-hover:-translate-y-full
                         transition-transform
                         duration-500
-                      "
+                        ease-out
+                        ${isActive ? "text-[var(--google-green)]" : ""}
+                      `}
                     >
-                      {link.name}
-                    </span>
+                      <span
+                        className="
+                          block
+                          group-hover:-translate-y-full
+                          transition-transform
+                          duration-500
+                        "
+                      >
+                        {link.name}
+                      </span>
 
-                    <span
-                      className="
-                        block
-                        absolute
-                        inset-0
-                        translate-y-full
-                        group-hover:translate-y-0
-                        transition-transform
-                        duration-500
-                        text-[var(--google-green)]
-                      "
-                      aria-hidden="true"
-                    >
-                      {link.name}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+                      <span
+                        className="
+                          block
+                          absolute
+                          inset-0
+                          translate-y-full
+                          group-hover:translate-y-0
+                          transition-transform
+                          duration-500
+                          text-[var(--google-green)]
+                        "
+                        aria-hidden="true"
+                      >
+                        {link.name}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
 
-          {/* BUDDY PERCH + THEME TOGGLE */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <BuddyNavbarControls />
-            <ThemeToggle />
-          </div>
+            {/* BUDDY PERCH + THEME TOGGLE */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <BuddyNavbarControls />
+              <ThemeToggle />
+            </div>
           </div>
 
           {/* Smooth height expansion showing Buddy on left + live text on right */}
@@ -293,7 +293,7 @@ export default function Navbar() {
               </div>
             </div>
           </motion.div>
-        </motion.div>
+        </div>
       </nav>
 
       {/* =====================================================
@@ -306,20 +306,24 @@ export default function Navbar() {
           left-0
           z-50
           w-full
+          p-3
           md:hidden
         "
       >
         <div
           className="
-            h-[62px]
+            h-[56px]
             w-full
             flex
             items-center
             justify-around
-            border-t
-            border-[var(--border-light)]
-            bg-[var(--bg-main)]/90
+            overflow-hidden
+            rounded-sm
+            border
+            border-[var(--border-subtle)]/50
+            bg-[var(--bg-secondary)]/85
             backdrop-blur-xl
+            shadow-lg
           "
         >
           {links.map((link) => {
